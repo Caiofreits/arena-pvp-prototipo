@@ -17,6 +17,10 @@ namespace Arena.EditorTools
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
             new GameObject("Protótipo").AddComponent<PrototypeBootstrap>();
+            // Os mapas usam névoa linear. Deixar ligada na cena faz a Unity manter essa variante do shader no build do celular
+            // (cor e distâncias reais são definidas por cada mapa ao carregar).
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.Linear;
 
             if (!AssetDatabase.IsValidFolder("Assets/Scenes")) AssetDatabase.CreateFolder("Assets", "Scenes");
             EditorSceneManager.SaveScene(scene, ScenePath);

@@ -71,7 +71,9 @@ namespace Arena.Game
         /// <summary>Alvo mais próximo no alcance, com prioridade para heróis (mira automática do GDD).</summary>
         public static Damageable NearestEnemy(Vector3 from, float range, int team)
         {
+            // A mira automática não acerta herói que o time não enxerga (névoa de guerra); golpes em área acertam.
             var enemies = EnemiesInRadius(from, range, team);
+            enemies.RemoveAll(e => e is Champion c && !VisionSystem.IsVisibleTo(team, c));
             foreach (var e in enemies) if (e.IsHero) return e;
             return enemies.Count > 0 ? enemies[0] : null;
         }

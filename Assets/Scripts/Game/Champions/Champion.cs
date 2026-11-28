@@ -405,8 +405,9 @@ namespace Arena.Game
         private void LateUpdate()
         {
             if (_renderers == null || IsDead) return;
-            // Invisível: some para o time inimigo do jogador local.
-            bool hiddenForLocal = Status.Invisible && Team != MatchManager.LocalTeam;
+            // Invisível ou fora da visão do time (névoa de guerra): some para o time inimigo do jogador local.
+            bool hiddenForLocal = Team != MatchManager.LocalTeam &&
+                                  (Status.Invisible || !VisionSystem.IsVisibleTo(MatchManager.LocalTeam, this));
             foreach (var r in _renderers) r.enabled = !hiddenForLocal;
         }
     }

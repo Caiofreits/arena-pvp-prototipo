@@ -140,7 +140,7 @@ namespace Arena.Game
             float bestDistance = range;
             foreach (var c in MatchManager.Instance.Champions)
             {
-                if (c.Team == _self.Team || !c.IsTargetableBy(_self.Team)) continue;
+                if (c.Team == _self.Team || !c.IsTargetableBy(_self.Team) || !VisionSystem.IsVisibleTo(_self.Team, c)) continue;
                 float d = Combat.FlatDistance(c.transform.position, transform.position);
                 if (d < bestDistance)
                 {
