@@ -1,0 +1,51 @@
+{
+  "order": 2,
+  "id": "bosque_do_veu",
+  "name": "Bosque do Véu",
+  "tagline": "Floresta antiga sob neblina, com cogumelos que brilham",
+  "style": "BosqueDoVeu",
+  "seed": 2203,
+  "fog": "#243633",
+  "ambientSky": "#617A80",
+  "ambientEquator": "#42574C",
+  "ambientGround": "#1F291F",
+  "sun": "#DBF2E0",
+  "fogStart": 24,
+  "fogEnd": 60,
+  "sunIntensity": 0.85,
+  "sunEuler": [58, 25, 0],
+  "groundA": "#2B4C3D",
+  "groundB": "#406142",
+  "path": "#5C4A33",
+  "ledge": "#1F3329",
+  "cliff": "#29241F",
+  "abyss": "#1F4C4733",
+  "accent": "#59F2E6E6",
+  "rock": "#5C615C",
+  "rockAlt": "#42753D",
+  "bush": "#2E7340",
+  "bushAlt": "#478C4C",
+  "trim": "#5C4029",
+  "emissionBoost": 1.6,
+  "pulseSpeed": 0.9,
+  "pulseAmount": 0.4,
+  "obstacles": [
+    {"x": -8, "z": -3.5, "sizeX": 4, "sizeZ": 1.2, "yaw": 25},
+    {"x": -24, "z": 6, "sizeX": 2.2, "sizeZ": 2.2},
+    {"x": -12, "z": 10, "sizeX": 3, "sizeZ": 1.2, "yaw": -30},
+    {"x": -20, "z": -2, "sizeX": 3.5, "sizeZ": 1.2, "yaw": 80},
+    {"x": -6, "z": 5, "sizeX": 2, "sizeZ": 1.8}
+  ],
+  "bushes": [
+    {"x": -17.5, "z": 3, "radius": 1.5},
+    {"x": -8.5, "z": -6.8, "radius": 1.3},
+    {"x": -25, "z": 10, "radius": 2},
+    {"x": -14, "z": -12.5, "radius": 1.4},
+    {"x": -10.5, "z": 1.5, "radius": 1.3},
+    {"x": -14, "z": -1, "radius": 1},
+    {"x": -3.5, "z": -13, "radius": 1.1}
+  ],
+  "plateaus": [
+    {"x": -14, "z": -1, "sizeX": 3.5, "sizeZ": 4, "height": 0.8, "ramps": [{"side": "Norte", "width": 2, "length": 2.4}, {"side": "Sul", "width": 2, "length": 2.4}]}
+  ]
+}

@@ -1,0 +1,134 @@
+# Como criar personagens e habilidades
+
+Um personagem é **um arquivo JSON** em `Assets/Resources/Conteudo/Personagens/`. O jogo lê a pasta inteira,
+então um arquivo novo já aparece na tela de escolha, sem mexer em C#.
+
+## Passo a passo
+
+1. Copie um personagem parecido (por exemplo, `nyra.json`) e dê um nome novo ao arquivo (`kaela.json`).
+2. Troque o `id` (sem espaços nem acentos), o `name`, a `championClass` e a `color`.
+3. Ajuste os números: vida, velocidade e ataque básico.
+4. Crie as habilidades na lista `abilities`, cada uma com um `id` único, e aponte para elas em
+   `champion.abilities` (as duas normais) e em `champion.special` (a especial do nível 4).
+5. Escolha as passivas em `champion.passives`, entre as que já existem (veja a tabela abaixo).
+6. Ajuste o `order`, que define a posição na tela de escolha, e aperte Play.
+
+## O arquivo do personagem
+
+| Campo | O que é |
+| --- | --- |
+| `order` | Posição na tela de escolha |
+| `champion.id` | Identificador único (ex.: `kaela`) |
+| `champion.name` | Nome que aparece no jogo |
+| `champion.championClass` | `Berserker`, `Assassino` ou `Mago` (define quem pode comprar cada mítico) |
+| `champion.healthLevel1` | Vida no nível 1 (cresce 4% por nível) |
+| `champion.moveSpeed` | Velocidade em metros por segundo (5 é a média) |
+| `champion.color` | Cor do boneco provisório, em hexadecimal |
+| `champion.basicAttack` | `name`, `damage` (cresce 3% por nível), `interval` (segundos entre golpes), `range` (alcance em m), `damageType` (`Physical` ou `Magic`) |
+| `champion.abilities` | Os `id` das 2 habilidades normais |
+| `champion.special` | O `id` da especial (liberada no nível 4) |
+| `champion.passives` | Os `id` das 2 ou 3 passivas |
+| `champion.description` | Frase da tela de escolha |
+
+## As habilidades
+
+O formato (`shape`) decide como a habilidade funciona. Os números decidem o quanto ela é forte.
+
+| Campo | O que é |
+| --- | --- |
+| `id`, `name`, `description` | Identificador, nome e texto |
+| `shape` | Formato (tabela abaixo) |
+| `baseDamage` | Dano base (cresce 3% por nível) |
+| `ratio` + `scalesWith` | Parte do `Damage` (dano dos itens) ou do `MagicPower` somada ao dano. `0.6` = 60% |
+| `damageType` | `Physical`, `Magic` ou `True` (ignora armadura) |
+| `cooldown` | Recarga em segundos (as normais caem 10% nos níveis 3, 6 e 9) |
+| `range` | Distância de alcance |
+| `radius` | Raio da área ou largura do golpe |
+| `angle` | Abertura do cone, em graus |
+| `delay` | Espera antes de explodir (dá tempo de fugir do aviso no chão) |
+| `duration` + `tickInterval` | Duração de efeitos contínuos e intervalo entre os golpes |
+| `hits` | Quantos golpes (cortes do cone ou adagas da chuva) |
+| `slow` + `slowDuration` | Lentidão (0.25 = 25%) e por quanto tempo |
+| `bleed` | Sangramento extra do golpe (0.2 = 20% do dano, ao longo de 3 s) |
+| `knockback` | Empurrão |
+| `isSpecial` | `true` na especial: usa o teto de 85% da vida do alvo e a queda de dano do centro para a borda |
+
+### Formatos que já existem (só configurar)
+
+| `shape` | Como funciona | Exemplo atual | Campos que usa |
+| --- | --- | --- | --- |
+| `Dash` | Avança e golpeia o primeiro inimigo no caminho | Investida Rasgante | `range`, `radius`, `bleed` |
+| `SelfPulse` | Área em volta de si, golpeando várias vezes | Giro do Machado | `radius`, `duration`, `tickInterval`, `slow` |
+| `TeleportBehind` | Aparece atrás do inimigo mais próximo; o próximo golpe causa +40% | Passo Sombrio | `range` |
+| `Cone` | Golpe em cone à frente, com 1 ou mais cortes | Lâminas Cruzadas, Onda Sísmica | `range`, `angle`, `hits`, `knockback` |
+| `Projectile` | Projétil em linha que para no primeiro inimigo | Lança de Gelo | `range`, `radius`, `slow` |
+| `GroundCircle` | Círculo no chão que explode depois de um aviso | Círculo Rúnico, Queda Estelar | `range`, `radius`, `delay` |
+| `GroundRain` | Vários impactos numa área durante um tempo | Chuva de Adagas | `range`, `radius`, `duration`, `hits` |
+
+A mira é automática: a habilidade vai na direção do inimigo mais próximo, ou para a frente se não houver ninguém.
+
+### Passivas que já existem
+
+| `id` | Efeito |
+| --- | --- |
+| `furia` | Abaixo de 40% de vida, +15% de dano por 5 s (recarga de 20 s) |
+| `pele_de_ferro` | Ao levar 3 golpes em 2 s, recebe 10% menos dano por 3 s (15 s) |
+| `sede_de_batalha` | Ao abater, recupera 12% da vida máxima (25 s) |
+| `avanco` | +20% de velocidade por 2 s após abate ou assistência (10 s) |
+| `sombra_imovel` | Invisível depois de 3 s parado; o primeiro ataque saindo dela é crítico (10 s) |
+| `instinto_de_caca` | Contra alvo abaixo de 50% de vida, +10% de dano por 4 s (10 s) |
+| `eco_arcano` | Depois de acertar 2 habilidades seguidas, a próxima causa +20% (8 s) |
+| `escudo_de_mana` | Abaixo de 30% de vida, escudo de 10% da vida máxima por 3 s (50 s) |
+| `fluxo` | Acertar uma habilidade tira 1 s da recarga da outra (3 s) |
+
+## Quando precisa de código
+
+Só configurar no JSON basta para um personagem novo que use formatos e passivas que já existem, mesmo com
+números, nomes e combinações totalmente diferentes. Precisa de código C# quando:
+
+| Você quer | Onde mexer |
+| --- | --- |
+| Um formato novo de habilidade (puxão, barreira, invocação, golpe em corrente...) | `Scripts/Game/Abilities/AbilityRunner.cs`: um novo `case` com o nome do formato |
+| Uma passiva nova | `Scripts/Game/Champions/PassiveSet.cs`: um novo `id` e a regra dele |
+| Um efeito único de item mítico | `Champion.cs` ou `AbilityRunner.cs`, procurando pelo `effect` do item |
+| Uma classe nova (ex.: Guardião) | `ChampionClass` em `Scripts/Core/Progression/Progression.cs` |
+
+Nesses casos, peça para o Claude: descreva a habilidade como no GDD, e ele cria o formato e o deixa disponível
+para qualquer personagem usar pelo JSON.
+
+## Exemplo: um personagem novo só com configuração
+
+`Conteudo/Personagens/kaela.json`, uma assassina de longo alcance que usa só formatos que já existem:
+
+```json
+{
+  "order": 4,
+  "champion": {
+    "id": "kaela",
+    "name": "Kaela, a Flecha Cinzenta",
+    "championClass": "Assassino",
+    "healthLevel1": 1500,
+    "moveSpeed": 5.3,
+    "color": "#7FA650",
+    "basicAttack": { "name": "Disparo", "damage": 65, "interval": 0.9, "range": 6.5, "damageType": "Physical" },
+    "abilities": ["kaela_flecha_perfurante", "kaela_salto_para_tras"],
+    "passives": ["avanco", "instinto_de_caca"],
+    "special": "kaela_chuva_de_flechas",
+    "description": "Arqueira que pune quem fica parado e foge antes do troco."
+  },
+  "abilities": [
+    { "id": "kaela_flecha_perfurante", "name": "Flecha Perfurante", "shape": "Projectile", "baseDamage": 130, "ratio": 0.7, "scalesWith": "Damage", "damageType": "Physical", "cooldown": 7, "range": 10, "radius": 0.5, "bleed": 0.15, "description": "Flecha em linha que faz sangrar." },
+    { "id": "kaela_salto_para_tras", "name": "Investida Leve", "shape": "Dash", "baseDamage": 60, "ratio": 0.3, "scalesWith": "Damage", "damageType": "Physical", "cooldown": 10, "range": 4, "radius": 1, "description": "Avança 4 m golpeando quem estiver no caminho." },
+    { "id": "kaela_chuva_de_flechas", "name": "Chuva de Flechas", "shape": "GroundRain", "baseDamage": 65, "ratio": 0.2, "scalesWith": "Damage", "damageType": "Physical", "cooldown": 75, "range": 8, "radius": 3.5, "duration": 2, "hits": 8, "isSpecial": true, "description": "Oito flechas caem numa área de 3,5 m." }
+  ]
+}
+```
+
+Se a Kaela precisasse de um "salto para trás" de verdade, que afasta do inimigo, aí seria um formato novo
+(`DashBack`) em `AbilityRunner.cs`.
+
+## Dicas de balanceamento
+
+- Compare com os valores do GDD: especiais de 380 a 500 de base, normais de 60 a 200.
+- Mais alcance ou mobilidade pede menos vida ou dano.
+- Teste contra o bot: ele usa as habilidades sozinho quando o inimigo está no alcance.

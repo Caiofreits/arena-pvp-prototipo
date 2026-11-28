@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Arena.Game
 {
     /// <summary>
-    /// Ícone de cada item. Se existir uma imagem em Assets/Resources/Icons/&lt;id do item&gt;.png, ela é usada;
+    /// Ícone de cada item. Se existir uma imagem em Assets/Resources/Conteudo/Itens/Icones/&lt;id do item&gt;.png, ela é usada;
     /// senão o ícone é desenhado por código: fundo na cor da raridade, símbolo do atributo principal,
     /// marcas dos secundários no rodapé e moldura dourada nos míticos. Assim cada item já tem um visual
     /// próprio no protótipo, e a arte final entra só soltando os PNG na pasta.
@@ -19,7 +19,7 @@ namespace Arena.Game
         {
             if (item == null) return null;
             if (Cache.TryGetValue(item.Id, out var cached) && cached != null) return cached;
-            var art = Resources.Load<Texture2D>("Icons/" + item.Id);
+            var art = Resources.Load<Texture2D>(GameData.ItemIconsFolder + item.Id);
             var texture = art != null ? art : Draw(item);
             Cache[item.Id] = texture;
             return texture;

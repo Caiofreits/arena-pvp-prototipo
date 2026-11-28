@@ -1,0 +1,77 @@
+{
+  "order": 1,
+  "champion": {
+    "id": "torvak",
+    "name": "Torvak, o Quebra-Elos",
+    "championClass": "Berserker",
+    "healthLevel1": 2200,
+    "moveSpeed": 5.0,
+    "color": "#C8553D",
+    "basicAttack": {
+      "name": "Machadada",
+      "damage": 90,
+      "interval": 1.0,
+      "range": 2.2,
+      "damageType": "Physical"
+    },
+    "abilities": [
+      "torvak_investida",
+      "torvak_giro"
+    ],
+    "passives": [
+      "furia",
+      "pele_de_ferro",
+      "sede_de_batalha"
+    ],
+    "special": "esp_onda_sismica",
+    "description": "Guerreiro de machado pesado que fica mais perigoso quanto mais apanha."
+  },
+  "abilities": [
+    {
+      "id": "torvak_investida",
+      "name": "Investida Rasgante",
+      "shape": "Dash",
+      "baseDamage": 140,
+      "ratio": 0.7,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 8,
+      "range": 5,
+      "radius": 1.2,
+      "bleed": 0.2,
+      "description": "Avança 5 m e golpeia o primeiro inimigo, aplicando sangramento."
+    },
+    {
+      "id": "torvak_giro",
+      "name": "Giro do Machado",
+      "shape": "SelfPulse",
+      "baseDamage": 60,
+      "ratio": 0.3,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 14,
+      "radius": 3,
+      "duration": 2,
+      "tickInterval": 0.5,
+      "slow": 0.2,
+      "slowDuration": 0.6,
+      "description": "Gira por 2 s causando dano a cada 0,5 s; atingidos ficam 20% mais lentos."
+    },
+    {
+      "id": "esp_onda_sismica",
+      "name": "Onda Sísmica",
+      "shape": "Cone",
+      "baseDamage": 420,
+      "ratio": 1.0,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 70,
+      "range": 6,
+      "angle": 60,
+      "hits": 1,
+      "knockback": 1.5,
+      "isSpecial": true,
+      "description": "Cone de 6 m à frente que empurra levemente os atingidos."
+    }
+  ]
+}
