@@ -9,7 +9,8 @@ namespace Arena.Game
     /// <summary>
     /// Controles do jogador local: analógico virtual à esquerda e 4 botões em arco à direita (GDD, Controles).
     /// No computador: WASD move, J segura o ataque básico, K e L são as habilidades, Espaço a especial
-    /// e Q o Frasco de Seiva. O mouse funciona como um toque, para testar o layout no editor.
+    /// e Q o Frasco de Seiva. As lojas são baús: perto de um, aparece o botão Abrir (ou E no teclado),
+    /// e tocar no próprio baú também abre. O mouse funciona como um toque, para testar o layout no editor.
     /// </summary>
     public sealed class PlayerControls : MonoBehaviour
     {
@@ -20,6 +21,7 @@ namespace Arena.Game
             Ability2,
             Special,
             Flask,
+            Interact,
         }
 
         public struct ButtonLayout
@@ -46,18 +48,40 @@ namespace Arena.Game
         /// <summary>Bloqueia o toque enquanto o painel da loja está sob o dedo.</summary>
         public static Rect BlockedRect;
 
+        /// <summary>Loja aberta pelo jogador. Fecha sozinha ao sair do alcance.</summary>
+        public ShopStation OpenShop
+        {
+            get => LocalOpenShop;
+            private set => LocalOpenShop = value;
+        }
+
+        /// <summary>Baú aberto pelo jogador local (a tampa do baú abre no visual).</summary>
+        public static ShopStation LocalOpenShop { get; private set; }
+        /// <summary>Baú ao alcance (mostra o botão Abrir).</summary>
+        public ShopStation ShopInReach { get; private set; }
+
+        public void CloseShop() => OpenShop = null;
+
+        private void OnDestroy()
+        {
+            LocalOpenShop = null;
+        }
+
         private int _joystickPointer = int.MinValue;
         private readonly List<Pointer> _pointers = new List<Pointer>();
 
         private void Update()
         {
             if (Target == null) return;
+            ShopInReach = MatchManager.Instance != null ? MatchManager.Instance.ShopInRange(Target) : null;
+            if (OpenShop != null && OpenShop != ShopInReach) OpenShop = null;
             LayoutButtons();
             ReadPointers();
+            bool interact = KeyDown(KeyInteract);
 
             Vector2 move = KeyboardMove();
             bool attack = KeyHeld(KeyAttack);
-            bool[] pressed = new bool[5];
+            bool[] pressed = new bool[6];
             pressed[(int)Button.Ability1] = KeyDown(KeyAbility1);
             pressed[(int)Button.Ability2] = KeyDown(KeyAbility2);
             pressed[(int)Button.Special] = KeyDown(KeySpecial);
@@ -70,6 +94,11 @@ namespace Arena.Game
                 if (BlockedRect.Contains(guiPos)) continue;
 
                 bool onButton = false;
+                if (p.Began && TappedShop(p.Position) == ShopInReach && ShopInReach != null)
+                {
+                    interact = true;
+                    onButton = true;
+                }
                 foreach (var b in Buttons)
                 {
                     if (Vector2.Distance(p.Position, b.Center) > b.Radius) continue;
@@ -110,6 +139,9 @@ namespace Arena.Game
             if (pressed[(int)Button.Ability2]) Target.TryCast(Champion.SlotAbility2);
             if (pressed[(int)Button.Special]) Target.TryCast(Champion.SlotSpecial);
             if (pressed[(int)Button.Flask]) Target.UseConsumable();
+            if ((interact || pressed[(int)Button.Interact]) && ShopInReach != null && !Target.IsDead)
+                OpenShop = OpenShop == ShopInReach ? null : ShopInReach;
+            if (Target.IsDead) OpenShop = null;
         }
 
         private void LayoutButtons()
@@ -123,9 +155,20 @@ namespace Arena.Game
             Buttons.Add(new ButtonLayout { Id = Button.Ability2, Center = new Vector2(w - 285f * s, 235f * s), Radius = 52f * s });
             Buttons.Add(new ButtonLayout { Id = Button.Special, Center = new Vector2(w - 160f * s, 305f * s), Radius = 52f * s });
             Buttons.Add(new ButtonLayout { Id = Button.Flask, Center = new Vector2(w - 60f * s, 420f * s), Radius = 38f * s });
+            if (ShopInReach != null && OpenShop == null)
+                Buttons.Add(new ButtonLayout { Id = Button.Interact, Center = new Vector2(w - 440f * s, 110f * s), Radius = 50f * s });
         }
 
-        private const int KeyAttack = 0, KeyAbility1 = 1, KeyAbility2 = 2, KeySpecial = 3, KeyFlask = 4;
+        /// <summary>Baú tocado na tela (raio da câmera até o colisor do baú).</summary>
+        private static ShopStation TappedShop(Vector2 screenPosition)
+        {
+            var cam = Camera.main;
+            if (cam == null) return null;
+            if (!Physics.Raycast(cam.ScreenPointToRay(screenPosition), out var hit, 200f)) return null;
+            return hit.collider.GetComponentInParent<ShopStation>();
+        }
+
+        private const int KeyAttack = 0, KeyAbility1 = 1, KeyAbility2 = 2, KeySpecial = 3, KeyFlask = 4, KeyInteract = 5;
 
 #if ARENA_INPUT_SYSTEM
         private void ReadPointers()
@@ -179,6 +222,7 @@ namespace Arena.Game
                 case KeyAbility1: return k.kKey;
                 case KeyAbility2: return k.lKey;
                 case KeySpecial: return k.spaceKey;
+                case KeyInteract: return k.eKey;
                 default: return k.qKey;
             }
         }
@@ -221,6 +265,7 @@ namespace Arena.Game
                 case KeyAbility1: return KeyCode.K;
                 case KeyAbility2: return KeyCode.L;
                 case KeySpecial: return KeyCode.Space;
+                case KeyInteract: return KeyCode.E;
                 default: return KeyCode.Q;
             }
         }

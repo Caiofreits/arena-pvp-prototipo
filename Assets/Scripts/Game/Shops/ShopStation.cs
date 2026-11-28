@@ -5,7 +5,8 @@ using UnityEngine;
 namespace Arena.Game
 {
     /// <summary>
-    /// Posto de compra no mapa. Lojas comuns vendem tudo menos míticos (raros inclusos, sem limite);
+    /// Posto de compra no mapa, em forma de baú: a loja só abre quando o jogador toca no baú
+    /// ou no botão Abrir dentro do alcance de 4 m, e fecha ao sair dele. Lojas comuns vendem tudo menos míticos (raros inclusos, sem limite);
     /// a loja mítica vende os mesmos itens e também os míticos, a partir dos 6 min.
     /// Compra com risco: o gold sai na hora, o item chega depois de alguns segundos, e se o comprador
     /// morrer o item fica 20 s na loja para qualquer jogador resgatar.
@@ -19,6 +20,8 @@ namespace Arena.Game
         private readonly Dictionary<PurchaseOrder, Champion> _buyers = new Dictionary<PurchaseOrder, Champion>();
         private readonly List<Champion> _subscribed = new List<Champion>();
         private Renderer _marker;
+        private Transform _lid;
+        private float _lidAngle;
 
         public static ShopStation Create(ShopKind kind, Vector3 position, Transform parent)
         {
@@ -28,7 +31,17 @@ namespace Arena.Game
             var shop = go.AddComponent<ShopStation>();
             shop.Kind = kind;
             Color color = kind == ShopKind.Mitica ? new Color(1f, 0.8f, 0.2f) : new Color(0.9f, 0.9f, 0.9f);
-            Prims.Create(PrimitiveType.Cylinder, "Balcão", position + Vector3.up * 0.5f, new Vector3(1.6f, 0.5f, 1.6f), color, go.transform);
+            // Baú: o jogador chega perto e toca nele (ou no botão Abrir) para ver os itens.
+            Color wood = kind == ShopKind.Mitica ? new Color(0.85f, 0.65f, 0.15f) : new Color(0.5f, 0.32f, 0.18f);
+            Prims.Create(PrimitiveType.Cube, "Baú", position + Vector3.up * 0.45f, new Vector3(1.6f, 0.9f, 1.1f), wood, go.transform);
+            var hinge = new GameObject("Dobradiça").transform;
+            hinge.SetParent(go.transform, false);
+            hinge.position = position + new Vector3(0f, 0.9f, 0.55f);
+            Prims.Create(PrimitiveType.Cube, "Tampa", position + new Vector3(0f, 1.0f, 0f), new Vector3(1.7f, 0.2f, 1.2f),
+                wood * 0.8f + Color.black * 0.2f, hinge, false);
+            Prims.Create(PrimitiveType.Cube, "Fecho", position + new Vector3(0f, 0.75f, -0.56f), new Vector3(0.25f, 0.3f, 0.05f),
+                color, go.transform, false);
+            shop._lid = hinge;
             var ring = Prims.Create(PrimitiveType.Cylinder, "Raio de compra", position + Vector3.up * 0.02f,
                 new Vector3(ShopRules.PurchaseRadius * 2f, 0.01f, ShopRules.PurchaseRadius * 2f), color, go.transform, false);
             ring.GetComponent<Renderer>().material = Prims.TransparentMaterial(new Color(color.r, color.g, color.b, 0.12f));
@@ -139,6 +152,13 @@ namespace Arena.Game
                     Orders.RemoveAt(i);
                     _buyers.Remove(order);
                 }
+            }
+
+            if (_lid != null)
+            {
+                float target = PlayerControls.LocalOpenShop == this ? -100f : 0f;
+                _lidAngle = Mathf.MoveTowards(_lidAngle, target, 400f * Time.unscaledDeltaTime);
+                _lid.localRotation = Quaternion.Euler(_lidAngle, 0f, 0f);
             }
 
             if (_marker != null)

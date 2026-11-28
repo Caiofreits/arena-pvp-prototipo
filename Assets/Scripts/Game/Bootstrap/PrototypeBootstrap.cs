@@ -54,7 +54,7 @@ namespace Arena.Game
                 x += w + gap;
             }
             GUI.Label(new Rect(0, 360 * s, Screen.width, 120 * s),
-                "Toque/mouse: analógico à esquerda, botões à direita.\nTeclado: WASD move, J ataca, K e L habilidades, Espaço especial, Q frasco.",
+                "Toque/mouse: analógico à esquerda, botões à direita.\nTeclado: WASD move, J ataca, K e L habilidades, Espaço especial, Q frasco, E abre o baú.",
                 new GUIStyle(title) { fontSize = Mathf.RoundToInt(16 * s), fontStyle = FontStyle.Normal });
         }
 

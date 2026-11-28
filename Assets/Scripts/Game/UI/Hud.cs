@@ -132,13 +132,17 @@ namespace Arena.Game
                         locked = slot == Champion.SlotSpecial && !Player.SpecialUnlocked;
                         if (locked) label = "Especial\nnível 4";
                         break;
+                    case PlayerControls.Button.Interact:
+                        label = "Abrir baú\n(E)";
+                        break;
                     default:
                         label = "Frasco " + Player.Inventory.Consumables + "\n(Q)";
                         break;
                 }
                 Color bg = locked ? new Color(0.2f, 0.2f, 0.2f, 0.5f)
                     : cooldown > 0f ? new Color(0.3f, 0.3f, 0.3f, 0.6f)
-                    : b.Id == PlayerControls.Button.Special ? new Color(1f, 0.5f, 0.1f, 0.6f) : new Color(1, 1, 1, 0.25f);
+                    : b.Id == PlayerControls.Button.Special ? new Color(1f, 0.5f, 0.1f, 0.6f)
+                    : b.Id == PlayerControls.Button.Interact ? new Color(0.9f, 0.7f, 0.2f, 0.6f) : new Color(1, 1, 1, 0.25f);
                 Circle(center, b.Radius, bg);
                 var rect = new Rect(center.x - b.Radius, center.y - b.Radius, b.Radius * 2f, b.Radius * 2f);
                 GUI.Label(rect, cooldown > 0f ? Mathf.CeilToInt(cooldown).ToString() : label,
@@ -163,14 +167,16 @@ namespace Arena.Game
 
         private void DrawShop(MatchManager match)
         {
-            var shop = match.ShopInRange(Player);
+            var shop = Controls != null ? Controls.OpenShop : null;
             if (shop == null) return;
             float w = 520 * S, h = 360 * S;
             var rect = new Rect(Screen.width / 2f - w / 2f, 80 * S, w, h);
             PlayerControls.BlockedRect = rect;
             Box(rect, new Color(0.05f, 0.05f, 0.1f, 0.85f));
             GUI.Label(new Rect(rect.x + 10 * S, rect.y + 6 * S, w, 26 * S),
-                (shop.Kind == ShopKind.Mitica ? "Loja mítica" : "Loja comum") + "  ·  gold " + Player.Wallet.Gold, _label);
+                (shop.Kind == ShopKind.Mitica ? "Baú mítico" : "Baú") + "  ·  gold " + Player.Wallet.Gold, _label);
+            if (GUI.Button(new Rect(rect.xMax - 110 * S, rect.y + 6 * S, 100 * S, 30 * S), "Fechar", _button))
+                Controls.CloseShop();
 
             float y = rect.y + 36 * S;
             var order = shop.ActiveOrderOf(Player);
