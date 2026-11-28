@@ -87,7 +87,8 @@ namespace Arena.Game
                     // Símbolo um pouco menor e mais alto, para não encostar nas marcas do rodapé.
                     const float k = 1.3f;
                     float su = u * k, sv = (v - 0.14f) * k;
-                    float shape = (main.HasValue ? Symbol(main.Value, item.Slot, variant, su, sv) : Flask(su, sv)) / k;
+                    float shape = (item.EffectId == "furtividade" ? Cloak(su, sv)
+                        : main.HasValue ? Symbol(main.Value, item.Slot, variant, su, sv) : Flask(su, sv)) / k;
                     c = Mix(c, Color.black, Coverage(shape - 0.06f, px) * 0.45f);
                     c = Mix(c, symbol, Coverage(shape, px));
 
@@ -225,6 +226,15 @@ namespace Arena.Game
             float foot = RoundedBox(u - 0.08f, v + 0.35f, 0.38f, 0.14f, 0.08f);
             float wing = Mathf.Min(Segment(u, v, 0.15f, 0.35f, 0.55f, 0.5f, 0.04f), Segment(u, v, 0.15f, 0.15f, 0.5f, 0.25f, 0.04f));
             return Mathf.Min(Mathf.Min(leg, foot), wing);
+        }
+
+        /// <summary>Capuz com o rosto na sombra (itens de furtividade).</summary>
+        private static float Cloak(float u, float v)
+        {
+            float hood = Circle(u, v - 0.22f, 0.32f);
+            float body = Triangle(u, v, new Vector2(-0.5f, -0.6f), new Vector2(0.5f, -0.6f), new Vector2(0f, 0.25f));
+            float face = Circle(u, v - 0.17f, 0.17f);
+            return Mathf.Max(Mathf.Min(hood, body), -face);
         }
 
         private static float Flask(float u, float v)
