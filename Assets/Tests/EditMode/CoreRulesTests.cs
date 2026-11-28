@@ -245,5 +245,119 @@ namespace Arena.Core.Tests
             Assert.IsTrue(VisionRules.CanSee(new VisionQuery { Distance = 2.5f, HeightAboveViewer = 0.9f }));
             Assert.IsTrue(VisionRules.CanSee(new VisionQuery { Distance = 6f, HeightAboveViewer = -0.9f }));
         }
+
+        [Test]
+        public void GoldViraExatamenteNos4ENos8Minutos()
+        {
+            Assert.AreEqual(1.0f, GoldRules.Multiplier(0f), 0.0001f);
+            Assert.AreEqual(1.0f, GoldRules.Multiplier(239.9f), 0.0001f);
+            Assert.AreEqual(1.3f, GoldRules.Multiplier(240f), 0.0001f, "4 min já é 1,3x");
+            Assert.AreEqual(1.3f, GoldRules.Multiplier(479.9f), 0.0001f);
+            Assert.AreEqual(1.6f, GoldRules.Multiplier(480f), 0.0001f, "8 min já é 1,6x");
+            Assert.AreEqual(130, GoldRules.Apply(100f, 240f));
+            Assert.AreEqual(240, GoldRules.Apply(150f, 480f));
+        }
+
+        [Test]
+        public void NumerosDeGoldDoGdd()
+        {
+            Assert.AreEqual(500, GoldRules.StartingGold);
+            Assert.AreEqual(3f, GoldRules.PassivePerSecond, 0.0001f);
+            Assert.AreEqual(100, GoldRules.KillXp);
+            Assert.AreEqual(0.5f, GoldRules.AssistShare, 0.0001f);
+            Assert.AreEqual(160, GoldRules.KillGold(1));
+            Assert.AreEqual(270, GoldRules.KillGold(12));
+        }
+
+        [Test]
+        public void CarteiraNaoGastaSemGold()
+        {
+            Assert.AreEqual(500, new Wallet().Gold);
+
+            var vazia = new Wallet(0);
+            Assert.IsFalse(vazia.CanAfford(1));
+            Assert.IsFalse(vazia.TrySpend(1));
+            Assert.IsTrue(vazia.TrySpend(0));
+            Assert.IsFalse(vazia.TrySpend(-5), "Preço negativo não dá gold");
+            vazia.Add(-10f);
+            Assert.AreEqual(0, vazia.Gold);
+
+            // Renda passiva fracionada soma certo: 1,5 + 1,5 = 3.
+            vazia.Add(1.5f);
+            Assert.AreEqual(1, vazia.Gold);
+            vazia.Add(1.5f);
+            Assert.AreEqual(3, vazia.Gold);
+            Assert.IsTrue(vazia.CanAfford(3));
+            Assert.IsTrue(vazia.TrySpend(3), "Gasta com o valor exato");
+            Assert.AreEqual(0, vazia.Gold);
+        }
+
+        [Test]
+        public void NivelFicaEntre1E12()
+        {
+            Assert.AreEqual(12, LevelGrowth.MaxLevel);
+            Assert.AreEqual(0.15f, LevelGrowth.LevelUpHealFraction, 0.0001f);
+            Assert.AreEqual(4, LevelGrowth.SpecialUnlockLevel);
+            Assert.AreEqual(2200f, LevelGrowth.HealthAt(2200f, 0), 0.01f);
+            Assert.AreEqual(3168f, LevelGrowth.HealthAt(2200f, 13), 0.01f);
+            Assert.AreEqual(1f, LevelGrowth.DamageScaleAt(1), 0.0001f);
+            Assert.AreEqual(1.33f, LevelGrowth.DamageScaleAt(20), 0.0001f);
+            Assert.AreEqual(0.9f, LevelGrowth.CooldownScaleAt(5), 0.0001f);
+            Assert.AreEqual(0.81f, LevelGrowth.CooldownScaleAt(6), 0.0001f);
+            Assert.AreEqual(0.729f, LevelGrowth.CooldownScaleAt(9), 0.0001f);
+        }
+
+        [Test]
+        public void ExperienciaParaNoNivel12()
+        {
+            Assert.AreEqual(800, LevelCurve.XpToNext(11));
+            Assert.AreEqual(0, LevelCurve.XpToNext(12));
+
+            var xp = new Experience();
+            Assert.AreEqual(0, xp.Add(0));
+            Assert.AreEqual(0, xp.Add(-50));
+            Assert.AreEqual(11, xp.Add(10000));
+            Assert.AreEqual(12, xp.Level);
+            Assert.AreEqual(5500, xp.TotalXp, "Sobra além do 12 é descartada");
+            Assert.AreEqual(0, xp.Add(100));
+        }
+
+        [Test]
+        public void TetosExatamenteNoLimiteEAcima()
+        {
+            Assert.AreEqual(0.40f, StatCaps.Cap(StatType.MoveSpeed, 0.40f, 2000f), 0.0001f);
+            Assert.AreEqual(0.50f, StatCaps.Cap(StatType.AttackSpeed, 0.50f, 2000f), 0.0001f);
+            Assert.AreEqual(0.50f, StatCaps.Cap(StatType.AttackSpeed, 0.60f, 2000f), 0.0001f);
+            Assert.AreEqual(0.80f, StatCaps.Cap(StatType.AbilityDamage, 1.0f, 2000f), 0.0001f);
+            Assert.AreEqual(0.30f, StatCaps.Cap(StatType.MagicArmor, 0.31f, 2000f), 0.0001f);
+            Assert.AreEqual(1400f, StatCaps.Cap(StatType.MaxHealth, 1400f, 2000f), 0.01f, "70% da vida da classe");
+            Assert.AreEqual(0f, StatCaps.Cap(StatType.MoveSpeed, -0.1f, 2000f), 0.0001f);
+            Assert.AreEqual(0f, StatCaps.Cap(StatType.Damage, -5f, 2000f), 0.0001f);
+        }
+
+        [Test]
+        public void EntregaDaCompraComRiscoPorRaridade()
+        {
+            Assert.AreEqual(1f, ShopRules.DeliverySeconds(Rarity.Comum), 0.0001f);
+            Assert.AreEqual(1.5f, ShopRules.DeliverySeconds(Rarity.Incomum), 0.0001f);
+            Assert.AreEqual(2f, ShopRules.DeliverySeconds(Rarity.Epico), 0.0001f);
+            Assert.AreEqual(3f, ShopRules.DeliverySeconds(Rarity.Raro), 0.0001f);
+            Assert.AreEqual(4f, ShopRules.DeliverySeconds(Rarity.Mitico), 0.0001f);
+            Assert.AreEqual(20f, ShopRules.ClaimWindowSeconds, 0.0001f);
+            Assert.AreEqual(360f, ShopRules.MythicOpensAtSeconds, 0.0001f);
+            Assert.IsFalse(ShopRules.Sells(ShopKind.Mitica, Item("m", SlotType.Raro, Rarity.Mitico), 359.9f));
+        }
+
+        [Test]
+        public void PartidaPadraoDoPrototipo()
+        {
+            var rules = MatchRules.Prototype1v1();
+            Assert.AreEqual(600f, rules.DurationSeconds, 0.001f);
+            Assert.AreEqual(10, rules.KillTarget);
+            Assert.AreEqual(120f, rules.SuddenDeathSeconds, 0.001f);
+            Assert.AreEqual(3f, rules.SpawnProtectionSeconds, 0.001f);
+            Assert.AreEqual(5f, rules.RespawnSeconds(0), 0.001f);
+            Assert.AreEqual(9f, rules.RespawnSeconds(13), 0.001f);
+        }
     }
 }
