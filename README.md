@@ -30,6 +30,21 @@ Base do protótipo da arena PvP mobile descrita no [GDD (v0.2)](https://claude.a
 
 As fórmulas do GDD estão em `Assets/Scripts/Core`, sem dependência da Unity, e têm testes. Para rodar, abra **Window > General > Test Runner**, vá na aba **EditMode** e clique em **Run All**.
 
+## Trabalhando com o Claude
+
+O arquivo `CLAUDE.md` guarda as regras do projeto para o Claude Code (Unity 6, mobile, pronto para Photon Fusion). Dentro do Claude Code:
+
+- **`/revisar`** revisa o que mudou (ou um arquivo/pasta: `/revisar Assets/Scripts/Game/Shops`) procurando bugs, regras do GDD quebradas, alocação por quadro e problemas para a rede. Só aponta; não altera nada sem você pedir.
+- **`/testar`** escreve ou atualiza os testes EditMode das regras e roda pelo `tools/rodar-testes.ps1` quando há Unity instalado.
+
+Para rodar os testes sem abrir o editor (feche o projeto na Unity antes):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools/rodar-testes.ps1
+```
+
+O kit não instala hooks, servidores MCP nem nada fora desta pasta.
+
 ## Onde mexer para balancear
 
 | O que | Onde |
