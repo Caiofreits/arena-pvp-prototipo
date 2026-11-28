@@ -1,0 +1,157 @@
+using System;
+using System.Collections.Generic;
+using Arena.Core;
+using UnityEngine;
+
+namespace Arena.Game
+{
+    public struct DamageInfo
+    {
+        public Damageable Source;
+        public float Amount;
+        public DamageKind Kind;
+        public DamageType Type;
+        public bool Crit;
+    }
+
+    /// <summary>Qualquer coisa que tem vida: campeões e mobs.</summary>
+    public abstract class Damageable : MonoBehaviour
+    {
+        public int Team;
+
+        public float MaxHealth { get; protected set; }
+        public float Health { get; protected set; }
+        public float Shield { get; private set; }
+        public bool IsDead => Health <= 0f;
+        public readonly StatusEffects Status = new StatusEffects();
+
+        /// <summary>Atributos atuais (ofensivos e defensivos).</summary>
+        public abstract StatBlock Stats { get; }
+        public virtual bool IsHero => false;
+        public virtual int Level => 1;
+        public virtual string DisplayName => name;
+
+        /// <summary>Pode ser escolhido como alvo pelo time <paramref name="viewerTeam"/>.</summary>
+        public virtual bool IsTargetableBy(int viewerTeam)
+        {
+            return !IsDead && gameObject.activeInHierarchy && (viewerTeam == Team || !Status.Invisible);
+        }
+
+        public event Action<DamageInfo> Damaged;
+        public event Action<Damageable, DamageInfo> Died;
+
+        private readonly List<BleedInstance> _bleeds = new List<BleedInstance>();
+        private float _shieldTime;
+
+        private sealed class BleedInstance
+        {
+            public Damageable Source;
+            public float PerSecond;
+            public float TimeLeft;
+        }
+
+        protected virtual void Update()
+        {
+            float dt = Time.deltaTime;
+            Status.Tick(dt);
+            if (_shieldTime > 0f)
+            {
+                _shieldTime -= dt;
+                if (_shieldTime <= 0f) Shield = 0f;
+            }
+            TickBleeds(dt);
+        }
+
+        private void TickBleeds(float dt)
+        {
+            for (int i = _bleeds.Count - 1; i >= 0 && !IsDead; i--)
+            {
+                var b = _bleeds[i];
+                float step = Mathf.Min(dt, b.TimeLeft);
+                b.TimeLeft -= step;
+                ReceiveDamage(new DamageInfo
+                {
+                    Source = b.Source,
+                    Amount = b.PerSecond * step,
+                    Kind = DamageKind.Bleed,
+                    Type = DamageType.True,
+                });
+                if (b.TimeLeft <= 0f) _bleeds.RemoveAt(i);
+            }
+        }
+
+        public void AddBleed(Damageable source, float total)
+        {
+            if (total <= 0f || IsDead) return;
+            _bleeds.Add(new BleedInstance
+            {
+                Source = source,
+                PerSecond = total / DamageCalculator.BleedDuration,
+                TimeLeft = DamageCalculator.BleedDuration,
+            });
+        }
+
+        public void ClearBleeds() => _bleeds.Clear();
+
+        public void AddShield(float amount, float duration)
+        {
+            Shield = Mathf.Max(Shield, amount);
+            _shieldTime = Mathf.Max(_shieldTime, duration);
+        }
+
+        /// <returns>Dano que realmente tirou vida ou escudo.</returns>
+        public virtual float ReceiveDamage(DamageInfo info)
+        {
+            if (IsDead || info.Amount <= 0f) return 0f;
+            if (Status.SpawnProtected && info.Source != null && info.Source.IsHero) return 0f;
+
+            float amount = info.Amount * (1f - Mathf.Clamp01(Status.DamageReduction));
+            if (Status.CannotDie && amount >= Health + Shield) amount = Mathf.Max(0f, Health + Shield - 1f);
+
+            float absorbed = Mathf.Min(Shield, amount);
+            Shield -= absorbed;
+            float toHealth = amount - absorbed;
+            Health = Mathf.Max(0f, Health - toHealth);
+
+            info.Amount = amount;
+            OnDamaged(info);
+            Damaged?.Invoke(info);
+            if (Health <= 0f) Die(info);
+            return amount;
+        }
+
+        protected virtual void OnDamaged(DamageInfo info) { }
+
+        public virtual void Heal(float amount)
+        {
+            if (IsDead || amount <= 0f) return;
+            float received = DamageCalculator.ApplyAntiHeal(amount, Status.AntiHeal);
+            Health = Mathf.Min(MaxHealth, Health + received);
+        }
+
+        protected virtual void Die(DamageInfo killingBlow)
+        {
+            Health = 0f;
+            Shield = 0f;
+            _bleeds.Clear();
+            Died?.Invoke(this, killingBlow);
+        }
+
+        protected void ResetHealth(float max)
+        {
+            MaxHealth = max;
+            Health = max;
+            Shield = 0f;
+            _shieldTime = 0f;
+            _bleeds.Clear();
+        }
+
+        /// <summary>Ajusta a vida máxima e soma a diferença à vida atual.</summary>
+        protected void SetMaxHealthKeepingDelta(float newMax)
+        {
+            float delta = newMax - MaxHealth;
+            MaxHealth = newMax;
+            Health = Mathf.Clamp(Health + Mathf.Max(0f, delta), 0f, MaxHealth);
+        }
+    }
+}

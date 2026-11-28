@@ -1,0 +1,121 @@
+using System;
+
+namespace Arena.Core
+{
+    public enum ShopKind
+    {
+        /// <summary>Vende todos os itens menos os míticos, inclusive raros, sem limite. Guardada por mobs comuns.</summary>
+        Comum,
+        /// <summary>Vende os mesmos itens da comum e também os míticos (a partir dos 6 min). Única com guardiões avançados.</summary>
+        Mitica,
+    }
+
+    public static class ShopRules
+    {
+        public const float PurchaseRadius = 4f;
+        public const float MythicOpensAtSeconds = 360f;
+        public const float ClaimWindowSeconds = 20f;
+
+        public static bool Sells(ShopKind shop, ItemDefinition item, float matchSeconds)
+        {
+            if (!item.IsMythic) return true;
+            return shop == ShopKind.Mitica && matchSeconds >= MythicOpensAtSeconds;
+        }
+
+        /// <summary>Tempo de entrega da compra com risco, por raridade.</summary>
+        public static float DeliverySeconds(Rarity rarity)
+        {
+            switch (rarity)
+            {
+                case Rarity.Comum: return 1f;
+                case Rarity.Incomum: return 1.5f;
+                case Rarity.Epico: return 2f;
+                case Rarity.Raro: return 3f;
+                case Rarity.Mitico: return 4f;
+                default: return 1f;
+            }
+        }
+    }
+
+    public enum PurchaseState
+    {
+        Delivering,
+        Delivered,
+        /// <summary>O comprador morreu durante a entrega: qualquer jogador pode resgatar.</summary>
+        Claimable,
+        Expired,
+        Destroyed,
+    }
+
+    /// <summary>
+    /// Compra com risco (decidido): o gold sai ao abrir a compra; o item leva alguns segundos para ser entregue.
+    /// Levar dano não cancela, só a morte. Se o comprador morrer, o item fica na loja por 20 s para
+    /// qualquer jogador (aliado ou inimigo) resgatar.
+    /// </summary>
+    public sealed class PurchaseOrder
+    {
+        public ItemDefinition Item { get; }
+        public int BuyerId { get; private set; }
+        public int GoldPaid { get; }
+        public PurchaseState State { get; private set; } = PurchaseState.Delivering;
+        public float Elapsed { get; private set; }
+        public float ClaimTimeLeft { get; private set; }
+        public float Duration { get; }
+
+        public PurchaseOrder(ItemDefinition item, int buyerId, int goldPaid)
+        {
+            Item = item;
+            BuyerId = buyerId;
+            GoldPaid = goldPaid;
+            Duration = ShopRules.DeliverySeconds(item.Rarity);
+        }
+
+        public float Progress => Duration <= 0f ? 1f : Math.Min(1f, Elapsed / Duration);
+
+        /// <returns>True no quadro em que a entrega termina.</returns>
+        public bool Tick(float dt)
+        {
+            if (State == PurchaseState.Delivering)
+            {
+                Elapsed += dt;
+                if (Elapsed >= Duration)
+                {
+                    State = PurchaseState.Delivered;
+                    return true;
+                }
+            }
+            else if (State == PurchaseState.Claimable)
+            {
+                ClaimTimeLeft -= dt;
+                if (ClaimTimeLeft <= 0f) State = PurchaseState.Expired;
+            }
+            return false;
+        }
+
+        public void OnBuyerDied()
+        {
+            if (State != PurchaseState.Delivering) return;
+            State = PurchaseState.Claimable;
+            ClaimTimeLeft = ShopRules.ClaimWindowSeconds;
+        }
+
+        /// <summary>Resgate: quem pode usar leva o item; quem não pode (mítico de outra classe) só pode destruí-lo.</summary>
+        public bool TryClaim(int claimerId, Inventory claimerInventory)
+        {
+            if (State != PurchaseState.Claimable || claimerInventory == null) return false;
+            var check = claimerInventory.CanAdd(Item);
+            if (check != AddResult.Added && check != AddResult.Upgraded) return false;
+            claimerInventory.Add(Item, 0);
+            BuyerId = claimerId;
+            State = PurchaseState.Delivered;
+            return true;
+        }
+
+        public bool TryDestroy()
+        {
+            if (State != PurchaseState.Claimable) return false;
+            State = PurchaseState.Destroyed;
+            return true;
+        }
+    }
+}

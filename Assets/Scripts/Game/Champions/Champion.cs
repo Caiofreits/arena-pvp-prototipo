@@ -1,0 +1,413 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using Arena.Core;
+using Arena.Core.Data;
+using UnityEngine;
+
+namespace Arena.Game
+{
+    /// <summary>
+    /// Campeão jogável. Recebe comandos (do jogador ou do bot) e aplica as regras do núcleo.
+    /// Toda a lógica fica aqui, separada da entrada, para depois virar estado de rede no Photon Fusion.
+    /// </summary>
+    [RequireComponent(typeof(CharacterController))]
+    public sealed class Champion : Damageable
+    {
+        public const int SlotAbility1 = 0;
+        public const int SlotAbility2 = 1;
+        public const int SlotSpecial = 2;
+        private const float AssistWindow = 10f;
+
+        public ChampionData Data { get; private set; }
+        public ChampionClass Class { get; private set; }
+        public GameDatabase Db { get; private set; }
+        public readonly Experience Xp = new Experience();
+        public readonly Wallet Wallet = new Wallet();
+        public Inventory Inventory { get; private set; }
+        public Vector3 SpawnPoint { get; private set; }
+        public bool IsLocalPlayer { get; private set; }
+
+        public int Kills;
+        public int Deaths;
+        public int AssistCount;
+        public float DamageDealtToHeroes;
+        public float RespawnTimeLeft;
+
+        public readonly AbilityData[] Abilities = new AbilityData[3];
+        public readonly float[] CooldownLeft = new float[3];
+        public float BasicCooldownLeft { get; private set; }
+        public Vector3 Facing { get; private set; } = Vector3.forward;
+        /// <summary>Bônus do próximo golpe (Passo Sombrio).</summary>
+        public float NextHitBonus;
+        /// <summary>Durante investidas e teleportes o movimento manual fica travado.</summary>
+        public bool Busy;
+        public float StillTime { get; private set; }
+
+        public override int Level => Xp.Level;
+        public override bool IsHero => true;
+        public override string DisplayName => Data != null ? Data.name : name;
+        public override StatBlock Stats => _stats;
+
+        public bool SpecialUnlocked => Level >= LevelGrowth.SpecialUnlockLevel;
+        /// <summary>Dano do ataque básico: base × crescimento por nível + Dano dos itens.</summary>
+        public float BasicDamage => Data.basicAttack.damage * LevelGrowth.DamageScaleAt(Level) + _stats.Get(StatType.Damage);
+        public float AttackInterval => Data.basicAttack.interval / (1f + _stats.Get(StatType.AttackSpeed));
+        public float MoveSpeed => Data.moveSpeed * (1f + _stats.Get(StatType.MoveSpeed)) * (1f + Status.SpeedBonus) *
+                                  (1f - Mathf.Clamp01(Status.Slow));
+        public float BasicRange => Data.basicAttack.range;
+        public DamageType BasicType => GameDatabase.Parse<DamageType>(Data.basicAttack.damageType);
+
+        public event Action<Champion, int> LeveledUp;
+
+        private StatBlock _stats = new StatBlock();
+        private CharacterController _controller;
+        private PassiveSet _passives;
+        private Vector2 _moveInput;
+        private bool _attackHeld;
+        private Transform _visual;
+        private Renderer[] _renderers;
+        private readonly Dictionary<Champion, float> _recentAttackers = new Dictionary<Champion, float>();
+        private Coroutine _flask;
+        private Vector3 _push;
+        private float _shieldItemCooldown;
+        private float _eclipseCooldown;
+
+        public void Init(ChampionData data, GameDatabase db, int team, Vector3 spawnPoint, bool isLocalPlayer)
+        {
+            Data = data;
+            Db = db;
+            Team = team;
+            Class = GameDatabase.Parse<ChampionClass>(data.championClass);
+            Inventory = new Inventory(Class);
+            SpawnPoint = spawnPoint;
+            IsLocalPlayer = isLocalPlayer;
+            name = data.name + (isLocalPlayer ? " (você)" : " (bot)");
+
+            for (int i = 0; i < 2; i++) Abilities[i] = db.Ability(data.abilities != null && data.abilities.Length > i ? data.abilities[i] : null);
+            Abilities[SlotSpecial] = db.Ability(data.special);
+            _passives = new PassiveSet(this, data.passives);
+
+            _controller = GetComponent<CharacterController>();
+            _controller.height = 2f;
+            _controller.radius = 0.45f;
+            _controller.center = new Vector3(0f, 1f, 0f);
+            BuildVisual();
+
+            Recalculate();
+            ResetHealth(MaxHealth);
+            Teleport(spawnPoint);
+            Facing = team == 0 ? Vector3.right : Vector3.left;
+        }
+
+        private void BuildVisual()
+        {
+            Color color = Prims.Hex(Data.color, Color.gray);
+            Color teamColor = Team == 0 ? new Color(0.2f, 0.6f, 1f) : new Color(1f, 0.3f, 0.3f);
+            _visual = new GameObject("Visual").transform;
+            _visual.SetParent(transform, false);
+            Prims.Create(PrimitiveType.Capsule, "Corpo", transform.position + Vector3.up, Vector3.one, color, _visual, false);
+            Prims.Create(PrimitiveType.Cube, "Frente", transform.position + new Vector3(0f, 1.3f, 0.5f),
+                new Vector3(0.3f, 0.3f, 0.4f), Color.white, _visual, false);
+            Prims.Create(PrimitiveType.Cylinder, "Anel do time", transform.position + new Vector3(0f, 0.02f, 0f),
+                new Vector3(1.6f, 0.02f, 1.6f), teamColor, _visual, false);
+            _renderers = _visual.GetComponentsInChildren<Renderer>();
+        }
+
+        // ---------- Comandos (jogador ou bot) ----------
+
+        public void SetMoveInput(Vector2 input) => _moveInput = Vector2.ClampMagnitude(input, 1f);
+        public void SetAttackHeld(bool held) => _attackHeld = held;
+
+        /// <summary>Usa a habilidade do espaço (0, 1 ou 2 = especial). A mira é automática no alvo mais próximo.</summary>
+        public bool TryCast(int slot)
+        {
+            if (IsDead || Busy || slot < 0 || slot > 2) return false;
+            var ability = Abilities[slot];
+            if (ability == null || CooldownLeft[slot] > 0f) return false;
+            if (slot == SlotSpecial && !SpecialUnlocked) return false;
+
+            float aimRange = Mathf.Max(ability.range, ability.radius) + 1f;
+            var target = Combat.NearestEnemy(transform.position, aimRange, Team);
+            Vector3 aimPoint;
+            if (target != null)
+            {
+                Vector3 to = target.transform.position - transform.position;
+                to.y = 0f;
+                if (to.sqrMagnitude > 0.01f) Face(to);
+                aimPoint = transform.position + Vector3.ClampMagnitude(to, Mathf.Max(ability.range, 0.1f));
+            }
+            else
+            {
+                aimPoint = transform.position + Facing * ability.range;
+            }
+
+            if (!AbilityRunner.Cast(this, ability, slot, aimPoint, target)) return false;
+            float cooldown = ability.cooldown;
+            if (slot != SlotSpecial) cooldown *= LevelGrowth.CooldownScaleAt(Level);
+            CooldownLeft[slot] = cooldown;
+            OnAttackAction();
+            return true;
+        }
+
+        public bool UseConsumable()
+        {
+            if (IsDead || !Inventory.UseConsumable()) return false;
+            if (_flask != null) StopCoroutine(_flask);
+            _flask = StartCoroutine(FlaskRoutine());
+            return true;
+        }
+
+        private IEnumerator FlaskRoutine()
+        {
+            float total = 150f, duration = 10f, t = 0f;
+            while (t < duration && !IsDead)
+            {
+                float dt = Time.deltaTime;
+                Heal(total / duration * dt);
+                t += dt;
+                yield return null;
+            }
+            _flask = null;
+        }
+
+        // ---------- Ciclo ----------
+
+        protected override void Update()
+        {
+            base.Update();
+            if (Data == null) return;
+            if (IsDead) return;
+            float dt = Time.deltaTime;
+
+            for (int i = 0; i < 3; i++) if (CooldownLeft[i] > 0f) CooldownLeft[i] -= dt;
+            if (BasicCooldownLeft > 0f) BasicCooldownLeft -= dt;
+            if (_shieldItemCooldown > 0f) _shieldItemCooldown -= dt;
+            if (_eclipseCooldown > 0f) _eclipseCooldown -= dt;
+
+            if (!Busy) Move(dt);
+            if (_attackHeld) TryBasicAttack();
+            _passives.Tick(dt);
+        }
+
+        private void Move(float dt)
+        {
+            Vector3 dir = new Vector3(_moveInput.x, 0f, _moveInput.y);
+            Vector3 velocity = dir * MoveSpeed + _push;
+            _push = Vector3.MoveTowards(_push, Vector3.zero, 12f * dt);
+            if (dir.sqrMagnitude > 0.01f)
+            {
+                Face(dir);
+                StillTime = 0f;
+                if (_passives.SombraActive) RevealSelf();
+            }
+            else
+            {
+                StillTime += dt;
+            }
+            _controller.SimpleMove(velocity);
+        }
+
+        public void Face(Vector3 dir)
+        {
+            dir.y = 0f;
+            if (dir.sqrMagnitude < 0.0001f) return;
+            Facing = dir.normalized;
+            transform.rotation = Quaternion.LookRotation(Facing, Vector3.up);
+        }
+
+        private void TryBasicAttack()
+        {
+            if (BasicCooldownLeft > 0f || Busy) return;
+            var target = Combat.NearestEnemy(transform.position, BasicRange + 0.5f, Team);
+            if (target == null) return;
+            Face(target.transform.position - transform.position);
+            BasicCooldownLeft = AttackInterval;
+            var request = DamageRequest.Create(BasicDamage, BasicType, DamageKind.BasicAttack);
+            OnAttackAction();
+            Combat.Hit(this, target, request);
+        }
+
+        /// <summary>Atacar encerra a proteção ao renascer e revela quem estava invisível.</summary>
+        private void OnAttackAction()
+        {
+            Status.EndSpawnProtection();
+            StillTime = 0f;
+        }
+
+        public void Teleport(Vector3 position)
+        {
+            if (_controller == null) _controller = GetComponent<CharacterController>();
+            _controller.enabled = false;
+            transform.position = new Vector3(position.x, 0f, position.z);
+            _controller.enabled = true;
+        }
+
+        /// <summary>Movimento forçado (investida). Respeita colisões.</summary>
+        public void ForcedMove(Vector3 delta)
+        {
+            if (_controller.enabled) _controller.Move(delta);
+        }
+
+        public void Push(Vector3 impulse) => _push += new Vector3(impulse.x, 0f, impulse.z) * 6f;
+
+        // ---------- Atributos e progressão ----------
+
+        public void Recalculate()
+        {
+            float classHealth = LevelGrowth.HealthAt(Data.healthLevel1, Level);
+            _stats = StatCaps.ApplyToItemBonus(Inventory.SumStats(), classHealth);
+            float newMax = classHealth + _stats.Get(StatType.MaxHealth);
+            if (MaxHealth <= 0f) MaxHealth = newMax;
+            else SetMaxHealthKeepingDelta(newMax);
+        }
+
+        public void AddXp(int amount)
+        {
+            int gained = Xp.Add(amount);
+            if (gained <= 0) return;
+            Recalculate();
+            for (int i = 0; i < gained; i++) Heal(MaxHealth * LevelGrowth.LevelUpHealFraction);
+            LeveledUp?.Invoke(this, Level);
+        }
+
+        public void OnItemsChanged() => Recalculate();
+
+        // ---------- Dano ----------
+
+        /// <summary>Chamado antes de calcular cada golpe deste campeão.</summary>
+        public void BeforeDealDamage(Damageable target, ref DamageRequest request)
+        {
+            float bonus = Status.DamageBonus;
+            if (NextHitBonus > 0f && request.Kind != DamageKind.Bleed)
+            {
+                bonus += NextHitBonus;
+                NextHitBonus = 0f;
+            }
+            bonus += _passives.OutgoingBonus(target, request);
+            request.Amount *= 1f + bonus;
+
+            if (request.Kind != DamageKind.Bleed && Status.Invisible)
+            {
+                // Primeiro ataque saindo da invisibilidade (Sombra Imóvel ou item) é crítico garantido.
+                if (_passives.Has(PassiveSet.SombraImovel)) request.ForceCrit = true;
+                RevealSelf();
+            }
+        }
+
+        public void AfterDealDamage(Damageable target, float dealt, DamageRequest request, bool crit)
+        {
+            if (target.IsHero) DamageDealtToHeroes += dealt;
+            _passives.OnDealtDamage(target, request);
+        }
+
+        /// <summary>Fim de uma habilidade: informa se acertou alguém (Eco Arcano, Fluxo).</summary>
+        public void OnAbilityResolved(int slot, bool hitSomething) => _passives.OnAbilityResolved(slot, hitSomething);
+
+        protected override void OnDamaged(DamageInfo info)
+        {
+            if (info.Source is Champion attacker && attacker.Team != Team)
+            {
+                _recentAttackers[attacker] = Time.time;
+                if (_flask != null && info.Kind != DamageKind.Bleed)
+                {
+                    StopCoroutine(_flask);
+                    _flask = null;
+                }
+            }
+            if (info.Kind != DamageKind.Bleed && Status.Invisible) RevealSelf();
+            _passives.OnTookDamage(info);
+
+            if (Inventory.HasEffect("escudo_automatico") && _shieldItemCooldown <= 0f && !IsDead &&
+                Health < MaxHealth * 0.25f)
+            {
+                AddShield(MaxHealth * 0.15f, 3f);
+                _shieldItemCooldown = 60f;
+            }
+        }
+
+        public void RevealSelf()
+        {
+            if (Status.Reveal()) _passives.OnRevealed();
+        }
+
+        /// <summary>Último campeão inimigo que causou dano nos últimos 10 s.</summary>
+        public Champion KillCredit()
+        {
+            Champion best = null;
+            float bestTime = float.MinValue;
+            foreach (var pair in _recentAttackers)
+            {
+                if (pair.Key == null || Time.time - pair.Value > AssistWindow) continue;
+                if (pair.Value > bestTime)
+                {
+                    best = pair.Key;
+                    bestTime = pair.Value;
+                }
+            }
+            return best;
+        }
+
+        public List<Champion> Assisters(Champion killer)
+        {
+            var list = new List<Champion>();
+            foreach (var pair in _recentAttackers)
+                if (pair.Key != null && pair.Key != killer && Time.time - pair.Value <= AssistWindow) list.Add(pair.Key);
+            return list;
+        }
+
+        public void OnKill(Champion victim, bool assist)
+        {
+            _passives.OnKill(assist);
+            if (assist) return;
+            if (Inventory.HasEffect("abate_reinicia_investida")) CooldownLeft[SlotAbility1] = 0f;
+            if (Inventory.HasEffect("abate_invisivel") && _eclipseCooldown <= 0f)
+            {
+                Status.SetInvisible(2f);
+                _eclipseCooldown = 30f;
+            }
+        }
+
+        protected override void Die(DamageInfo killingBlow)
+        {
+            base.Die(killingBlow);
+            Deaths++;
+            Busy = false;
+            _attackHeld = false;
+            _moveInput = Vector2.zero;
+            if (_flask != null)
+            {
+                StopCoroutine(_flask);
+                _flask = null;
+            }
+            SetVisible(false);
+            _controller.enabled = false;
+        }
+
+        public void Respawn(float protection)
+        {
+            Status.Clear();
+            Recalculate();
+            ResetHealth(MaxHealth);
+            Teleport(SpawnPoint);
+            _recentAttackers.Clear();
+            NextHitBonus = 0f;
+            _push = Vector3.zero;
+            SetVisible(true);
+            Status.SetSpawnProtection(protection);
+        }
+
+        private void SetVisible(bool visible)
+        {
+            if (_visual != null) _visual.gameObject.SetActive(visible);
+        }
+
+        private void LateUpdate()
+        {
+            if (_renderers == null || IsDead) return;
+            // Invisível: some para o time inimigo do jogador local.
+            bool hiddenForLocal = Status.Invisible && Team != MatchManager.LocalTeam;
+            foreach (var r in _renderers) r.enabled = !hiddenForLocal;
+        }
+    }
+}

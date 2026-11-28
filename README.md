@@ -1,0 +1,64 @@
+# Arena PvP: protótipo 1x1
+
+Base do protótipo da arena PvP mobile descrita no [GDD (v0.2)](https://claude.ai/artifact/Ew18wrH3nDFvEPyPENEWXW). Tudo é original e feito com blocos no lugar da arte.
+
+**Motor:** Unity 6 (6000.0 LTS). **Rede:** Photon Fusion, a integrar (ver [docs/REDE.md](docs/REDE.md)).
+
+## O que já tem
+
+- **1x1 completo contra um bot:** 10 min ou 10 abates, morte súbita de até 2 min no empate, renascimento de 5 a 9 s conforme o nível e 3 s de proteção ao renascer.
+- **Torvak, Nyra e Art** com ataque básico, 2 habilidades e as 3 passivas de cada um.
+- **Uma especial por classe** a partir do nível 4: Onda Sísmica, Chuva de Adagas e Queda Estelar. Têm queda de dano do centro para a borda e teto de 85% da vida máxima do alvo.
+- **Economia:** mobs pequenos, médios e grandes, gold passivo e gold que cresce com o tempo (1,0x, 1,3x e 1,6x), além de experiência e níveis até o 12, com crescimento gradual.
+- **Lojas:** 6 lojas comuns e 1 mítica no centro, todas guardadas por mobs. Só a mítica tem o guardião avançado, com golpe em área de 35% e aviso no chão. A compra é com risco: quem morre durante a entrega deixa o item na loja por 20 s para qualquer um resgatar.
+- **Itens:** inventário de 7 espaços (3 normais, 1 de movimentação, 1 de equipamento e 2 de raro/mítico, com no máximo 1 mítico), recompra até o nível 3, tetos de atributos, 10 itens, 3 míticos (1 por classe) e o Frasco de Seiva.
+- **Fim de partida** com a pontuação de destaque: 3×abates + 1,5×assistências + dano/1000 − mortes.
+
+## Como abrir
+
+1. Instale o **Unity Hub** e o **Unity 6000.0 LTS**, com os módulos **Android Build Support** e/ou **iOS Build Support**.
+2. No Unity Hub, clique em **Add > Add project from disk** e escolha esta pasta. Se o Hub oferecer outra versão 6000.0.x, pode aceitar.
+3. Quando aparecer o aviso do **Input System** perguntando se quer ativar o novo sistema de entrada, responda **Yes**. O editor vai reiniciar.
+4. No menu **Arena > Criar cena do protótipo**, a cena `Assets/Scenes/Prototipo1x1.unity` é criada e colocada no build.
+5. Aperte **Play**, escolha o personagem e jogue contra o bot.
+
+**Controles no editor:** WASD move, **J** (segurar) ataca, **K** e **L** usam as habilidades, **Espaço** usa a especial e **Q** usa o frasco. O mouse funciona como um dedo, então dá para testar o analógico e os botões da tela.
+
+**No celular:** em **File > Build Profiles**, escolha Android, confira que a cena está na lista e clique em **Build And Run** com o aparelho conectado no modo de desenvolvedor.
+
+## Testes das regras
+
+As fórmulas do GDD estão em `Assets/Scripts/Core`, sem dependência da Unity, e têm testes. Para rodar, abra **Window > General > Test Runner**, vá na aba **EditMode** e clique em **Run All**.
+
+## Onde mexer para balancear
+
+| O que | Onde |
+| --- | --- |
+| Personagens, habilidades e especiais | `Assets/Resources/Data/champions.json` |
+| Itens, preços e atributos | `Assets/Resources/Data/items.json` |
+| Crescimento por nível, curva de experiência | `Assets/Scripts/Core/Progression/Progression.cs` |
+| Gold, multiplicadores, recompensa de abate | `Assets/Scripts/Core/Economy/Economy.cs` |
+| Tetos de atributos | `Assets/Scripts/Core/Stats/StatBlock.cs` (`StatCaps`) |
+| Teto e queda de dano das especiais, crítico, armadura | `Assets/Scripts/Core/Combat/Damage.cs` |
+| Tempo de partida, meta de abates, renascimento | `Assets/Scripts/Core/Match/Match.cs` |
+| Mobs e guardiões | `Assets/Scripts/Game/Mobs/Mob.cs` |
+| Mapa, lojas e acampamentos | `Assets/Scripts/Game/Bootstrap/PrototypeBootstrap.cs` |
+
+## Organização
+
+```
+Assets/
+  Resources/Data/      JSON de personagens, habilidades e itens
+  Scripts/Core/        Regras puras do GDD (C#, sem Unity) — servem para cliente e servidor
+  Scripts/Game/        Camada Unity: campeão, habilidades, mobs, lojas, partida, controles, HUD, bot
+  Scripts/Editor/      Menu "Arena" para criar a cena
+  Tests/EditMode/      Testes das regras
+docs/REDE.md           Plano de integração com o Photon Fusion
+```
+
+## Limitações conhecidas
+
+- Ainda é **local contra bot**. O online com 2 jogadores entra com o Photon Fusion (próximo passo).
+- A interface é IMGUI provisória e os botões são quadrados translúcidos.
+- O pipeline é o padrão (Built-in). URP e a opção de 120fps (`TargetFrameRate` no `PrototypeBootstrap`) serão ajustados quando medirmos num aparelho real.
+- Este código foi escrito sem compilar num editor Unity. Se aparecer algum erro de compilação ao abrir, ele deve ser pequeno; é só colar a mensagem que eu corrijo.
