@@ -1,0 +1,49 @@
+{
+  "order": 3,
+  "id": "cidadela_partida",
+  "name": "Cidadela Partida",
+  "tagline": "Cidade flutuante de pedra clara, rachada ao meio",
+  "style": "CidadelaPartida",
+  "seed": 3307,
+  "fog": "#B8D1EB",
+  "ambientSky": "#9EB2D1",
+  "ambientEquator": "#8C8C85",
+  "ambientGround": "#5C574C",
+  "sun": "#FFF7E6",
+  "fogStart": 32,
+  "fogEnd": 85,
+  "sunIntensity": 1.05,
+  "sunEuler": [55, -40, 0],
+  "groundA": "#B8B09E",
+  "groundB": "#9E9485",
+  "path": "#6B8F4C",
+  "ledge": "#948C80",
+  "cliff": "#80786E",
+  "abyss": "#DBEBFF73",
+  "accent": "#F2BF4C59",
+  "rock": "#C7BFAD",
+  "rockAlt": "#999185",
+  "bush": "#478042",
+  "bushAlt": "#5C994C",
+  "trim": "#D9A847",
+  "emissionBoost": 1.2,
+  "pulseSpeed": 0.6,
+  "pulseAmount": 0.15,
+  "obstacles": [
+    {"x": -12, "z": -4.5, "sizeX": 4, "sizeZ": 1},
+    {"x": -5, "z": 4, "sizeX": 1, "sizeZ": 3.5},
+    {"x": -22.5, "z": 5, "sizeX": 2.5, "sizeZ": 1},
+    {"x": -25, "z": -6, "sizeX": 1.2, "sizeZ": 1.2},
+    {"x": -12, "z": 12, "sizeX": 3, "sizeZ": 1},
+    {"x": -6, "z": -3, "sizeX": 1.2, "sizeZ": 1.2}
+  ],
+  "bushes": [
+    {"x": -8, "z": -7, "radius": 1.4},
+    {"x": -21, "z": -3, "radius": 1.5},
+    {"x": -13.5, "z": 7.5, "radius": 1.3},
+    {"x": -14, "z": 1.8, "radius": 1}
+  ],
+  "plateaus": [
+    {"x": -15, "z": 1.5, "sizeX": 4.5, "sizeZ": 3, "height": 1, "ramps": [{"side": "Sul", "width": 2, "length": 2.6}, {"side": "Oeste", "width": 2, "length": 2.6}]}
+  ]
+}

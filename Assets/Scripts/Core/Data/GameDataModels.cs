@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Arena.Core.Data
 {
-    // Modelos dos arquivos JSON em Assets/Resources/Data. Campos públicos e nomes em inglês
+    // Modelos dos arquivos JSON em Assets/Resources/Conteudo. Campos públicos e nomes em inglês
     // para funcionar com JsonUtility; enums vêm como texto e são convertidos pelo GameDatabase.
 
     [Serializable]
@@ -85,6 +85,16 @@ namespace Arena.Core.Data
         public string[] passives;
         public string special;
         public string description;
+    }
+
+    /// <summary>Um arquivo por personagem em Conteudo/Personagens: o personagem e as habilidades dele.</summary>
+    [Serializable]
+    public sealed class ChampionFile
+    {
+        /// <summary>Posição na tela de escolha.</summary>
+        public int order;
+        public ChampionData champion;
+        public AbilityData[] abilities;
     }
 
     [Serializable]

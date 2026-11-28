@@ -1,0 +1,75 @@
+{
+  "order": 3,
+  "champion": {
+    "id": "art",
+    "name": "Art, o Reencarnado",
+    "championClass": "Mago",
+    "healthLevel1": 1400,
+    "moveSpeed": 4.7,
+    "color": "#3D7DC8",
+    "basicAttack": {
+      "name": "Fagulha",
+      "damage": 60,
+      "interval": 1.1,
+      "range": 7.0,
+      "damageType": "Magic"
+    },
+    "abilities": [
+      "art_lanca_de_gelo",
+      "art_circulo_runico"
+    ],
+    "passives": [
+      "eco_arcano",
+      "escudo_de_mana",
+      "fluxo"
+    ],
+    "special": "esp_queda_estelar",
+    "description": "Mago que já viveu muitas vidas e controla áreas à distância com runas."
+  },
+  "abilities": [
+    {
+      "id": "art_lanca_de_gelo",
+      "name": "Lança de Gelo",
+      "shape": "Projectile",
+      "baseDamage": 120,
+      "ratio": 0.5,
+      "scalesWith": "MagicPower",
+      "damageType": "Magic",
+      "cooldown": 6,
+      "range": 9,
+      "radius": 0.6,
+      "slow": 0.25,
+      "slowDuration": 1.5,
+      "description": "Projétil em linha de 9 m que deixa o alvo 25% mais lento por 1,5 s."
+    },
+    {
+      "id": "art_circulo_runico",
+      "name": "Círculo Rúnico",
+      "shape": "GroundCircle",
+      "baseDamage": 200,
+      "ratio": 0.8,
+      "scalesWith": "MagicPower",
+      "damageType": "Magic",
+      "cooldown": 13,
+      "range": 8,
+      "radius": 3.5,
+      "delay": 1.0,
+      "description": "Área de 3,5 m que explode 1 s depois; dano máximo no centro."
+    },
+    {
+      "id": "esp_queda_estelar",
+      "name": "Queda Estelar",
+      "shape": "GroundCircle",
+      "baseDamage": 500,
+      "ratio": 1.1,
+      "scalesWith": "MagicPower",
+      "damageType": "Magic",
+      "cooldown": 85,
+      "range": 8,
+      "radius": 4,
+      "delay": 0.8,
+      "isSpecial": true,
+      "description": "Impacto circular de 4 m que cai 0,8 s depois de lançado."
+    }
+  ]
+}

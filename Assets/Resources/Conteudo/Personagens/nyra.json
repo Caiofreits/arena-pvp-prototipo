@@ -1,0 +1,73 @@
+{
+  "order": 2,
+  "champion": {
+    "id": "nyra",
+    "name": "Nyra Véu-Cinza",
+    "championClass": "Assassino",
+    "healthLevel1": 1600,
+    "moveSpeed": 5.5,
+    "color": "#6C4AB6",
+    "basicAttack": {
+      "name": "Corte Duplo",
+      "damage": 75,
+      "interval": 0.8,
+      "range": 2.0,
+      "damageType": "Physical"
+    },
+    "abilities": [
+      "nyra_passo_sombrio",
+      "nyra_laminas_cruzadas"
+    ],
+    "passives": [
+      "avanco",
+      "sombra_imovel",
+      "instinto_de_caca"
+    ],
+    "special": "esp_chuva_de_adagas",
+    "description": "Caçadora que surge pelas costas, elimina alvos frágeis e some antes da resposta."
+  },
+  "abilities": [
+    {
+      "id": "nyra_passo_sombrio",
+      "name": "Passo Sombrio",
+      "shape": "TeleportBehind",
+      "baseDamage": 0,
+      "ratio": 0,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 9,
+      "range": 6,
+      "description": "Teleporta para trás de um inimigo a até 6 m; o próximo golpe causa +40% de dano."
+    },
+    {
+      "id": "nyra_laminas_cruzadas",
+      "name": "Lâminas Cruzadas",
+      "shape": "Cone",
+      "baseDamage": 110,
+      "ratio": 0.6,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 12,
+      "range": 3,
+      "angle": 90,
+      "hits": 2,
+      "description": "Dois cortes em X à frente; se os dois acertarem, o sangramento dobra."
+    },
+    {
+      "id": "esp_chuva_de_adagas",
+      "name": "Chuva de Adagas",
+      "shape": "GroundRain",
+      "baseDamage": 70,
+      "ratio": 0.2,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 75,
+      "range": 7,
+      "radius": 3,
+      "duration": 1.5,
+      "hits": 6,
+      "isSpecial": true,
+      "description": "Seis adagas caem numa área de 3 m durante 1,5 s."
+    }
+  ]
+}

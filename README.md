@@ -15,7 +15,7 @@ Base do protótipo da arena PvP mobile descrita no [GDD (v0.2)](https://claude.a
 - **3 mapas ambientados**, escolhidos no menu: **Ruínas da Brasa Fria** (templo em ruínas num vale vulcânico frio, com rachaduras de brasa, colunas quebradas, capim seco e altar com braseiros), **Bosque do Véu** (floresta com neblina, troncos caídos, samambaias, cogumelos que brilham e cristal flutuante) e **Cidadela Partida** (lajotas claras, muralhas, estátuas, canteiros e torre do relógio com orbe dourado). Lojas, acampamentos e renascimentos ficam no mesmo lugar nos três; obstáculos, arbustos e relevo mudam. Cada mapa tem platôs com rampas (escadarias na Cidadela), capim em cima dos platôs para emboscar do alto, marcos gigantes fora da arena para se orientar (colosso, árvore anciã, arco quebrado e outros) e colunas com a cor do time atrás de cada base.
 - **Névoa de guerra:** cada herói enxerga 12 m; rochas e muros cortam a visão; quem está embaixo de um platô só vê quem está em cima a até 3 m; arbustos escondem quem tem o item **Manto de Cinzas** (furtividade), a não ser a até 2,5 m ou para quem está no mesmo arbusto. O time divide a visão. A mira automática e o bot respeitam a névoa; golpes em área acertam quem está escondido.
 - **Câmera** mais alta, que olha um pouco à frente do movimento, com 3 níveis de zoom (botão ao lado do placar ou tecla **Z**).
-- **Ícones e detalhes dos itens:** cada item tem um ícone próprio, gerado por código. Na loja e no inventário, tocar num item mostra ao lado todos os atributos, o efeito, o ganho ao melhorar e o preço. Para usar arte de verdade, basta colocar `Assets/Resources/Icons/<id do item>.png`.
+- **Ícones e detalhes dos itens:** cada item tem um ícone próprio, gerado por código. Na loja e no inventário, tocar num item mostra ao lado todos os atributos, o efeito, o ganho ao melhorar e o preço. Para usar arte de verdade, basta colocar `Assets/Resources/Conteudo/Itens/Icones/<id do item>.png`.
 - **Fim de partida** com a pontuação de destaque: 3×abates + 1,5×assistências + dano/1000 − mortes.
 
 ## Como abrir
@@ -38,8 +38,9 @@ As fórmulas do GDD estão em `Assets/Scripts/Core`, sem dependência da Unity, 
 
 | O que | Onde |
 | --- | --- |
-| Personagens, habilidades e especiais | `Assets/Resources/Data/champions.json` |
-| Itens, preços e atributos | `Assets/Resources/Data/items.json` |
+| Personagens, habilidades e especiais (um arquivo por personagem) | `Assets/Resources/Conteudo/Personagens/` |
+| Itens, preços e atributos | `Assets/Resources/Conteudo/Itens/itens.json` |
+| Arte dos ícones dos itens (opcional) | `Assets/Resources/Conteudo/Itens/Icones/<id>.png` |
 | Crescimento por nível, curva de experiência | `Assets/Scripts/Core/Progression/Progression.cs` |
 | Gold, multiplicadores, recompensa de abate | `Assets/Scripts/Core/Economy/Economy.cs` |
 | Tetos de atributos | `Assets/Scripts/Core/Stats/StatBlock.cs` (`StatCaps`) |
@@ -47,7 +48,7 @@ As fórmulas do GDD estão em `Assets/Scripts/Core`, sem dependência da Unity, 
 | Tempo de partida, meta de abates, renascimento | `Assets/Scripts/Core/Match/Match.cs` |
 | Mobs e guardiões | `Assets/Scripts/Game/Mobs/Mob.cs` |
 | Lojas, acampamentos e renascimentos (iguais em todos os mapas) | `Assets/Scripts/Game/Map/MapTheme.cs` (`ArenaLayout`) |
-| Cores, luz, névoa, obstáculos e arbustos de cada mapa | `Assets/Scripts/Game/Map/MapTheme.cs` (`MapThemes`) |
+| Cores, luz, névoa, obstáculos, arbustos e platôs de cada mapa (um arquivo por mapa) | `Assets/Resources/Conteudo/Mapas/` |
 | Alcance da visão, arbusto e terreno alto | `Assets/Scripts/Core/Vision/VisionRules.cs` |
 | Como o cenário é montado (formas de rochas, muros, marcos) | `Assets/Scripts/Game/Map/ArenaMapBuilder.cs` |
 
@@ -55,7 +56,10 @@ As fórmulas do GDD estão em `Assets/Scripts/Core`, sem dependência da Unity, 
 
 ```
 Assets/
-  Resources/Data/      JSON de personagens, habilidades e itens
+  Resources/Conteudo/  Conteúdo do jogo, separado do código (ver o LEIA-ME da pasta)
+    Personagens/       um JSON por personagem, com as habilidades dele
+    Itens/             itens.json e Icones/ (arte opcional)
+    Mapas/             um JSON por mapa
   Scripts/Core/        Regras puras do GDD (C#, sem Unity) — servem para cliente e servidor
   Scripts/Game/        Camada Unity: campeão, habilidades, mobs, lojas, partida, controles, HUD, bot
   Scripts/Game/Map/    Gerador de cenário dos 3 mapas (malha única, cor por vértice)
