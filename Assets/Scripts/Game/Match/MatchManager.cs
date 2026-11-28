@@ -115,6 +115,15 @@ namespace Arena.Game
             _endAnnounced = true;
             Time.timeScale = 0f;
             AddFeed(State.Winner == MatchState.Draw ? "Empate!" : "Vitória do time " + (State.Winner + 1) + "!");
+
+            // Moeda da conta (Essência) para o jogador local, usada na loja de personagens.
+            foreach (var c in Champions)
+            {
+                if (!c.IsLocalPlayer) continue;
+                var outcome = State.Winner == MatchState.Draw ? MatchOutcome.Empate
+                    : State.Winner == c.Team ? MatchOutcome.Vitoria : MatchOutcome.Derrota;
+                ProfileStore.Reward(outcome, BestOf(c.Team) == c);
+            }
         }
 
         public void AddFeed(string line)

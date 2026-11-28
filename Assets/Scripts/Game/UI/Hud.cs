@@ -377,7 +377,10 @@ namespace Arena.Game
                     Mathf.RoundToInt(c.DamageDealtToHeroes) + "  ·  pontos " + match.ScoreOf(c).ToString("0.0") + tag, _small);
                 y += 30 * S;
             }
-            if (GUI.Button(new Rect(rect.center.x - 100 * S, rect.yMax - 60 * S, 200 * S, 44 * S), "Jogar de novo", _button))
+            GUI.Label(new Rect(rect.x, rect.yMax - 100 * S, rect.width, 30 * S),
+                "+" + ProfileStore.LastReward + " " + ProfileRules.CurrencyName + "  (total " + ProfileStore.Current.Currency + ")",
+                _center);
+            if (GUI.Button(new Rect(rect.center.x - 100 * S, rect.yMax - 60 * S, 200 * S, 44 * S), "Voltar ao menu", _button))
             {
                 Time.timeScale = 1f;
                 SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);

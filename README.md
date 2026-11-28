@@ -7,7 +7,9 @@ Base do protótipo da arena PvP mobile descrita no [GDD (v0.2)](https://claude.a
 ## O que já tem
 
 - **1x1 completo contra um bot:** 10 min ou 10 abates, morte súbita de até 2 min no empate, renascimento de 5 a 9 s conforme o nível e 3 s de proteção ao renascer.
-- **Torvak, Nyra e Art** com ataque básico, 2 habilidades e as 3 passivas de cada um.
+- **Torvak, Nyra e Art** com ataque básico, 2 habilidades e as 3 passivas de cada um, cada um com modelo 3D próprio (feito de blocos, descrito no JSON).
+- **Animação própria de cada golpe:** pose do corpo, rastro, corte em meia-lua, ondas, colunas, lâminas e tremor de câmera, tudo configurável no JSON do personagem.
+- **Loja de personagens:** no menu, cada personagem gira num pedestal mostrando os movimentos dos golpes. Comprar usa Essência, a moeda ganha ao fim de cada partida (60, mais 40 na vitória e 20 para o MVP). Torvak vem liberado; Nyra e Art custam 450, e a conta começa com 500. Por enquanto a conta fica salva no aparelho.
 - **Uma especial por classe** a partir do nível 4: Onda Sísmica, Chuva de Adagas e Queda Estelar. Têm queda de dano do centro para a borda e teto de 85% da vida máxima do alvo.
 - **Economia:** mobs pequenos, médios e grandes, gold passivo e gold que cresce com o tempo (1,0x, 1,3x e 1,6x), além de experiência e níveis até o 12, com crescimento gradual.
 - **Lojas em baús:** 6 baús comuns e 1 mítico no centro, todos guardados por mobs. A loja só abre quando você chega perto e toca no baú (ou no botão **Abrir baú**, ou **E** no teclado), e fecha ao sair do alcance. Só a mítica tem o guardião avançado, com golpe em área de 35% e aviso no chão. A compra é com risco: quem morre durante a entrega deixa o item na loja por 20 s para qualquer um resgatar.
@@ -24,7 +26,7 @@ Base do protótipo da arena PvP mobile descrita no [GDD (v0.2)](https://claude.a
 2. No Unity Hub, clique em **Add > Add project from disk** e escolha esta pasta. Se o Hub oferecer outra versão 6000.0.x, pode aceitar.
 3. Quando aparecer o aviso do **Input System** perguntando se quer ativar o novo sistema de entrada, responda **Yes**. O editor vai reiniciar.
 4. No menu **Arena > Criar cena do protótipo**, a cena `Assets/Scenes/Prototipo1x1.unity` é criada e colocada no build.
-5. Aperte **Play**, escolha o personagem e jogue contra o bot.
+5. Aperte **Play**, compre ou escolha o personagem na loja e jogue contra o bot. Os botões **Teste** no canto dão Essência ou zeram a conta.
 
 **Controles no editor:** WASD move, **J** (segurar) ataca, **K** e **L** usam as habilidades, **Espaço** usa a especial, **Q** usa o frasco e **E** abre o baú por perto. O mouse funciona como um dedo, então dá para testar o analógico e os botões da tela.
 

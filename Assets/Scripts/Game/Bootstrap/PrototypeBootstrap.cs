@@ -33,51 +33,179 @@ namespace Arena.Game
             Time.timeScale = 1f;
             _db = GameData.Load();
             BuildWorld();
+            BuildPreviews();
         }
 
         private void OnGUI()
         {
             if (_started) return;
             float s = Screen.height / 720f;
-            var style = new GUIStyle(GUI.skin.button) { fontSize = Mathf.RoundToInt(20 * s), wordWrap = true };
             var title = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(30 * s), alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
             title.normal.textColor = Color.white;
-            GUI.Label(new Rect(0, 60 * s, Screen.width, 50 * s), "Arena PvP: protótipo 1x1", title);
-            GUI.Label(new Rect(0, 110 * s, Screen.width, 40 * s), "Escolha seu personagem", new GUIStyle(title) { fontSize = Mathf.RoundToInt(20 * s) });
+            var small = new GUIStyle(title) { fontSize = Mathf.RoundToInt(15 * s), fontStyle = FontStyle.Normal, wordWrap = true };
+            var button = new GUIStyle(GUI.skin.button) { fontSize = Mathf.RoundToInt(18 * s), fontStyle = FontStyle.Bold };
+            var profile = ProfileStore.Current;
 
-            float w = 260 * s, h = 150 * s, gap = 20 * s;
-            float total = _db.ChampionOrder.Count * w + (_db.ChampionOrder.Count - 1) * gap;
+            GUI.Label(new Rect(0, 20 * s, Screen.width, 44 * s), "Arena PvP: protótipo 1x1", title);
+            GUI.Label(new Rect(0, 62 * s, Screen.width, 30 * s), "Loja de personagens", new GUIStyle(title) { fontSize = Mathf.RoundToInt(20 * s) });
+            var money = new GUIStyle(title) { fontSize = Mathf.RoundToInt(20 * s), alignment = TextAnchor.MiddleRight };
+            money.normal.textColor = new Color(1f, 0.85f, 0.4f);
+            GUI.Label(new Rect(0, 20 * s, Screen.width - 24 * s, 34 * s), ProfileRules.CurrencyName + ": " + profile.Currency, money);
+
+            // Cartões: modelo 3D girando, nome, classe e o botão de jogar ou comprar.
+            float w = 250 * s, h = 360 * s, gap = 18 * s, top = 100 * s;
+            var champions = _db.ChampionOrder;
+            float total = champions.Count * w + (champions.Count - 1) * gap;
             float x = Screen.width / 2f - total / 2f;
-            foreach (var c in _db.ChampionOrder)
+            for (int i = 0; i < champions.Count; i++)
             {
-                if (GUI.Button(new Rect(x, 180 * s, w, h), c.name + "\n" + c.championClass + "\n\n" + c.description, style))
-                    StartMatch(c);
+                var c = champions[i];
+                var card = new Rect(x, top, w, h);
+                GUI.Box(card, GUIContent.none);
+                if (_previews != null && i < _previews.Count && _previews[i].Texture != null)
+                    GUI.DrawTexture(new Rect(x + 8 * s, top + 8 * s, w - 16 * s, 190 * s), _previews[i].Texture, ScaleMode.ScaleAndCrop);
+                GUI.Label(new Rect(x, top + 202 * s, w, 28 * s), c.name, new GUIStyle(title) { fontSize = Mathf.RoundToInt(17 * s) });
+                GUI.Label(new Rect(x + 8 * s, top + 228 * s, w - 16 * s, 64 * s), c.championClass + "\n" + c.description, small);
+
+                var buttonRect = new Rect(x + 16 * s, top + h - 58 * s, w - 32 * s, 46 * s);
+                if (profile.Owns(c.id, c.price))
+                {
+                    if (GUI.Button(buttonRect, "Jogar", button)) StartMatch(c);
+                }
+                else if (profile.Currency >= c.price)
+                {
+                    if (GUI.Button(buttonRect, "Comprar  " + c.price + " " + ProfileRules.CurrencyName, button)) ProfileStore.Buy(c.id, c.price);
+                }
+                else
+                {
+                    GUI.enabled = false;
+                    GUI.Button(buttonRect, c.price + " " + ProfileRules.CurrencyName + "  (faltam " + (c.price - profile.Currency) + ")", button);
+                    GUI.enabled = true;
+                }
                 x += w + gap;
             }
-            GUI.Label(new Rect(0, 360 * s, Screen.width, 120 * s),
-                "Toque/mouse: analógico à esquerda, botões à direita.\nTeclado: WASD move, J ataca, K e L habilidades, Espaço especial, Q frasco, E abre o baú.",
-                new GUIStyle(title) { fontSize = Mathf.RoundToInt(16 * s), fontStyle = FontStyle.Normal });
+
+            GUI.Label(new Rect(0, 470 * s, Screen.width, 50 * s),
+                "Cada partida terminada dá " + ProfileRules.CurrencyName + " (mais na vitória e para o MVP).\n" +
+                "Teclado: WASD move, J ataca, K e L habilidades, Espaço especial, Q frasco, E abre o baú.",
+                small);
 
             // Escolha do mapa: o cenário troca na hora, atrás do menu.
             var maps = MapThemes.All;
-            float mw = 250 * s, mh = 64 * s;
+            float mw = 250 * s, mh = 60 * s;
             float mx = Screen.width / 2f - (maps.Length * mw + (maps.Length - 1) * gap) / 2f;
             var mapStyle = new GUIStyle(GUI.skin.button) { fontSize = Mathf.RoundToInt(15 * s), wordWrap = true };
             for (int i = 0; i < maps.Length; i++)
             {
                 string label = (i == _mapIndex ? "» " : "") + maps[i].Name + "\n" + maps[i].Tagline;
-                if (GUI.Button(new Rect(mx, 490 * s, mw, mh), label, mapStyle) && i != _mapIndex)
+                if (GUI.Button(new Rect(mx, 530 * s, mw, mh), label, mapStyle) && i != _mapIndex)
                 {
                     _mapIndex = i;
                     BuildWorld();
                 }
                 mx += mw + gap;
             }
+
+            // Atalhos de teste do protótipo (somem quando houver servidor).
+            var testStyle = new GUIStyle(GUI.skin.button) { fontSize = Mathf.RoundToInt(12 * s) };
+            if (GUI.Button(new Rect(12 * s, Screen.height - 40 * s, 150 * s, 30 * s), "Teste: +500 " + ProfileRules.CurrencyName, testStyle))
+                ProfileStore.GiveForTesting(500);
+            if (GUI.Button(new Rect(170 * s, Screen.height - 40 * s, 150 * s, 30 * s), "Teste: zerar conta", testStyle))
+                ProfileStore.ResetForTesting();
+        }
+
+        // ---------- vitrine da loja: cada personagem num pedestal, longe do mapa, filmado numa textura ----------
+
+        private sealed class Preview
+        {
+            public Transform Stage;
+            public ChampionRig Rig;
+            public Camera Camera;
+            public RenderTexture Texture;
+            public string[] Poses;
+            public float NextPose;
+            public int PoseIndex;
+        }
+
+        private List<Preview> _previews;
+        private static readonly Vector3 ShowcaseOrigin = new Vector3(3000f, 0f, 3000f);
+
+        private void BuildPreviews()
+        {
+            _previews = new List<Preview>();
+            for (int i = 0; i < _db.ChampionOrder.Count; i++)
+            {
+                var data = _db.ChampionOrder[i];
+                var p = new Preview();
+                p.Stage = new GameObject("Vitrine " + data.id).transform;
+                p.Stage.position = ShowcaseOrigin + new Vector3(i * 30f, 0f, 0f);
+                Prims.Create(PrimitiveType.Cylinder, "Pedestal", p.Stage.position + Vector3.down * 0.1f,
+                    new Vector3(1.8f, 0.1f, 1.8f), new Color(0.22f, 0.2f, 0.26f), p.Stage, false);
+                p.Rig = ChampionModel.Build(data, p.Stage);
+                p.Rig.Showcase = true;
+                float height = p.Rig.Height;
+
+                p.Texture = new RenderTexture(320, 256, 16) { name = "Vitrine " + data.id };
+                p.Camera = new GameObject("Câmera da vitrine").AddComponent<Camera>();
+                p.Camera.transform.SetParent(p.Stage, false);
+                p.Camera.transform.position = p.Stage.position + new Vector3(0f, height * 0.62f, height * 1.75f);
+                p.Camera.transform.LookAt(p.Stage.position + Vector3.up * height * 0.48f);
+                p.Camera.clearFlags = CameraClearFlags.SolidColor;
+                p.Camera.backgroundColor = new Color(0.1f, 0.09f, 0.13f);
+                p.Camera.fieldOfView = 40f;
+                p.Camera.nearClipPlane = 0.1f;
+                p.Camera.farClipPlane = 12f;
+                p.Camera.targetTexture = p.Texture;
+
+                // Na vitrine o personagem mostra os movimentos dos próprios golpes, um de cada vez.
+                var poses = new List<string>();
+                AddPose(poses, data.basicAttack?.vfx?.pose);
+                if (data.abilities != null) foreach (var id in data.abilities) AddPose(poses, _db.Ability(id)?.vfx?.pose);
+                AddPose(poses, _db.Ability(data.special)?.vfx?.pose);
+                p.Poses = poses.ToArray();
+                p.NextPose = 1.5f + i * 0.6f;
+                _previews.Add(p);
+            }
+        }
+
+        private static void AddPose(List<string> poses, string pose)
+        {
+            if (!string.IsNullOrEmpty(pose) && pose != "none") poses.Add(pose);
+        }
+
+        private void Update()
+        {
+            if (_started || _previews == null) return;
+            foreach (var p in _previews)
+            {
+                p.Rig.transform.Rotate(0f, 35f * Time.deltaTime, 0f);
+                p.NextPose -= Time.deltaTime;
+                if (p.NextPose <= 0f && p.Poses.Length > 0)
+                {
+                    p.Rig.Play(p.Poses[p.PoseIndex % p.Poses.Length], 0.6f);
+                    p.PoseIndex++;
+                    p.NextPose = 2.2f;
+                }
+            }
+        }
+
+        private void DestroyPreviews()
+        {
+            if (_previews == null) return;
+            foreach (var p in _previews)
+            {
+                if (p.Camera != null) p.Camera.targetTexture = null;
+                if (p.Texture != null) p.Texture.Release();
+                Destroy(p.Texture);
+                if (p.Stage != null) Destroy(p.Stage.gameObject);
+            }
+            _previews = null;
         }
 
         private void StartMatch(ChampionData playerChoice)
         {
             _started = true;
+            DestroyPreviews();
             var manager = new GameObject("Partida").AddComponent<MatchManager>();
             manager.gameObject.AddComponent<VisionSystem>();
             MatchManager.LocalTeam = 0;

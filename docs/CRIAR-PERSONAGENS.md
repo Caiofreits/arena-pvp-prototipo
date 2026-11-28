@@ -23,12 +23,14 @@ então um arquivo novo já aparece na tela de escolha, sem mexer em C#.
 | `champion.championClass` | `Berserker`, `Assassino` ou `Mago` (define quem pode comprar cada mítico) |
 | `champion.healthLevel1` | Vida no nível 1 (cresce 4% por nível) |
 | `champion.moveSpeed` | Velocidade em metros por segundo (5 é a média) |
-| `champion.color` | Cor do boneco provisório, em hexadecimal |
-| `champion.basicAttack` | `name`, `damage` (cresce 3% por nível), `interval` (segundos entre golpes), `range` (alcance em m), `damageType` (`Physical` ou `Magic`) |
+| `champion.color` | Cor principal do personagem, em hexadecimal (também é a cor padrão dos efeitos) |
+| `champion.basicAttack` | `name`, `damage` (cresce 3% por nível), `interval` (segundos entre golpes), `range` (alcance em m; acima de 4 m vira ataque à distância), `damageType` (`Physical` ou `Magic`) e `vfx` (animação, ver abaixo) |
 | `champion.abilities` | Os `id` das 2 habilidades normais |
 | `champion.special` | O `id` da especial (liberada no nível 4) |
 | `champion.passives` | Os `id` das 2 ou 3 passivas |
-| `champion.description` | Frase da tela de escolha |
+| `champion.description` | Frase da loja de personagens |
+| `champion.price` | Preço na loja de personagens, em Essência (moeda ganha ao fim das partidas). `0` = já vem liberado |
+| `champion.model` | Modelo 3D, peça por peça (ver "Modelo 3D") |
 
 ## As habilidades
 
@@ -80,6 +82,57 @@ A mira é automática: a habilidade vai na direção do inimigo mais próximo, o
 | `eco_arcano` | Depois de acertar 2 habilidades seguidas, a próxima causa +20% (8 s) |
 | `escudo_de_mana` | Abaixo de 30% de vida, escudo de 10% da vida máxima por 3 s (50 s) |
 | `fluxo` | Acertar uma habilidade tira 1 s da recarga da outra (3 s) |
+
+## Modelo 3D
+
+O modelo é montado com formas simples, uma peça por linha, e aparece na partida e girando na loja de personagens.
+Quando chegar a arte de verdade, ela entra no lugar das peças sem mudar o resto.
+
+```json
+"model": {
+  "height": 2.1,
+  "parts": [
+    {"name": "tronco", "shape": "cube", "pos": [0, 1.2, 0], "scale": [0.95, 0.78, 0.55], "color": "#C8553D", "bone": "tronco"},
+    {"name": "cabo do machado", "shape": "cylinder", "pos": [0.6, 0.88, 0.45], "scale": [0.08, 0.5, 0.08], "rot": [90, 0, 0], "color": "#5A3E2B", "bone": "arma"}
+  ]
+}
+```
+
+| Campo da peça | O que é |
+| --- | --- |
+| `shape` | `cube`, `sphere`, `cylinder` ou `capsule` (o cilindro e a cápsula têm 2 de altura na escala 1) |
+| `pos` | Centro da peça em metros, a partir dos pés: x = direita do personagem, y = altura, z = frente |
+| `scale` | Tamanho em metros (x, y, z) |
+| `rot` | Rotação em graus (opcional) |
+| `color` | Cor da peça; vazio usa `champion.color` |
+| `bone` | Parte do corpo que move a peça nas animações: `raiz` (pernas, manto), `tronco`, `cabeca`, `bracoD`, `bracoE` ou `arma` (o que vai na mão direita) |
+
+`height` é a altura total e define onde ficam os ombros e a mão. Sem `model`, o personagem aparece como o boneco simples de antes.
+
+## Animação dos golpes
+
+Cada golpe (ataque básico, habilidades e especial) pode ter um bloco `vfx`. Tudo é opcional: cada formato já tem
+uma animação padrão, e o bloco só muda o que for diferente.
+
+```json
+"vfx": {"pose": "lunge", "trail": true, "impact": "burst", "color": "#C8553D", "accent": "#FFD08A", "shake": 0.35}
+```
+
+| Campo | Valores |
+| --- | --- |
+| `pose` | Movimento do corpo: `lunge` (avanço), `slash` (corte), `thrust` (estocada), `spin` (giro), `raise` (ergue os braços), `throw` (arremesso), `crouch` (agacha e salta), `slam` (pancada no chão), `none` |
+| `swing` | Desenho do golpe na frente do personagem: `arc` (meia-lua do corte), `thrust` (traço da estocada), `none` |
+| `trail` | `true` deixa um rastro de cópias do personagem (bom para avanços e teleportes) |
+| `impact` | Efeito no acerto ou na explosão: `burst` (clarão e faíscas), `ring` (onda no chão), `pillar` (coluna de energia), `shards` (lâminas caindo), `none` |
+| `color` / `accent` | Cor principal e cor de destaque do efeito |
+| `particles` | Quantidade de faíscas (até 20) |
+| `shake` | Tremor da câmera de 0 a 1, só para quem está perto |
+| `scale` | Tamanho do efeito (1 = normal) |
+
+Padrão de cada formato: `Dash` avança com rastro, `SelfPulse` gira com onda, `TeleportBehind` some e reaparece com
+lâminas, `Cone` corta em meia-lua, `Projectile` arremessa, `GroundCircle` ergue os braços e levanta uma coluna,
+`GroundRain` faz chover lâminas. Especiais tremem a câmera mais forte. Um movimento de corpo novo (por exemplo,
+um mortal para trás) é uma pose nova em `ChampionRig` (`Assets/Scripts/Game/Champions/ChampionModel.cs`).
 
 ## Quando precisa de código
 
