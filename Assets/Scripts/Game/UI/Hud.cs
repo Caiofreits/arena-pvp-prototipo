@@ -14,6 +14,8 @@ namespace Arena.Game
         public PlayerControls Controls;
 
         private Vector2 _shopScroll;
+        private ItemDefinition _selected;
+        private OwnedItem _inspected;
         private GUIStyle _label, _center, _small, _button;
         private Texture2D _white;
 
@@ -150,70 +152,211 @@ namespace Arena.Game
             }
         }
 
+        private static readonly SlotType[] SlotOrder =
+        {
+            SlotType.Normal, SlotType.Normal, SlotType.Normal, SlotType.Movimentacao,
+            SlotType.Equipamento, SlotType.Raro, SlotType.Raro,
+        };
+
+        /// <summary>Inventário com os 7 espaços em ícones. Tocar num item mostra os atributos dele ao lado.</summary>
         private void DrawInventory()
         {
-            float w = 230 * S, x = Screen.width - w - 12 * S, y = 10 * S;
-            var items = Player.Inventory.Items;
-            Box(new Rect(x - 6 * S, y - 4 * S, w + 12 * S, (32 + 22 * Mathf.Max(1, items.Count)) * S), new Color(0, 0, 0, 0.5f));
+            float tile = 50 * S, gap = 6 * S;
+            float w = 4 * tile + 3 * gap, x = Screen.width - w - 12 * S, y = 10 * S;
+            Box(new Rect(x - 6 * S, y - 4 * S, w + 12 * S, 30 * S + 2 * tile + gap + 8 * S), new Color(0, 0, 0, 0.5f));
             GUI.Label(new Rect(x, y, w, 24 * S), "Itens", _label);
-            y += 26 * S;
-            if (items.Count == 0) GUI.Label(new Rect(x, y, w, 22 * S), "(vazio)", _small);
-            foreach (var item in items)
+            y += 28 * S;
+
+            var used = new System.Collections.Generic.List<OwnedItem>();
+            for (int i = 0; i < SlotOrder.Length; i++)
             {
-                GUI.Label(new Rect(x, y, w, 22 * S), item.Definition.Name + (item.Level > 1 ? " +" + (item.Level - 1) : ""), _small);
-                y += 22 * S;
+                var r = new Rect(x + (i % 4) * (tile + gap), y + (i / 4) * (tile + gap), tile, tile);
+                OwnedItem owned = null;
+                foreach (var it in Player.Inventory.Items)
+                {
+                    if (it.Definition.Slot == SlotOrder[i] && !used.Contains(it))
+                    {
+                        owned = it;
+                        used.Add(it);
+                        break;
+                    }
+                }
+                if (owned == null)
+                {
+                    Box(r, new Color(1, 1, 1, 0.08f));
+                    GUI.Label(r, SlotShort(SlotOrder[i]), new GUIStyle(_small) { alignment = TextAnchor.MiddleCenter, fontSize = Mathf.RoundToInt(11 * S) });
+                    continue;
+                }
+                bool selected = _inspected == owned;
+                if (selected) Box(new Rect(r.x - 2 * S, r.y - 2 * S, r.width + 4 * S, r.height + 4 * S), new Color(1f, 0.9f, 0.4f, 0.9f));
+                if (GUI.Button(r, GUIContent.none, GUIStyle.none)) _inspected = selected ? null : owned;
+                GUI.DrawTexture(r, ItemIcons.Get(owned.Definition));
+                if (owned.Level > 1)
+                    GUI.Label(new Rect(r.x, r.yMax - 18 * S, r.width - 3 * S, 18 * S), "+" + (owned.Level - 1),
+                        new GUIStyle(_small) { alignment = TextAnchor.LowerRight, fontStyle = FontStyle.Bold });
+            }
+
+            // Painel de detalhes ao lado do inventário.
+            if (_inspected != null && !Player.Inventory.Items.Contains(_inspected)) _inspected = null;
+            if (_inspected != null && (Controls == null || Controls.OpenShop == null))
+            {
+                float dw = 300 * S;
+                var detail = new Rect(x - dw - 16 * S, 75 * S, dw, 300 * S);
+                Box(detail, new Color(0.05f, 0.05f, 0.1f, 0.9f));
+                DrawItemDetails(new Rect(detail.x + 10 * S, detail.y + 10 * S, detail.width - 20 * S, detail.height - 20 * S),
+                    _inspected.Definition, _inspected, null);
             }
         }
 
+        /// <summary>Loja do baú: grade de ícones à esquerda e, ao tocar num item, os atributos dele à direita.</summary>
         private void DrawShop(MatchManager match)
         {
             var shop = Controls != null ? Controls.OpenShop : null;
-            if (shop == null) return;
-            float w = 520 * S, h = 360 * S;
-            var rect = new Rect(Screen.width / 2f - w / 2f, 80 * S, w, h);
+            if (shop == null)
+            {
+                _selected = null;
+                return;
+            }
+            float w = 800 * S, h = 430 * S;
+            var rect = new Rect(Screen.width / 2f - w / 2f, 70 * S, w, h);
             PlayerControls.BlockedRect = rect;
-            Box(rect, new Color(0.05f, 0.05f, 0.1f, 0.85f));
-            GUI.Label(new Rect(rect.x + 10 * S, rect.y + 6 * S, w, 26 * S),
+            Box(rect, new Color(0.05f, 0.05f, 0.1f, 0.9f));
+            GUI.Label(new Rect(rect.x + 12 * S, rect.y + 8 * S, w, 26 * S),
                 (shop.Kind == ShopKind.Mitica ? "Baú mítico" : "Baú") + "  ·  gold " + Player.Wallet.Gold, _label);
-            if (GUI.Button(new Rect(rect.xMax - 110 * S, rect.y + 6 * S, 100 * S, 30 * S), "Fechar", _button))
+            if (GUI.Button(new Rect(rect.xMax - 110 * S, rect.y + 8 * S, 100 * S, 30 * S), "Fechar", _button))
                 Controls.CloseShop();
 
-            float y = rect.y + 36 * S;
+            float y = rect.y + 42 * S;
+            float gridWidth = 450 * S;
             var order = shop.ActiveOrderOf(Player);
             if (order != null)
             {
-                Bar(new Rect(rect.x + 10 * S, y, w - 20 * S, 18 * S), order.Progress, new Color(1f, 0.8f, 0.2f),
-                    "Entregando " + order.Item.Name + " (morrer agora deixa o item na loja)");
+                Bar(new Rect(rect.x + 12 * S, y, w - 24 * S, 18 * S), order.Progress, new Color(1f, 0.8f, 0.2f),
+                    "Entregando " + order.Item.Name + " (morrer agora deixa o item no baú)");
                 y += 24 * S;
             }
             foreach (var o in shop.Orders)
             {
                 if (o.State != PurchaseState.Claimable) continue;
                 bool usable = !o.Item.ClassRestriction.HasValue || o.Item.ClassRestriction.Value == Player.Class;
-                if (GUI.Button(new Rect(rect.x + 10 * S, y, w - 20 * S, 28 * S),
+                if (GUI.Button(new Rect(rect.x + 12 * S, y, gridWidth, 28 * S),
                         (usable ? "Resgatar " : "Destruir ") + o.Item.Name + " (" + Mathf.CeilToInt(o.ClaimTimeLeft) + " s)", _button))
                     shop.TryClaim(Player, o);
                 y += 32 * S;
             }
 
-            var view = new Rect(rect.x + 6 * S, y, w - 12 * S, rect.yMax - y - 6 * S);
-            var content = new Rect(0, 0, view.width - 20 * S, match.Champions.Count > 0 ? 40 * S * Player.Db.ItemOrder.Count : 0);
-            _shopScroll = GUI.BeginScrollView(view, _shopScroll, content);
-            float iy = 0f;
+            // Grade de ícones.
+            var items = new System.Collections.Generic.List<ItemDefinition>();
             foreach (var item in Player.Db.ItemOrder)
+                if (!item.ClassRestriction.HasValue || item.ClassRestriction.Value == Player.Class) items.Add(item);
+            if (_selected == null && items.Count > 0) _selected = items[0];
+
+            float tile = 76 * S, gap = 10 * S;
+            int columns = Mathf.Max(1, Mathf.FloorToInt((gridWidth + gap) / (tile + gap)));
+            int rows = Mathf.CeilToInt(items.Count / (float)columns);
+            var view = new Rect(rect.x + 12 * S, y, gridWidth + 18 * S, rect.yMax - y - 10 * S);
+            var content = new Rect(0, 0, gridWidth, rows * (tile + 20 * S + gap));
+            _shopScroll = GUI.BeginScrollView(view, _shopScroll, content);
+            for (int i = 0; i < items.Count; i++)
             {
-                if (item.ClassRestriction.HasValue && item.ClassRestriction.Value != Player.Class) continue;
-                string reason = shop.WhyCannotBuy(Player, item);
-                int price = Player.Inventory.PriceFor(item);
-                bool owned = Player.Inventory.Find(item.Id) != null;
-                string text = item.Name + "  ·  " + RarityName(item.Rarity) + "  ·  " + price + (owned ? " (melhorar)" : "") +
-                              "\n" + StatsText(item) + (reason != null ? "  —  " + reason : "");
-                GUI.enabled = reason == null;
-                if (GUI.Button(new Rect(0, iy, content.width, 38 * S), text, _button)) shop.TryBuy(Player, item);
-                GUI.enabled = true;
-                iy += 40 * S;
+                var item = items[i];
+                var r = new Rect((i % columns) * (tile + gap), (i / columns) * (tile + 20 * S + gap), tile, tile);
+                bool selected = item == _selected;
+                bool available = shop.Sells(item);
+                if (selected) Box(new Rect(r.x - 3 * S, r.y - 3 * S, r.width + 6 * S, r.height + 6 * S), new Color(1f, 0.9f, 0.4f, 0.95f));
+                if (GUI.Button(r, GUIContent.none, GUIStyle.none)) _selected = item;
+                var old = GUI.color;
+                if (!available) GUI.color = new Color(1, 1, 1, 0.35f);
+                GUI.DrawTexture(r, ItemIcons.Get(item));
+                GUI.color = old;
+                var owned = Player.Inventory.Find(item.Id);
+                if (owned != null)
+                    GUI.Label(new Rect(r.x, r.y, r.width - 4 * S, 20 * S), "Nv " + owned.Level,
+                        new GUIStyle(_small) { alignment = TextAnchor.UpperRight, fontStyle = FontStyle.Bold });
+                GUI.Label(new Rect(r.x - 6 * S, r.yMax, r.width + 12 * S, 20 * S), Player.Inventory.PriceFor(item).ToString(),
+                    new GUIStyle(_small) { alignment = TextAnchor.MiddleCenter, fontSize = Mathf.RoundToInt(13 * S) });
             }
             GUI.EndScrollView();
+
+            // Painel lateral com os atributos do item tocado.
+            if (_selected != null)
+            {
+                var detail = new Rect(view.xMax + 12 * S, rect.y + 42 * S, rect.xMax - view.xMax - 24 * S, rect.yMax - rect.y - 52 * S);
+                Box(detail, new Color(1, 1, 1, 0.05f));
+                DrawItemDetails(new Rect(detail.x + 10 * S, detail.y + 10 * S, detail.width - 20 * S, detail.height - 20 * S),
+                    _selected, Player.Inventory.Find(_selected.Id), shop);
+            }
+        }
+
+        /// <summary>Ícone, nome, raridade, espaço, cada atributo, efeito e (na loja) o botão de compra.</summary>
+        private void DrawItemDetails(Rect r, ItemDefinition item, OwnedItem owned, ShopStation shop)
+        {
+            float icon = 72 * S;
+            GUI.DrawTexture(new Rect(r.x, r.y, icon, icon), ItemIcons.Get(item));
+            float tx = r.x + icon + 10 * S, tw = r.xMax - tx;
+            GUI.Label(new Rect(tx, r.y, tw, 44 * S), item.Name, new GUIStyle(_label) { wordWrap = true });
+            string sub = ItemText.RarityName(item.Rarity) + "  ·  " + ItemText.SlotName(item.Slot);
+            if (item.ClassRestriction.HasValue) sub += "  ·  só " + item.ClassRestriction.Value;
+            var subStyle = new GUIStyle(_small);
+            subStyle.normal.textColor = Color.Lerp(ItemIcons.RarityColor(item.Rarity), Color.white, 0.5f);
+            GUI.Label(new Rect(tx, r.y + 46 * S, tw, 24 * S), sub, subStyle);
+
+            float y = r.y + icon + 10 * S;
+            int level = owned != null ? owned.Level : 1;
+            GUI.Label(new Rect(r.x, y, r.width, 22 * S), owned != null ? "Atributos (nível " + level + " de 3)" : "Atributos", _label);
+            y += 24 * S;
+            foreach (var line in ItemText.StatLines(item, level))
+            {
+                GUI.Label(new Rect(r.x + 8 * S, y, r.width - 8 * S, 22 * S), "• " + line, _small);
+                y += 21 * S;
+            }
+            if (item.Stats.Count == 0)
+            {
+                GUI.Label(new Rect(r.x + 8 * S, y, r.width - 8 * S, 22 * S), "• Sem atributos", _small);
+                y += 21 * S;
+            }
+            if (owned != null && level < Inventory.MaxItemLevel)
+            {
+                var next = ItemText.StatLines(item, level + 1);
+                GUI.Label(new Rect(r.x, y + 4 * S, r.width, 22 * S), "Melhorando (nível " + (level + 1) + "): " +
+                    (next.Count > 0 ? next[0].Replace(" (principal)", "") : ""), _small);
+                y += 26 * S;
+            }
+            if (!string.IsNullOrEmpty(item.Description))
+            {
+                float dh = _small.CalcHeight(new GUIContent(item.Description), r.width);
+                GUI.Label(new Rect(r.x, y + 4 * S, r.width, dh), item.Description, _small);
+                y += dh + 6 * S;
+            }
+
+            if (shop == null)
+            {
+                if (owned != null)
+                    GUI.Label(new Rect(r.x, r.yMax - 22 * S, r.width, 22 * S),
+                        "Vende por " + Mathf.RoundToInt(owned.GoldInvested * Inventory.SellFraction) + " gold", _small);
+                return;
+            }
+
+            string reason = shop.WhyCannotBuy(Player, item);
+            int price = Player.Inventory.PriceFor(item);
+            string action = owned != null ? "Melhorar" : "Comprar";
+            if (reason != null)
+                GUI.Label(new Rect(r.x, r.yMax - 76 * S, r.width, 24 * S), reason, new GUIStyle(_small) { alignment = TextAnchor.MiddleCenter });
+            GUI.enabled = reason == null;
+            if (GUI.Button(new Rect(r.x, r.yMax - 48 * S, r.width, 48 * S), action + "  ·  " + price + " gold", _button))
+                shop.TryBuy(Player, item);
+            GUI.enabled = true;
+        }
+
+        private static string SlotShort(SlotType slot)
+        {
+            switch (slot)
+            {
+                case SlotType.Normal: return "Normal";
+                case SlotType.Movimentacao: return "Mov.";
+                case SlotType.Equipamento: return "Equip.";
+                default: return "Raro";
+            }
         }
 
         private void DrawEnd(MatchManager match)
@@ -247,54 +390,6 @@ namespace Arena.Game
         {
             int s = Mathf.CeilToInt(seconds);
             return (s / 60) + ":" + (s % 60).ToString("00");
-        }
-
-        private static string RarityName(Rarity r)
-        {
-            switch (r)
-            {
-                case Rarity.Comum: return "Comum";
-                case Rarity.Incomum: return "Incomum";
-                case Rarity.Epico: return "Épico";
-                case Rarity.Raro: return "Raro";
-                default: return "Mítico";
-            }
-        }
-
-        private static string StatsText(ItemDefinition item)
-        {
-            var parts = new System.Collections.Generic.List<string>();
-            foreach (var s in item.Stats)
-                parts.Add(StatName(s.Stat) + (StatTypeInfo.IsFlat(s.Stat) ? " +" + s.Value : " " + Mathf.RoundToInt(s.Value * 1000f) / 10f + "%"));
-            if (!string.IsNullOrEmpty(item.Description)) parts.Add(item.Description);
-            return string.Join(", ", parts.ToArray());
-        }
-
-        private static string StatName(StatType stat)
-        {
-            switch (stat)
-            {
-                case StatType.Damage: return "Dano";
-                case StatType.MaxHealth: return "Vida";
-                case StatType.MagicPower: return "Poder mágico";
-                case StatType.CritChance: return "Crítico";
-                case StatType.Bleed: return "Sangramento";
-                case StatType.Lifesteal: return "Vampirismo";
-                case StatType.PhysicalArmor: return "Armadura física";
-                case StatType.MagicArmor: return "Armadura mágica";
-                case StatType.MoveSpeed: return "Vel. movimento";
-                case StatType.AttackSpeed: return "Vel. ataque";
-                case StatType.PhysicalPenetration: return "Penetração física";
-                case StatType.MagicPenetration: return "Penetração mágica";
-                case StatType.AntiHeal: return "Anti-cura";
-                case StatType.AntiCrit: return "Anti-crítico";
-                case StatType.AntiBleed: return "Anti-sangramento";
-                case StatType.MaxHealthDamage: return "Dano por vida máx.";
-                case StatType.SlowOnHit: return "Lentidão no golpe";
-                case StatType.SpecialDamage: return "Dano da especial";
-                case StatType.AbilityDamage: return "Dano de habilidade";
-                default: return stat.ToString();
-            }
         }
 
         private static Vector2 Gui(Vector2 bottomLeft) => new Vector2(bottomLeft.x, Screen.height - bottomLeft.y);

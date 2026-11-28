@@ -12,6 +12,7 @@ Base do protótipo da arena PvP mobile descrita no [GDD (v0.2)](https://claude.a
 - **Economia:** mobs pequenos, médios e grandes, gold passivo e gold que cresce com o tempo (1,0x, 1,3x e 1,6x), além de experiência e níveis até o 12, com crescimento gradual.
 - **Lojas em baús:** 6 baús comuns e 1 mítico no centro, todos guardados por mobs. A loja só abre quando você chega perto e toca no baú (ou no botão **Abrir baú**, ou **E** no teclado), e fecha ao sair do alcance. Só a mítica tem o guardião avançado, com golpe em área de 35% e aviso no chão. A compra é com risco: quem morre durante a entrega deixa o item na loja por 20 s para qualquer um resgatar.
 - **Itens:** inventário de 7 espaços (3 normais, 1 de movimentação, 1 de equipamento e 2 de raro/mítico, com no máximo 1 mítico), recompra até o nível 3, tetos de atributos, 10 itens, 3 míticos (1 por classe) e o Frasco de Seiva.
+- **Ícones e detalhes dos itens:** cada item tem um ícone próprio, gerado por código. Na loja e no inventário, tocar num item mostra ao lado todos os atributos, o efeito, o ganho ao melhorar e o preço. Para usar arte de verdade, basta colocar `Assets/Resources/Icons/<id do item>.png`.
 - **Fim de partida** com a pontuação de destaque: 3×abates + 1,5×assistências + dano/1000 − mortes.
 
 ## Como abrir
