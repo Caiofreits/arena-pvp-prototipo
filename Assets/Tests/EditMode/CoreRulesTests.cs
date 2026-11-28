@@ -225,5 +225,25 @@ namespace Arena.Core.Tests
         {
             return new ItemDefinition { Id = id, Name = id, Slot = slot, Rarity = rarity, Price = 1000, ClassRestriction = cls };
         }
+
+        [Test]
+        public void VisaoRespeitaParedesArbustosETerrenoAlto()
+        {
+            var aberto = new VisionQuery { Distance = 8f };
+            Assert.IsTrue(VisionRules.CanSee(aberto));
+            Assert.IsFalse(VisionRules.CanSee(new VisionQuery { Distance = VisionRules.Radius + 0.1f }));
+            Assert.IsFalse(VisionRules.CanSee(new VisionQuery { Distance = 5f, LineBlocked = true }));
+
+            // Arbusto só esconde quem tem furtividade, e não de perto nem de quem está no mesmo arbusto.
+            Assert.IsTrue(VisionRules.CanSee(new VisionQuery { Distance = 6f, TargetInBush = true }));
+            Assert.IsFalse(VisionRules.CanSee(new VisionQuery { Distance = 6f, TargetInBush = true, TargetStealthy = true }));
+            Assert.IsTrue(VisionRules.CanSee(new VisionQuery { Distance = 2f, TargetInBush = true, TargetStealthy = true }));
+            Assert.IsTrue(VisionRules.CanSee(new VisionQuery { Distance = 6f, TargetInBush = true, TargetStealthy = true, SameBush = true }));
+
+            // De baixo não se vê quem está no platô, a não ser bem de perto; de cima se vê normalmente.
+            Assert.IsFalse(VisionRules.CanSee(new VisionQuery { Distance = 6f, HeightAboveViewer = 0.9f }));
+            Assert.IsTrue(VisionRules.CanSee(new VisionQuery { Distance = 2.5f, HeightAboveViewer = 0.9f }));
+            Assert.IsTrue(VisionRules.CanSee(new VisionQuery { Distance = 6f, HeightAboveViewer = -0.9f }));
+        }
     }
 }

@@ -79,6 +79,7 @@ namespace Arena.Game
         {
             _started = true;
             var manager = new GameObject("Partida").AddComponent<MatchManager>();
+            manager.gameObject.AddComponent<VisionSystem>();
             MatchManager.LocalTeam = 0;
             foreach (var shop in FindObjectsByType<ShopStation>(FindObjectsSortMode.None)) manager.RegisterShop(shop);
 

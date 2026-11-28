@@ -82,6 +82,80 @@ namespace Arena.Game
         }
     }
 
+    public enum RampSide
+    {
+        Leste,
+        Oeste,
+        Norte,
+        Sul,
+    }
+
+    /// <summary>Rampa encostada num lado do platô. Comprimento é a distância horizontal até o chão.</summary>
+    public struct RampSpec
+    {
+        public RampSide Side;
+        public float Width;
+        public float Length;
+
+        public RampSpec(RampSide side, float width = 2f, float length = 2.5f)
+        {
+            Side = side;
+            Width = width;
+            Length = length;
+        }
+    }
+
+    /// <summary>
+    /// Platô (terreno elevado) com rampas. Quem está embaixo não enxerga quem está em cima, a não ser bem de perto
+    /// (ver VisionRules); quem está em cima enxerga normalmente. Só metade do mapa: o resto é espelhado.
+    /// </summary>
+    public struct PlateauSpec
+    {
+        public Vector2 Center;
+        public Vector2 Size;
+        public float Height;
+        public RampSpec[] Ramps;
+
+        public PlateauSpec(float x, float z, float sizeX, float sizeZ, float height, params RampSpec[] ramps)
+        {
+            Center = new Vector2(x, z);
+            Size = new Vector2(sizeX, sizeZ);
+            Height = height;
+            Ramps = ramps;
+        }
+
+        /// <summary>Direção (no plano) do lado onde a rampa encosta, para fora do platô.</summary>
+        public static Vector3 Outward(RampSide side)
+        {
+            switch (side)
+            {
+                case RampSide.Leste: return Vector3.right;
+                case RampSide.Oeste: return Vector3.left;
+                case RampSide.Norte: return Vector3.forward;
+                default: return Vector3.back;
+            }
+        }
+
+        public static RampSide Opposite(RampSide side)
+        {
+            switch (side)
+            {
+                case RampSide.Leste: return RampSide.Oeste;
+                case RampSide.Oeste: return RampSide.Leste;
+                case RampSide.Norte: return RampSide.Sul;
+                default: return RampSide.Norte;
+            }
+        }
+
+        /// <summary>O mesmo platô girado 180° em volta do centro do mapa (lado vermelho).</summary>
+        public PlateauSpec Mirrored()
+        {
+            var ramps = new RampSpec[Ramps.Length];
+            for (int i = 0; i < Ramps.Length; i++) ramps[i] = new RampSpec(Opposite(Ramps[i].Side), Ramps[i].Width, Ramps[i].Length);
+            return new PlateauSpec(-Center.x, -Center.y, Size.x, Size.y, Height, ramps);
+        }
+    }
+
     /// <summary>
     /// Tema visual de um mapa: cores, luz, névoa e onde ficam obstáculos e arbustos.
     /// Tudo é cor por vértice num único material, então trocar de tema não custa nada em desempenho.
@@ -130,6 +204,7 @@ namespace Arena.Game
 
         public ObstacleSpec[] Obstacles;
         public BushSpec[] Bushes;
+        public PlateauSpec[] Plateaus;
     }
 
     public static class MapThemes
@@ -167,18 +242,27 @@ namespace Arena.Game
             PulseAmount = 0.35f,
             Obstacles = new[]
             {
-                new ObstacleSpec(-13f, -3f, 3f, 2f),
+                new ObstacleSpec(-13f, -4.4f, 3f, 1.4f),
                 new ObstacleSpec(-4f, 4f, 3f, 2f),
-                new ObstacleSpec(-20f, 2f, 3f, 2f),
+                new ObstacleSpec(-21.5f, 3f, 2.5f, 2f),
                 new ObstacleSpec(-24f, -8f, 2f, 3f),
                 new ObstacleSpec(-11f, 11f, 2.5f, 2f),
+                new ObstacleSpec(-23f, 8f, 1f, 2.6f),
             },
             Bushes = new[]
             {
-                new BushSpec(-13f, -9f, 1.8f),
-                new BushSpec(-8f, 1f, 2f),
-                new BushSpec(-22f, -4f, 1.8f),
+                new BushSpec(-12.5f, -8.5f, 1.6f),
+                new BushSpec(-7f, -2.5f, 1.5f),
+                new BushSpec(-20.5f, -3.5f, 1.6f),
                 new BushSpec(-4f, 13f, 1.6f),
+                new BushSpec(-13.5f, 6.5f, 1.2f),
+                // Capim em cima do mirante: emboscada do alto.
+                new BushSpec(-12.5f, 0.6f, 1f),
+            },
+            Plateaus = new[]
+            {
+                // Mirante do templo, com rampa para o centro e para a base.
+                new PlateauSpec(-13f, 0f, 4.5f, 3f, 0.9f, new RampSpec(RampSide.Leste), new RampSpec(RampSide.Oeste)),
             },
         };
 
@@ -215,18 +299,26 @@ namespace Arena.Game
             PulseAmount = 0.4f,
             Obstacles = new[]
             {
-                new ObstacleSpec(-14f, 0f, 5f, 1.2f, 70f),
-                new ObstacleSpec(-7f, -3f, 4f, 1.2f, 20f),
+                new ObstacleSpec(-8f, -3.5f, 4f, 1.2f, 25f),
                 new ObstacleSpec(-24f, 6f, 2.2f, 2.2f),
                 new ObstacleSpec(-12f, 10f, 3f, 1.2f, -30f),
+                new ObstacleSpec(-20f, -2f, 3.5f, 1.2f, 80f),
+                new ObstacleSpec(-6f, 5f, 2f, 1.8f),
             },
             Bushes = new[]
             {
-                new BushSpec(-17f, -3f, 2f),
-                new BushSpec(-9f, -6f, 1.8f),
-                new BushSpec(-6f, 6f, 1.8f),
+                new BushSpec(-17.5f, 3f, 1.5f),
+                new BushSpec(-8.5f, -6.8f, 1.3f),
                 new BushSpec(-25f, 10f, 2f),
                 new BushSpec(-14f, -12.5f, 1.4f),
+                new BushSpec(-10.5f, 1.5f, 1.3f),
+                new BushSpec(-14f, -1f, 1f),
+                new BushSpec(-3.5f, -13f, 1.1f),
+            },
+            Plateaus = new[]
+            {
+                // Colina de raízes, subindo pelo norte ou pelo sul.
+                new PlateauSpec(-14f, -1f, 3.5f, 4f, 0.8f, new RampSpec(RampSide.Norte, 2f, 2.4f), new RampSpec(RampSide.Sul, 2f, 2.4f)),
             },
         };
 
@@ -263,18 +355,24 @@ namespace Arena.Game
             PulseAmount = 0.15f,
             Obstacles = new[]
             {
-                new ObstacleSpec(-12f, -3f, 4f, 1f),
+                new ObstacleSpec(-12f, -4.5f, 4f, 1f),
                 new ObstacleSpec(-5f, 4f, 1f, 3.5f),
-                new ObstacleSpec(-20f, 4f, 3f, 1f),
+                new ObstacleSpec(-22.5f, 5f, 2.5f, 1f),
                 new ObstacleSpec(-25f, -6f, 1.2f, 1.2f),
                 new ObstacleSpec(-12f, 12f, 3f, 1f),
-                new ObstacleSpec(-10f, 0f, 1.2f, 1.2f),
+                new ObstacleSpec(-6f, -3f, 1.2f, 1.2f),
             },
             Bushes = new[]
             {
-                new BushSpec(-8f, -5f, 1.6f),
-                new BushSpec(-21f, -3f, 1.6f),
-                new BushSpec(-13f, 7f, 1.4f),
+                new BushSpec(-8f, -7f, 1.4f),
+                new BushSpec(-21f, -3f, 1.5f),
+                new BushSpec(-13.5f, 7.5f, 1.3f),
+                new BushSpec(-14f, 1.8f, 1f),
+            },
+            Plateaus = new[]
+            {
+                // Terraço com escadarias para o sul e para a base.
+                new PlateauSpec(-15f, 1.5f, 4.5f, 3f, 1f, new RampSpec(RampSide.Sul, 2f, 2.6f), new RampSpec(RampSide.Oeste, 2f, 2.6f)),
             },
         };
 

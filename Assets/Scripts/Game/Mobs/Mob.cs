@@ -210,7 +210,10 @@ namespace Arena.Game
             Vector3 to = destination - transform.position;
             to.y = 0f;
             if (to.sqrMagnitude < 0.01f) return;
-            transform.position += Vector3.ClampMagnitude(to.normalized * 4f * dt, to.magnitude);
+            Vector3 next = transform.position + Vector3.ClampMagnitude(to.normalized * 4f * dt, to.magnitude);
+            // Acompanha o relevo (platôs e rampas) ao perseguir.
+            next.y = ArenaGround.HeightAt(next);
+            transform.position = next;
             transform.rotation = Quaternion.LookRotation(to.normalized, Vector3.up);
         }
 

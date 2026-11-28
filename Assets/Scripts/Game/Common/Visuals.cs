@@ -53,7 +53,8 @@ namespace Arena.Game
         public static GroundTelegraph Show(Vector3 center, float radius, float duration, Color color)
         {
             var root = new GameObject("Aviso");
-            root.transform.position = new Vector3(center.x, 0.03f, center.z);
+            // Em cima do relevo: sobre um platô o aviso fica no topo, não escondido dentro dele.
+            root.transform.position = new Vector3(center.x, ArenaGround.HeightAt(center) + 0.03f, center.z);
             var disc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             Destroy(disc.GetComponent<Collider>());
             disc.transform.SetParent(root.transform, false);

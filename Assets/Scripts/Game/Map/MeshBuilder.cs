@@ -138,6 +138,24 @@ namespace Arena.Game
                     Triangle(upper[i], upper[(i + 1) % sides], topCenter, top, inside);
         }
 
+        /// <summary>
+        /// Rampa em cunha: começa no chão em <paramref name="lowEdgeCenter"/> e sobe <paramref name="height"/>
+        /// ao longo de <paramref name="uphill"/> por <paramref name="length"/> metros (a face de trás encosta no platô e é omitida).
+        /// </summary>
+        public void Wedge(Vector3 lowEdgeCenter, Vector3 uphill, float width, float length, float height, Color slope, Color side)
+        {
+            uphill.y = 0f;
+            uphill.Normalize();
+            Vector3 right = Vector3.Cross(Vector3.up, uphill) * (width * 0.5f);
+            Vector3 lowL = lowEdgeCenter - right, lowR = lowEdgeCenter + right;
+            Vector3 backL = lowL + uphill * length, backR = lowR + uphill * length;
+            Vector3 topL = backL + Vector3.up * height, topR = backR + Vector3.up * height;
+            Vector3 inside = lowEdgeCenter + uphill * (length * 0.66f) + Vector3.up * (height * 0.33f);
+            Quad(lowL, lowR, topR, topL, slope, inside);
+            Triangle(lowL, backL, topL, side, inside);
+            Triangle(lowR, backR, topR, side, inside);
+        }
+
         /// <summary>Disco plano horizontal (base de loja, altar, poça de brilho).</summary>
         public void Disc(Vector3 center, float radius, int sides, Color color)
         {

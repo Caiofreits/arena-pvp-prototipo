@@ -4,8 +4,7 @@ using UnityEngine;
 namespace Arena.Game
 {
     /// <summary>
-    /// Área de arbusto. Por enquanto é só visual + dados: pelo GDD, arbusto só esconde quem tem item de
-    /// furtividade, e essa regra entra junto com o sistema de visão. Use <see cref="AnyContains"/> para consultar.
+    /// Área de arbusto. Pelo GDD, arbusto só esconde quem tem item de furtividade (ver <see cref="VisionSystem"/>).
     /// </summary>
     public sealed class Bush : MonoBehaviour
     {
@@ -16,7 +15,19 @@ namespace Arena.Game
         private void OnEnable() => All.Add(this);
         private void OnDisable() => All.Remove(this);
 
-        public bool Contains(Vector3 position) => Combat.FlatDistance(position, transform.position) <= Radius;
+        public bool Contains(Vector3 position)
+        {
+            // A altura conta: quem está no chão ao lado de um platô não está no arbusto de cima.
+            return Mathf.Abs(position.y - transform.position.y) < 0.6f && Combat.FlatDistance(position, transform.position) <= Radius;
+        }
+
+        /// <summary>O arbusto onde o ponto está, ou nulo.</summary>
+        public static Bush Find(Vector3 position)
+        {
+            foreach (var b in All)
+                if (b.Contains(position)) return b;
+            return null;
+        }
 
         public static bool AnyContains(Vector3 position)
         {

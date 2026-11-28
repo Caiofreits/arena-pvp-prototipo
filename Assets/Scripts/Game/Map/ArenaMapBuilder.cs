@@ -75,6 +75,7 @@ namespace Arena.Game
             private readonly List<ClearPoint> _clear = new List<ClearPoint>();
             private readonly List<ObstacleSpec> _obstacles = new List<ObstacleSpec>();
             private readonly List<BushSpec> _bushes = new List<BushSpec>();
+            private readonly List<PlateauSpec> _plateaus = new List<PlateauSpec>();
             private readonly float _noiseOffset;
             private Material _material;
             private int _seedCounter;
@@ -98,10 +99,13 @@ namespace Arena.Game
                 BuildGroundDetails();
                 BuildBorders();
                 foreach (var o in _obstacles) BuildObstacle(o);
+                foreach (var pl in _plateaus) BuildPlateau(pl);
                 foreach (var b in _bushes) BuildBush(b);
                 BuildShopBases();
                 BuildLandmark();
                 BuildScatter();
+                BuildOuterLandmarks();
+                BuildTeamBeacons();
 
                 CreateMeshObject("Cenário (" + _t.Name + ")", _mesh, Vector3.zero);
                 Debug.Log("Mapa " + _t.Name + ": " + _mesh.VertexCount + " vértices em 1 malha.");
@@ -223,6 +227,14 @@ namespace Arena.Game
                 _clear.Add(new ClearPoint(ArenaLayout.SpawnRed, 4.5f));
 
                 // Simetria central: o lado vermelho é o azul girado 180°.
+                if (_t.Plateaus != null)
+                {
+                    foreach (var pl in _t.Plateaus)
+                    {
+                        _plateaus.Add(pl);
+                        _plateaus.Add(pl.Mirrored());
+                    }
+                }
                 foreach (var o in _t.Obstacles)
                 {
                     _obstacles.Add(o);
@@ -237,20 +249,47 @@ namespace Arena.Game
 
             private void BuildColliders()
             {
-                CreateCollider("Chão", new Vector3(0f, -0.5f, 0f), new Vector3(ArenaLayout.Length, 1f, ArenaLayout.Width), 0f);
+                CreateCollider("Chão", new Vector3(0f, -0.5f, 0f), new Vector3(ArenaLayout.Length, 1f, ArenaLayout.Width), 0f)
+                    .AddComponent<Walkable>();
                 CreateCollider("Borda N", new Vector3(0f, 1f, HalfWidth + 0.5f), new Vector3(ArenaLayout.Length + 2f, 2f, 1f), 0f);
                 CreateCollider("Borda S", new Vector3(0f, 1f, -HalfWidth - 0.5f), new Vector3(ArenaLayout.Length + 2f, 2f, 1f), 0f);
                 CreateCollider("Borda L", new Vector3(HalfLength + 0.5f, 1f, 0f), new Vector3(1f, 2f, ArenaLayout.Width), 0f);
                 CreateCollider("Borda O", new Vector3(-HalfLength - 0.5f, 1f, 0f), new Vector3(1f, 2f, ArenaLayout.Width), 0f);
 
                 foreach (var o in _obstacles)
-                    CreateCollider("Obstáculo", new Vector3(o.Center.x, 1.25f, o.Center.y), new Vector3(o.Size.x, 2.5f, o.Size.y), o.Yaw);
+                    CreateCollider("Obstáculo", new Vector3(o.Center.x, 1.25f, o.Center.y), new Vector3(o.Size.x, 2.5f, o.Size.y), o.Yaw)
+                        .AddComponent<VisionBlocker>();
+
+                foreach (var pl in _plateaus)
+                {
+                    float h = pl.Height;
+                    CreateCollider("Platô", new Vector3(pl.Center.x, (h - 0.5f) / 2f, pl.Center.y), new Vector3(pl.Size.x, h + 0.5f, pl.Size.y), 0f)
+                        .AddComponent<Walkable>();
+                    if (pl.Ramps == null) continue;
+                    foreach (var r in pl.Ramps)
+                    {
+                        var g = RampGeometry(pl, r);
+                        // Caixa inclinada cujo topo coincide com a rampa; passa um pouco para dentro do platô.
+                        float slopeLength = Mathf.Sqrt(r.Length * r.Length + h * h);
+                        float pitch = Mathf.Atan2(h, r.Length) * Mathf.Rad2Deg;
+                        Quaternion rot = Quaternion.LookRotation(g.Uphill) * Quaternion.Euler(-pitch, 0f, 0f);
+                        const float thickness = 0.4f;
+                        Vector3 mid = g.LowEdge + g.Uphill * (r.Length / 2f) + Vector3.up * (h / 2f);
+                        Vector3 center = mid - rot * Vector3.up * (thickness / 2f) + rot * Vector3.forward * 0.2f;
+                        var go = new GameObject("Rampa");
+                        go.transform.SetParent(_parent, false);
+                        go.transform.position = center;
+                        go.transform.rotation = rot;
+                        go.AddComponent<BoxCollider>().size = new Vector3(r.Width, thickness, slopeLength + 0.4f);
+                        go.AddComponent<Walkable>();
+                    }
+                }
 
                 foreach (var b in _bushes)
                 {
                     var go = new GameObject("Arbusto");
                     go.transform.SetParent(_parent, false);
-                    go.transform.position = new Vector3(b.Center.x, 0f, b.Center.y);
+                    go.transform.position = new Vector3(b.Center.x, PlateauHeightAt(new Vector3(b.Center.x, 0f, b.Center.y)), b.Center.y);
                     go.AddComponent<Bush>().Radius = b.Radius;
                 }
             }
@@ -268,6 +307,17 @@ namespace Arena.Game
                     if (Combat.FlatDistance(p, c.Position) < c.Radius + margin) return false;
                 foreach (var o in _obstacles)
                     if (InsideObstacle(p, o, 0.8f + margin)) return false;
+                foreach (var pl in _plateaus)
+                {
+                    if (InsidePlateau(p, pl, 1f + margin)) return false;
+                    if (pl.Ramps == null) continue;
+                    foreach (var r in pl.Ramps)
+                    {
+                        var g = RampGeometry(pl, r);
+                        Vector3 rampCenter = g.LowEdge + g.Uphill * (r.Length / 2f);
+                        if (Combat.FlatDistance(p, rampCenter) < Mathf.Max(r.Width, r.Length) * 0.5f + 1f + margin) return false;
+                    }
+                }
                 foreach (var b in _bushes)
                     if (Combat.FlatDistance(p, new Vector3(b.Center.x, 0f, b.Center.y)) < b.Radius + 0.4f + margin) return false;
                 return true;
@@ -433,8 +483,8 @@ namespace Arena.Game
                             var dir = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
                             _mesh.Strip(new[] { dir * 3.2f + Vector3.up * 0.04f, dir * 5.7f + Vector3.up * 0.04f }, 0.12f, gold);
                         }
-                        _mesh.Strip(new[] { new Vector3(6.2f, 0.04f, 0f), new Vector3(22f, 0.04f, 0f) }, 0.14f, gold);
-                        _mesh.Strip(new[] { new Vector3(-6.2f, 0.04f, 0f), new Vector3(-22f, 0.04f, 0f) }, 0.14f, gold);
+                        _mesh.Strip(new[] { new Vector3(6.2f, 0.04f, 0f), new Vector3(11.5f, 0.04f, 0f) }, 0.14f, gold);
+                        _mesh.Strip(new[] { new Vector3(-6.2f, 0.04f, 0f), new Vector3(-11.5f, 0.04f, 0f) }, 0.14f, gold);
                         break;
                 }
             }
@@ -651,6 +701,7 @@ namespace Arena.Game
             private void BuildBush(BushSpec b)
             {
                 var c = new Vector3(b.Center.x, 0f, b.Center.y);
+                c.y = PlateauHeightAt(c);
                 float r = b.Radius;
                 switch (_t.Style)
                 {
@@ -766,7 +817,8 @@ namespace Arena.Game
                             float h = Range(1.6f, 2.2f);
                             _mesh.Rock(p, new Vector3(0.8f, h, 0.55f), Yaw(90f - deg), Vary(_t.Rock, 0.08f), NextSeed(), 1, 0.15f);
                             _mesh.Rock(p + Vector3.up * (h * 0.75f), new Vector3(0.7f, 0.3f, 0.5f), Yaw(90f - deg), _t.RockAlt, NextSeed(), 1, 0.2f);
-                            CreateCollider("Pedra do círculo", p + Vector3.up, new Vector3(0.8f, 2f, 0.55f), 90f - deg, IgnoreRaycastLayer);
+                            CreateCollider("Pedra do círculo", p + Vector3.up, new Vector3(0.8f, 2f, 0.55f), 90f - deg, IgnoreRaycastLayer)
+                                .AddComponent<VisionBlocker>();
                         }
                         for (int i = 0; i < 10; i++)
                         {
@@ -788,13 +840,277 @@ namespace Arena.Game
                         _mesh.Box(t + new Vector3(0f, 2.55f, -0.92f), new Vector3(1.05f, 1.05f, 0.05f), Quaternion.identity, Glow(_t.Trim, 0.3f));
                         _mesh.Box(t + new Vector3(0.12f, 2.65f, -0.96f), new Vector3(0.06f, 0.4f, 0.03f), Quaternion.Euler(0f, 0f, -30f), Solid(new Color(0.2f, 0.18f, 0.16f)));
                         _mesh.Rock(t + Vector3.up * 4.5f, new Vector3(1.3f, 0.5f, 1.2f), Yaw(Range(0f, 360f)), _t.RockAlt, NextSeed(), 1, 0.4f);
-                        CreateCollider("Torre do relógio", t + Vector3.up * 1.5f, new Vector3(1.8f, 3f, 1.8f), 0f, IgnoreRaycastLayer);
+                        CreateCollider("Torre do relógio", t + Vector3.up * 1.5f, new Vector3(1.8f, 3f, 1.8f), 0f, IgnoreRaycastLayer)
+                            .AddComponent<VisionBlocker>();
                         var orb = new MeshBuilder();
                         orb.Rock(new Vector3(0f, -0.35f, 0f), new Vector3(0.7f, 0.7f, 0.7f), Quaternion.identity, Glow(_t.Trim, 0.7f), _t.Seed, 1, 0f);
                         CreateMeshObject("Orbe", orb, t + Vector3.up * 5.6f).AddComponent<Floater>();
                         break;
                     }
                 }
+            }
+
+            // ------------------------------------------------------------------ platôs e rampas
+
+            private struct Ramp
+            {
+                public Vector3 LowEdge;
+                public Vector3 Uphill;
+            }
+
+            private static Ramp RampGeometry(PlateauSpec pl, RampSpec r)
+            {
+                Vector3 outward = PlateauSpec.Outward(r.Side);
+                float half = Mathf.Abs(outward.x) > 0.5f ? pl.Size.x * 0.5f : pl.Size.y * 0.5f;
+                var center = new Vector3(pl.Center.x, 0f, pl.Center.y);
+                return new Ramp { LowEdge = center + outward * (half + r.Length), Uphill = -outward };
+            }
+
+            private static bool InsidePlateau(Vector3 p, PlateauSpec pl, float margin)
+            {
+                return Mathf.Abs(p.x - pl.Center.x) <= pl.Size.x * 0.5f + margin && Mathf.Abs(p.z - pl.Center.y) <= pl.Size.y * 0.5f + margin;
+            }
+
+            private float PlateauHeightAt(Vector3 p)
+            {
+                foreach (var pl in _plateaus)
+                    if (InsidePlateau(p, pl, 0f)) return pl.Height;
+                return 0f;
+            }
+
+            /// <summary>Verdadeiro se o ponto da borda do platô fica na boca de uma rampa (lá não vão pedras).</summary>
+            private static bool AtRampMouth(PlateauSpec pl, Vector3 edgePoint)
+            {
+                if (pl.Ramps == null) return false;
+                foreach (var r in pl.Ramps)
+                {
+                    var g = RampGeometry(pl, r);
+                    Vector3 mouth = g.LowEdge + g.Uphill * r.Length;
+                    if (Combat.FlatDistance(edgePoint, mouth) < r.Width * 0.5f + 0.5f) return true;
+                }
+                return false;
+            }
+
+            private void BuildPlateau(PlateauSpec pl)
+            {
+                var c = new Vector3(pl.Center.x, 0f, pl.Center.y);
+                float h = pl.Height, sx = pl.Size.x, sz = pl.Size.y;
+                Color side, top;
+                switch (_t.Style)
+                {
+                    case MapStyle.BrasaFria:
+                        side = Vary(_t.Rock, 0.05f);
+                        top = Solid(Color.Lerp(_t.Path, _t.GroundB, 0.45f));
+                        break;
+                    case MapStyle.BosqueDoVeu:
+                        side = Solid(Color.Lerp(_t.Trim, _t.Cliff, 0.5f));
+                        top = Solid(_t.GroundB);
+                        break;
+                    default:
+                        side = _t.Rock;
+                        top = Solid(MeshBuilder.Shade(_t.GroundA, 1.05f));
+                        break;
+                }
+                _mesh.Box(c + Vector3.up * (h / 2f), new Vector3(sx, h, sz), Quaternion.identity, side, top);
+
+                // Contorno: pedras (Brasa, Bosque) ou friso dourado (Cidadela), sem tampar a boca das rampas.
+                if (_t.Style == MapStyle.CidadelaPartida)
+                {
+                    _mesh.Box(c + Vector3.up * (h - 0.12f), new Vector3(sx + 0.06f, 0.1f, sz + 0.06f), Quaternion.identity, Glow(_t.Trim, 0.3f));
+                }
+                else
+                {
+                    float perimeter = 2f * (sx + sz);
+                    for (float d = Range(0f, 0.6f); d < perimeter; d += Range(1f, 1.4f))
+                    {
+                        Vector3 e = PerimeterPoint(c, sx, sz, d, out Vector3 outward);
+                        if (AtRampMouth(pl, e)) continue;
+                        float rh = h * Range(0.85f, 1.2f);
+                        _mesh.Rock(e + outward * 0.1f, new Vector3(Range(0.8f, 1.2f), rh, Range(0.7f, 1f)), Yaw(Range(0f, 360f)), Vary(_t.Rock, 0.12f), NextSeed(), 1, 0.3f);
+                        if (_t.Style == MapStyle.BosqueDoVeu && Chance(0.5f))
+                            _mesh.Rock(e + outward * 0.1f + Vector3.up * (rh * 0.8f), new Vector3(0.8f, 0.25f, 0.7f), Yaw(Range(0f, 360f)), Vary(_t.RockAlt, 0.1f), NextSeed(), 1, 0.2f);
+                    }
+                }
+                if (_t.Style == MapStyle.BrasaFria)
+                {
+                    for (int i = 0; i < 3; i++)
+                    {
+                        var start = c + new Vector3(Range(-sx * 0.25f, sx * 0.25f), h + 0.008f, Range(-sz * 0.25f, sz * 0.25f));
+                        float a = Range(0f, Mathf.PI * 2f);
+                        var pts = new List<Vector3> { start };
+                        for (int k = 0; k < 2; k++)
+                        {
+                            a += Range(-0.5f, 0.5f);
+                            pts.Add(pts[pts.Count - 1] + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * 0.45f);
+                        }
+                        _mesh.Strip(pts, 0.08f, Glow(_t.Accent, 1f));
+                    }
+                }
+
+                if (pl.Ramps == null) return;
+                foreach (var r in pl.Ramps)
+                {
+                    var g = RampGeometry(pl, r);
+                    if (_t.Style == MapStyle.CidadelaPartida)
+                    {
+                        // Escadaria (visual); o colisor continua sendo uma rampa lisa.
+                        int steps = Mathf.Max(3, Mathf.RoundToInt(r.Length / 0.35f));
+                        float depth = r.Length / steps;
+                        var look = Quaternion.LookRotation(g.Uphill);
+                        for (int i = 0; i < steps; i++)
+                        {
+                            float stepTop = h * (i + 1) / (steps + 1);
+                            _mesh.Box(g.LowEdge + g.Uphill * (depth * (i + 0.5f)) + Vector3.up * (stepTop / 2f),
+                                new Vector3(r.Width, stepTop, depth), look, _t.RockAlt, Solid(_t.GroundA));
+                        }
+                    }
+                    else
+                    {
+                        Color slope = _t.Style == MapStyle.BosqueDoVeu ? Solid(_t.Path) : Solid(Color.Lerp(_t.Path, _t.RockAlt, 0.4f));
+                        _mesh.Wedge(g.LowEdge, g.Uphill, r.Width, r.Length, h, slope, side);
+                    }
+                }
+            }
+
+            /// <summary>Ponto a <paramref name="distance"/> metros ao longo do contorno do retângulo, e a direção para fora.</summary>
+            private static Vector3 PerimeterPoint(Vector3 c, float sx, float sz, float distance, out Vector3 outward)
+            {
+                float hx = sx / 2f, hz = sz / 2f;
+                if (distance < sx) { outward = Vector3.back; return c + new Vector3(-hx + distance, 0f, -hz); }
+                distance -= sx;
+                if (distance < sz) { outward = Vector3.right; return c + new Vector3(hx, 0f, -hz + distance); }
+                distance -= sz;
+                if (distance < sx) { outward = Vector3.forward; return c + new Vector3(hx - distance, 0f, hz); }
+                distance -= sx;
+                outward = Vector3.left;
+                return c + new Vector3(-hx, 0f, hz - Mathf.Min(distance, sz));
+            }
+
+            // ------------------------------------------------------------------ marcos fora da arena (orientação)
+
+            /// <summary>
+            /// Marcos grandes do lado de fora das bordas: ajudam a saber onde se está sem mudar a jogabilidade.
+            /// Os altos ficam ao norte (fundo da câmera) e nas laterais, nunca ao sul, para não tampar a visão.
+            /// </summary>
+            private void BuildOuterLandmarks()
+            {
+                float north = HalfWidth + 2.6f, side = HalfLength + 2.4f;
+                var northSpots = new[] { new Vector3(-15f, 0f, north), new Vector3(15f, 0f, north) };
+                var sideSpots = new[] { new Vector3(-side, 0f, -9f), new Vector3(side, 0f, 9f) };
+                foreach (var p in northSpots)
+                {
+                    switch (_t.Style)
+                    {
+                        case MapStyle.BrasaFria: Colossus(p); break;
+                        case MapStyle.BosqueDoVeu: AncientTree(p); break;
+                        case MapStyle.CidadelaPartida: BrokenArch(p); break;
+                    }
+                }
+                foreach (var p in sideSpots)
+                {
+                    switch (_t.Style)
+                    {
+                        case MapStyle.BrasaFria: Obelisk(p); break;
+                        case MapStyle.BosqueDoVeu: CrystalCluster(p); break;
+                        case MapStyle.CidadelaPartida: BellTower(p); break;
+                    }
+                }
+            }
+
+            /// <summary>Colosso ajoelhado de basalto, de frente para a arena, com olhos de brasa.</summary>
+            private void Colossus(Vector3 p)
+            {
+                var stone = _t.Rock;
+                _mesh.Box(p + Vector3.up * 0.5f, new Vector3(4.6f, 1f, 3.2f), Quaternion.identity, Vary(stone, 0.05f), _t.RockAlt);
+                _mesh.Box(p + new Vector3(-1f, 1.9f, 0.3f), new Vector3(1.3f, 1.8f, 2.4f), Yaw(4f), stone, stone);
+                _mesh.Box(p + new Vector3(1f, 1.9f, 0.3f), new Vector3(1.3f, 1.8f, 2.4f), Yaw(-4f), stone, stone);
+                _mesh.Box(p + new Vector3(0f, 4.3f, 0.5f), new Vector3(3f, 3.2f, 1.8f), Quaternion.identity, stone, stone);
+                _mesh.Box(p + new Vector3(0f, 6.2f, 0.5f), new Vector3(4.2f, 0.9f, 2f), Quaternion.identity, stone, _t.RockAlt);
+                _mesh.Box(p + new Vector3(-2.3f, 4.6f, 0.4f), new Vector3(0.9f, 2.8f, 1f), Quaternion.Euler(0f, 0f, -6f), stone, stone);
+                if (Chance(0.5f))
+                    _mesh.Box(p + new Vector3(2.3f, 4.6f, 0.4f), new Vector3(0.9f, 2.8f, 1f), Quaternion.Euler(0f, 0f, 6f), stone, stone);
+                else
+                    _mesh.Rock(p + new Vector3(2.6f, 1f, -0.9f), new Vector3(1.4f, 0.9f, 1.2f), Yaw(Range(0f, 360f)), stone, NextSeed(), 1, 0.35f);
+                _mesh.Rock(p + new Vector3(0f, 6.6f, 0.4f), new Vector3(1.6f, 1.6f, 1.5f), Yaw(Range(-15f, 15f)), stone, NextSeed(), 1, 0.15f);
+                _mesh.Box(p + new Vector3(-0.32f, 7.5f, -0.3f), new Vector3(0.25f, 0.12f, 0.1f), Quaternion.identity, Glow(_t.Accent, 1f));
+                _mesh.Box(p + new Vector3(0.32f, 7.5f, -0.3f), new Vector3(0.25f, 0.12f, 0.1f), Quaternion.identity, Glow(_t.Accent, 1f));
+                _mesh.Ring(p + Vector3.up * 1.01f, 1.6f, 1.75f, 12, Glow(_t.Accent, 0.8f));
+            }
+
+            private void Obelisk(Vector3 p)
+            {
+                _mesh.Box(p + Vector3.up * 0.4f, new Vector3(2.2f, 0.8f, 2.2f), Yaw(45f), _t.Rock, _t.RockAlt);
+                _mesh.Prism(p + Vector3.up * 0.8f, 0.85f, 0.5f, 6f, 4, Yaw(45f), Vary(_t.Trim, 0.05f), _t.Trim);
+                _mesh.Prism(p + Vector3.up * 6.8f, 0.5f, 0f, 1.1f, 4, Yaw(45f), Glow(_t.Accent, 1f), _t.Accent);
+                for (int i = 0; i < 4; i++)
+                    _mesh.Rock(RandomInDisc(p, 2f), new Vector3(0.8f, 0.5f, 0.8f), Yaw(Range(0f, 360f)), Vary(_t.Rock, 0.12f), NextSeed(), 1, 0.35f);
+            }
+
+            /// <summary>Árvore anciã gigante com raízes e cogumelos brilhando na base.</summary>
+            private void AncientTree(Vector3 p)
+            {
+                _mesh.Prism(p, 2f, 1.3f, 9f, 9, Yaw(Range(0f, 40f)), Vary(_t.Trim, 0.05f), _t.Trim);
+                for (int i = 0; i < 6; i++)
+                    _mesh.Prism(p, 0.9f, 0f, 3.4f, 5, Yaw(i * 60f + Range(-10f, 10f)) * Quaternion.Euler(0f, 0f, 68f), Vary(_t.Trim, 0.08f), _t.Trim);
+                for (int i = 0; i < 4; i++)
+                {
+                    Vector3 offset = new Vector3(Range(-2.2f, 2.2f), Range(7.5f, 9.5f), Range(-1.5f, 2.2f));
+                    _mesh.Rock(p + offset, new Vector3(Range(5f, 6.5f), Range(3f, 4f), Range(5f, 6.5f)), Yaw(Range(0f, 360f)),
+                        Vary(MeshBuilder.Shade(_t.Bush, 0.65f), 0.1f), NextSeed(), 1, 0.3f);
+                }
+                for (int i = 0; i < 6; i++) Mushroom(RandomInDisc(p, 3f) + Vector3.back * 1.5f, Range(2f, 3.2f));
+            }
+
+            private void CrystalCluster(Vector3 p)
+            {
+                _mesh.Rock(p, new Vector3(2.6f, 0.9f, 2.6f), Yaw(Range(0f, 360f)), _t.Rock, NextSeed(), 1, 0.3f);
+                for (int i = 0; i < 5; i++)
+                {
+                    float hgt = i == 0 ? 3.6f : Range(1.4f, 2.6f);
+                    var tilt = Quaternion.Euler(Range(-25f, 25f), Range(0f, 360f), Range(-25f, 25f));
+                    if (i == 0) tilt = Quaternion.identity;
+                    _mesh.Rock(p + new Vector3(Range(-0.8f, 0.8f), 0.4f, Range(-0.8f, 0.8f)), new Vector3(hgt * 0.32f, hgt, hgt * 0.32f), tilt,
+                        Glow(_t.Accent, 0.8f), NextSeed(), 0, 0f);
+                }
+            }
+
+            /// <summary>Arco quebrado de pedra clara com pedra-chave dourada.</summary>
+            private void BrokenArch(Vector3 p)
+            {
+                _mesh.Box(p + new Vector3(-2.4f, 3.5f, 0f), new Vector3(1.2f, 7f, 1.3f), Quaternion.identity, _t.Rock, _t.RockAlt);
+                _mesh.Box(p + new Vector3(2.4f, 2.4f, 0f), new Vector3(1.2f, 4.8f, 1.3f), Quaternion.identity, _t.Rock, _t.RockAlt);
+                _mesh.Box(p + new Vector3(-0.9f, 7.4f, 0f), new Vector3(4.2f, 0.9f, 1.4f), Quaternion.Euler(0f, 0f, -4f), _t.Rock, _t.RockAlt);
+                _mesh.Box(p + new Vector3(0.1f, 7.4f, -0.72f), new Vector3(0.7f, 0.8f, 0.06f), Quaternion.identity, Glow(_t.Trim, 0.5f));
+                _mesh.Box(p + new Vector3(2.9f, 0.4f, -1.4f), new Vector3(2f, 0.8f, 1.3f), Yaw(Range(10f, 30f)), _t.Rock, _t.RockAlt);
+                _mesh.Box(p + new Vector3(2.4f, 5.05f, 0f), new Vector3(1.3f, 0.5f, 1.4f), Yaw(8f), _t.RockAlt, _t.Rock);
+            }
+
+            private void BellTower(Vector3 p)
+            {
+                _mesh.Box(p + Vector3.up * 3.5f, new Vector3(2.4f, 7f, 2.4f), Quaternion.identity, _t.Rock, _t.RockAlt);
+                _mesh.Prism(p + Vector3.up * 7f, 1.95f, 0f, 2.2f, 4, Yaw(45f), MeshBuilder.Shade(_t.RockAlt, 0.85f), _t.RockAlt);
+                _mesh.Prism(p + new Vector3(0f, 5f, 0f), 0.65f, 0.3f, 0.8f, 8, Quaternion.identity, Glow(_t.Trim, 0.6f), _t.Trim);
+                _mesh.Box(p + new Vector3(0f, 1.6f, -1.22f), new Vector3(1f, 2f, 0.06f), Quaternion.identity, Solid(new Color(0.3f, 0.24f, 0.18f)));
+            }
+
+            /// <summary>Colunas com luz da cor do time atrás de cada renascimento: azul a oeste, vermelho a leste.</summary>
+            private void BuildTeamBeacons()
+            {
+                var blue = new Color(0.3f, 0.55f, 1f, 1f);
+                var red = new Color(1f, 0.35f, 0.3f, 1f);
+                float x = HalfLength + 1.9f;
+                foreach (float z in new[] { -4.5f, 4.5f })
+                {
+                    TeamBeacon(new Vector3(-x, 0f, z), blue);
+                    TeamBeacon(new Vector3(x, 0f, z), red);
+                }
+            }
+
+            private void TeamBeacon(Vector3 p, Color glow)
+            {
+                _mesh.Prism(p, 0.55f, 0.45f, 3.2f, 6, Quaternion.identity, Vary(_t.Trim, 0.05f), _t.Trim);
+                _mesh.Prism(p + Vector3.up * 3.2f, 0.4f, 0.4f, 0.5f, 6, Quaternion.identity, glow, glow);
+                _mesh.Prism(p + Vector3.up * 3.7f, 0.5f, 0f, 0.5f, 6, Quaternion.identity, _t.Trim, _t.Trim);
             }
 
             private void Brazier(Vector3 b)

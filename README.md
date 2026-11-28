@@ -12,7 +12,9 @@ Base do protótipo da arena PvP mobile descrita no [GDD (v0.2)](https://claude.a
 - **Economia:** mobs pequenos, médios e grandes, gold passivo e gold que cresce com o tempo (1,0x, 1,3x e 1,6x), além de experiência e níveis até o 12, com crescimento gradual.
 - **Lojas em baús:** 6 baús comuns e 1 mítico no centro, todos guardados por mobs. A loja só abre quando você chega perto e toca no baú (ou no botão **Abrir baú**, ou **E** no teclado), e fecha ao sair do alcance. Só a mítica tem o guardião avançado, com golpe em área de 35% e aviso no chão. A compra é com risco: quem morre durante a entrega deixa o item na loja por 20 s para qualquer um resgatar.
 - **Itens:** inventário de 7 espaços (3 normais, 1 de movimentação, 1 de equipamento e 2 de raro/mítico, com no máximo 1 mítico), recompra até o nível 3, tetos de atributos, 10 itens, 3 míticos (1 por classe) e o Frasco de Seiva.
-- **3 mapas ambientados**, escolhidos no menu: **Ruínas da Brasa Fria** (templo em ruínas num vale vulcânico frio, com rachaduras de brasa, colunas quebradas, capim seco e altar com braseiros), **Bosque do Véu** (floresta com neblina, troncos caídos, samambaias, cogumelos que brilham e cristal flutuante) e **Cidadela Partida** (lajotas claras, muralhas, estátuas, canteiros e torre do relógio com orbe dourado). Lojas, acampamentos e renascimentos ficam no mesmo lugar nos três; obstáculos e arbustos mudam.
+- **3 mapas ambientados**, escolhidos no menu: **Ruínas da Brasa Fria** (templo em ruínas num vale vulcânico frio, com rachaduras de brasa, colunas quebradas, capim seco e altar com braseiros), **Bosque do Véu** (floresta com neblina, troncos caídos, samambaias, cogumelos que brilham e cristal flutuante) e **Cidadela Partida** (lajotas claras, muralhas, estátuas, canteiros e torre do relógio com orbe dourado). Lojas, acampamentos e renascimentos ficam no mesmo lugar nos três; obstáculos, arbustos e relevo mudam. Cada mapa tem platôs com rampas (escadarias na Cidadela), capim em cima dos platôs para emboscar do alto, marcos gigantes fora da arena para se orientar (colosso, árvore anciã, arco quebrado e outros) e colunas com a cor do time atrás de cada base.
+- **Névoa de guerra:** cada herói enxerga 12 m; rochas e muros cortam a visão; quem está embaixo de um platô só vê quem está em cima a até 3 m; arbustos escondem quem tem o item **Manto de Cinzas** (furtividade), a não ser a até 2,5 m ou para quem está no mesmo arbusto. O time divide a visão. A mira automática e o bot respeitam a névoa; golpes em área acertam quem está escondido.
+- **Câmera** mais alta, que olha um pouco à frente do movimento, com 3 níveis de zoom (botão ao lado do placar ou tecla **Z**).
 - **Fim de partida** com a pontuação de destaque: 3×abates + 1,5×assistências + dano/1000 − mortes.
 
 ## Como abrir
@@ -45,6 +47,7 @@ As fórmulas do GDD estão em `Assets/Scripts/Core`, sem dependência da Unity, 
 | Mobs e guardiões | `Assets/Scripts/Game/Mobs/Mob.cs` |
 | Lojas, acampamentos e renascimentos (iguais em todos os mapas) | `Assets/Scripts/Game/Map/MapTheme.cs` (`ArenaLayout`) |
 | Cores, luz, névoa, obstáculos e arbustos de cada mapa | `Assets/Scripts/Game/Map/MapTheme.cs` (`MapThemes`) |
+| Alcance da visão, arbusto e terreno alto | `Assets/Scripts/Core/Vision/VisionRules.cs` |
 | Como o cenário é montado (formas de rochas, muros, marcos) | `Assets/Scripts/Game/Map/ArenaMapBuilder.cs` |
 
 ## Organização
@@ -67,7 +70,7 @@ O cenário inteiro de cada mapa é **uma malha só, com um material só** (1 cha
 
 Na borda sul nada passa de 1,9 m de altura, para não tampar o personagem visto pela câmera.
 
-Os arbustos já existem como áreas (`Bush.AnyContains(posição)`), mas ainda não escondem ninguém: a regra do GDD (só esconde quem tem item de furtividade) entra junto com o sistema de visão.
+As regras de visão estão em `Assets/Scripts/Core/Vision/VisionRules.cs` (alcance, distâncias de revelação), com teste. A névoa é recalculada 10 vezes por segundo, com poucos raios, e só esconde heróis inimigos (mobs ficam visíveis).
 
 **Se você criou a cena antes desta versão**, rode **Arena > Criar cena do protótipo** de novo. A cena nova deixa a névoa ligada, o que faz a Unity incluir a névoa no build do celular.
 
