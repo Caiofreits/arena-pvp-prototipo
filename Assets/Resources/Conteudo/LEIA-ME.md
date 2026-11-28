@@ -10,6 +10,8 @@ na maioria dos casos basta adicionar ou copiar um arquivo, sem mexer em C#.
 | `Itens/Icones/` | Arte dos ícones (opcional) | Coloque `<id do item>.png`, de preferência 256x256 com fundo transparente. Ela substitui o ícone gerado |
 | `Mapas/` | Um JSON por mapa: cores, luz, névoa, obstáculos, arbustos e platôs | Copie um mapa, troque o `id` e o `order`. As posições são só da metade azul; a outra metade é espelhada. `style` escolhe os enfeites: BrasaFria, BosqueDoVeu ou CidadelaPartida |
 
+Guia completo de personagens e habilidades, com exemplo: `docs/CRIAR-PERSONAGENS.md`.
+
 Lojas, acampamentos e renascimentos ficam no mesmo lugar em todos os mapas, para o jogo ser justo.
 Eles estão em `Scripts/Game/Map/MapTheme.cs` (`ArenaLayout`).
 

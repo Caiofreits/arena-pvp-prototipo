@@ -67,6 +67,7 @@ Assets/
   Scripts/Editor/      Menu "Arena" para criar a cena
   Tests/EditMode/      Testes das regras
 docs/REDE.md           Plano de integração com o Photon Fusion
+docs/CRIAR-PERSONAGENS.md  Como criar personagens e habilidades novos
 ```
 
 ## Cenário e desempenho
