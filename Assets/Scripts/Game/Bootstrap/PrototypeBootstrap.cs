@@ -7,13 +7,13 @@ namespace Arena.Game
 {
     /// <summary>
     /// Monta o protótipo 1x1 inteiro por código: mapa pequeno (60 x 30 m), 6 lojas comuns, 1 loja mítica
-    /// no centro, 4 acampamentos de mobs, o jogador e um bot. Basta uma cena vazia com este componente
-    /// (menu Arena > Criar cena do protótipo).
+    /// no centro, acampamentos de mobs, o jogador e um bot. Basta uma cena vazia com este componente
+    /// (menu Arena > Criar cena do protótipo). O cenário de cada mapa vem de <see cref="ArenaMapBuilder"/>.
     /// </summary>
     public sealed class PrototypeBootstrap : MonoBehaviour
     {
-        public const float MapLength = 60f;
-        public const float MapWidth = 30f;
+        public const float MapLength = ArenaLayout.Length;
+        public const float MapWidth = ArenaLayout.Width;
 
         [Tooltip("Taxa de quadros alvo. O GDD pede 60 por padrão e 120 como opção.")]
         public int TargetFrameRate = 60;
@@ -21,9 +21,10 @@ namespace Arena.Game
         private GameDatabase _db;
         private bool _started;
         private Transform _world;
+        private int _mapIndex;
 
-        private static readonly Vector3 SpawnBlue = new Vector3(-26f, 0f, 0f);
-        private static readonly Vector3 SpawnRed = new Vector3(26f, 0f, 0f);
+        private static Vector3 SpawnBlue => ArenaLayout.SpawnBlue;
+        private static Vector3 SpawnRed => ArenaLayout.SpawnRed;
 
         private void Awake()
         {
@@ -56,6 +57,22 @@ namespace Arena.Game
             GUI.Label(new Rect(0, 360 * s, Screen.width, 120 * s),
                 "Toque/mouse: analógico à esquerda, botões à direita.\nTeclado: WASD move, J ataca, K e L habilidades, Espaço especial, Q frasco, E abre o baú.",
                 new GUIStyle(title) { fontSize = Mathf.RoundToInt(16 * s), fontStyle = FontStyle.Normal });
+
+            // Escolha do mapa: o cenário troca na hora, atrás do menu.
+            var maps = MapThemes.All;
+            float mw = 250 * s, mh = 64 * s;
+            float mx = Screen.width / 2f - (maps.Length * mw + (maps.Length - 1) * gap) / 2f;
+            var mapStyle = new GUIStyle(GUI.skin.button) { fontSize = Mathf.RoundToInt(15 * s), wordWrap = true };
+            for (int i = 0; i < maps.Length; i++)
+            {
+                string label = (i == _mapIndex ? "» " : "") + maps[i].Name + "\n" + maps[i].Tagline;
+                if (GUI.Button(new Rect(mx, 490 * s, mw, mh), label, mapStyle) && i != _mapIndex)
+                {
+                    _mapIndex = i;
+                    BuildWorld();
+                }
+                mx += mw + gap;
+            }
         }
 
         private void StartMatch(ChampionData playerChoice)
@@ -107,15 +124,9 @@ namespace Arena.Game
 
         private void BuildWorld()
         {
+            if (_world != null) Destroy(_world.gameObject);
             _world = new GameObject("Mundo").transform;
 
-            if (FindFirstObjectByType<Light>() == null)
-            {
-                var light = new GameObject("Sol").AddComponent<Light>();
-                light.type = LightType.Directional;
-                light.shadows = LightShadows.None;
-                light.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
-            }
             if (Camera.main == null)
             {
                 var cam = new GameObject("Main Camera").AddComponent<Camera>();
@@ -123,25 +134,9 @@ namespace Arena.Game
                 cam.transform.position = new Vector3(0f, 30f, -20f);
                 cam.transform.LookAt(Vector3.zero);
             }
-            Camera.main.backgroundColor = new Color(0.12f, 0.14f, 0.18f);
-            Camera.main.clearFlags = CameraClearFlags.SolidColor;
 
-            // Chão e bordas.
-            Prims.Create(PrimitiveType.Cube, "Chão", new Vector3(0f, -0.5f, 0f), new Vector3(MapLength, 1f, MapWidth),
-                new Color(0.32f, 0.36f, 0.3f), _world);
-            var wall = new Color(0.25f, 0.25f, 0.28f);
-            Prims.Create(PrimitiveType.Cube, "Borda N", new Vector3(0f, 1f, MapWidth / 2f + 0.5f), new Vector3(MapLength + 2f, 2f, 1f), wall, _world);
-            Prims.Create(PrimitiveType.Cube, "Borda S", new Vector3(0f, 1f, -MapWidth / 2f - 0.5f), new Vector3(MapLength + 2f, 2f, 1f), wall, _world);
-            Prims.Create(PrimitiveType.Cube, "Borda L", new Vector3(MapLength / 2f + 0.5f, 1f, 0f), new Vector3(1f, 2f, MapWidth), wall, _world);
-            Prims.Create(PrimitiveType.Cube, "Borda O", new Vector3(-MapLength / 2f - 0.5f, 1f, 0f), new Vector3(1f, 2f, MapWidth), wall, _world);
-
-            // Obstáculos espelhados (simetria central) para quebrar linha de visão e criar rotas.
-            var rock = new Color(0.4f, 0.38f, 0.35f);
-            foreach (var p in new[] { new Vector3(-13f, 0f, -3f), new Vector3(-4f, 0f, 4f), new Vector3(-20f, 0f, 2f) })
-            {
-                Prims.Create(PrimitiveType.Cube, "Rocha", p + Vector3.up, new Vector3(3f, 2f, 2f), rock, _world);
-                Prims.Create(PrimitiveType.Cube, "Rocha", -p + Vector3.up, new Vector3(3f, 2f, 2f), rock, _world);
-            }
+            // Chão, bordas, obstáculos, arbustos, luz e névoa do mapa escolhido.
+            ArenaMapBuilder.Build(MapThemes.All[_mapIndex], _world);
 
             // Áreas de renascimento (sem loja e sem cura, como no GDD).
             Prims.Create(PrimitiveType.Cylinder, "Renascimento azul", SpawnBlue + Vector3.up * 0.02f, new Vector3(5f, 0.01f, 5f),
@@ -150,21 +145,11 @@ namespace Arena.Game
                 new Color(0.8f, 0.25f, 0.25f), _world, false);
 
             // Lojas: 6 comuns espelhadas e 1 mítica no centro.
-            var shops = new[]
-            {
-                new Vector3(-18f, 0f, 9f), new Vector3(-18f, 0f, -9f), new Vector3(-8f, 0f, -11f),
-                new Vector3(18f, 0f, -9f), new Vector3(18f, 0f, 9f), new Vector3(8f, 0f, 11f),
-            };
-            foreach (var p in shops) ShopStation.Create(ShopKind.Comum, p, _world);
-            ShopStation.Create(ShopKind.Mitica, Vector3.zero, _world);
+            foreach (var p in ArenaLayout.CommonShops) ShopStation.Create(ShopKind.Comum, p, _world);
+            ShopStation.Create(ShopKind.Mitica, ArenaLayout.MythicShop, _world);
 
             // Acampamentos de mobs.
-            SpawnCamp(new Vector3(-10f, 0f, 5f), MobKind.Pequeno, 3);
-            SpawnCamp(new Vector3(10f, 0f, -5f), MobKind.Pequeno, 3);
-            SpawnCamp(new Vector3(-4f, 0f, -8f), MobKind.Medio, 1);
-            SpawnCamp(new Vector3(4f, 0f, 8f), MobKind.Medio, 1);
-            SpawnCamp(new Vector3(0f, 0f, -12f), MobKind.Grande, 1);
-            SpawnCamp(new Vector3(0f, 0f, 12f), MobKind.Grande, 1);
+            foreach (var camp in ArenaLayout.Camps) SpawnCamp(camp.Center, camp.Kind, camp.Count);
         }
 
         private void SpawnCamp(Vector3 center, MobKind kind, int count)

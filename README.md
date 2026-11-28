@@ -1,6 +1,6 @@
 # Arena PvP: protótipo 1x1
 
-Base do protótipo da arena PvP mobile descrita no [GDD (v0.2)](https://claude.ai/artifact/Ew18wrH3nDFvEPyPENEWXW). Tudo é original e feito com blocos no lugar da arte.
+Base do protótipo da arena PvP mobile descrita no [GDD (v0.2)](https://claude.ai/artifact/Ew18wrH3nDFvEPyPENEWXW). Tudo é original: personagens e mobs ainda são blocos, e o cenário é gerado por código (sem arquivos de arte).
 
 **Motor:** Unity 6 (6000.0 LTS). **Rede:** Photon Fusion, a integrar (ver [docs/REDE.md](docs/REDE.md)).
 
@@ -12,6 +12,7 @@ Base do protótipo da arena PvP mobile descrita no [GDD (v0.2)](https://claude.a
 - **Economia:** mobs pequenos, médios e grandes, gold passivo e gold que cresce com o tempo (1,0x, 1,3x e 1,6x), além de experiência e níveis até o 12, com crescimento gradual.
 - **Lojas em baús:** 6 baús comuns e 1 mítico no centro, todos guardados por mobs. A loja só abre quando você chega perto e toca no baú (ou no botão **Abrir baú**, ou **E** no teclado), e fecha ao sair do alcance. Só a mítica tem o guardião avançado, com golpe em área de 35% e aviso no chão. A compra é com risco: quem morre durante a entrega deixa o item na loja por 20 s para qualquer um resgatar.
 - **Itens:** inventário de 7 espaços (3 normais, 1 de movimentação, 1 de equipamento e 2 de raro/mítico, com no máximo 1 mítico), recompra até o nível 3, tetos de atributos, 10 itens, 3 míticos (1 por classe) e o Frasco de Seiva.
+- **3 mapas ambientados**, escolhidos no menu: **Ruínas da Brasa Fria** (templo em ruínas num vale vulcânico frio, com rachaduras de brasa, colunas quebradas, capim seco e altar com braseiros), **Bosque do Véu** (floresta com neblina, troncos caídos, samambaias, cogumelos que brilham e cristal flutuante) e **Cidadela Partida** (lajotas claras, muralhas, estátuas, canteiros e torre do relógio com orbe dourado). Lojas, acampamentos e renascimentos ficam no mesmo lugar nos três; obstáculos e arbustos mudam.
 - **Fim de partida** com a pontuação de destaque: 3×abates + 1,5×assistências + dano/1000 − mortes.
 
 ## Como abrir
@@ -42,7 +43,9 @@ As fórmulas do GDD estão em `Assets/Scripts/Core`, sem dependência da Unity, 
 | Teto e queda de dano das especiais, crítico, armadura | `Assets/Scripts/Core/Combat/Damage.cs` |
 | Tempo de partida, meta de abates, renascimento | `Assets/Scripts/Core/Match/Match.cs` |
 | Mobs e guardiões | `Assets/Scripts/Game/Mobs/Mob.cs` |
-| Mapa, lojas e acampamentos | `Assets/Scripts/Game/Bootstrap/PrototypeBootstrap.cs` |
+| Lojas, acampamentos e renascimentos (iguais em todos os mapas) | `Assets/Scripts/Game/Map/MapTheme.cs` (`ArenaLayout`) |
+| Cores, luz, névoa, obstáculos e arbustos de cada mapa | `Assets/Scripts/Game/Map/MapTheme.cs` (`MapThemes`) |
+| Como o cenário é montado (formas de rochas, muros, marcos) | `Assets/Scripts/Game/Map/ArenaMapBuilder.cs` |
 
 ## Organização
 
@@ -51,10 +54,22 @@ Assets/
   Resources/Data/      JSON de personagens, habilidades e itens
   Scripts/Core/        Regras puras do GDD (C#, sem Unity) — servem para cliente e servidor
   Scripts/Game/        Camada Unity: campeão, habilidades, mobs, lojas, partida, controles, HUD, bot
+  Scripts/Game/Map/    Gerador de cenário dos 3 mapas (malha única, cor por vértice)
+  Resources/Shaders/   Shader leve do cenário (cor por vértice + brilho que pulsa)
   Scripts/Editor/      Menu "Arena" para criar a cena
   Tests/EditMode/      Testes das regras
 docs/REDE.md           Plano de integração com o Photon Fusion
 ```
+
+## Cenário e desempenho
+
+O cenário inteiro de cada mapa é **uma malha só, com um material só** (1 chamada de desenho, mais 1 para o cristal/orbe do centro). Não há texturas, sombras em tempo real nem partículas: as cores vêm dos vértices, o brilho das brasas e cristais é feito no próprio shader, e a névoa é linear (a mais barata). Os colisores são caixas invisíveis, então o visual pode mudar sem mexer na jogabilidade. Tudo usa semente fixa, ou seja, o mapa sai idêntico em todos os aparelhos.
+
+Na borda sul nada passa de 1,9 m de altura, para não tampar o personagem visto pela câmera.
+
+Os arbustos já existem como áreas (`Bush.AnyContains(posição)`), mas ainda não escondem ninguém: a regra do GDD (só esconde quem tem item de furtividade) entra junto com o sistema de visão.
+
+**Se você criou a cena antes desta versão**, rode **Arena > Criar cena do protótipo** de novo. A cena nova deixa a névoa ligada, o que faz a Unity incluir a névoa no build do celular.
 
 ## Limitações conhecidas
 
