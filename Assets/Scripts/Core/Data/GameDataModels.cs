@@ -59,6 +59,61 @@ namespace Arena.Core.Data
         public float knockback;
         public bool isSpecial;
         public string description;
+        /// <summary>Animação e efeitos visuais do golpe (opcional).</summary>
+        public VfxData vfx;
+    }
+
+    /// <summary>
+    /// Como o golpe aparece em jogo. Todos os campos são opcionais: o que ficar vazio usa o padrão do formato.
+    /// Ver docs/CRIAR-PERSONAGENS.md, seção "Animação dos golpes".
+    /// </summary>
+    [Serializable]
+    public sealed class VfxData
+    {
+        /// <summary>Cor principal do efeito (#RRGGBB). Vazio = cor do personagem.</summary>
+        public string color;
+        /// <summary>Cor de destaque (brilho, faíscas). Vazio = branco.</summary>
+        public string accent;
+        /// <summary>Movimento do corpo: lunge, spin, raise, throw, crouch, slash, slam, none.</summary>
+        public string pose;
+        /// <summary>Forma do golpe na tela: arc (corte), thrust (estocada), none.</summary>
+        public string swing;
+        /// <summary>Deixa um rastro de imagens do personagem (bom para avanços e teleportes).</summary>
+        public bool trail;
+        /// <summary>Efeito no acerto ou na explosão: burst, ring, pillar, shards, none.</summary>
+        public string impact;
+        /// <summary>Quantidade de partículas no impacto (0 = padrão do efeito).</summary>
+        public int particles;
+        /// <summary>Tremor da câmera de 0 a 1 (só para quem está perto).</summary>
+        public float shake;
+        /// <summary>Escala do efeito (1 = normal).</summary>
+        public float scale;
+    }
+
+    /// <summary>Peça do modelo 3D: uma forma simples presa a uma parte do corpo.</summary>
+    [Serializable]
+    public sealed class ModelPartData
+    {
+        public string name;
+        /// <summary>cube, sphere, capsule ou cylinder.</summary>
+        public string shape;
+        /// <summary>Posição em metros a partir dos pés; x = direita, y = cima, z = frente.</summary>
+        public float[] pos;
+        public float[] scale;
+        /// <summary>Rotação em graus (x, y, z).</summary>
+        public float[] rot;
+        public string color;
+        /// <summary>Parte do corpo que move a peça: raiz, tronco, cabeca, bracoD, bracoE, arma.</summary>
+        public string bone;
+    }
+
+    /// <summary>Modelo 3D do personagem, usado na partida e na loja de personagens.</summary>
+    [Serializable]
+    public sealed class ModelData
+    {
+        /// <summary>Altura total aproximada em metros (para enquadrar na loja).</summary>
+        public float height;
+        public ModelPartData[] parts;
     }
 
     [Serializable]
@@ -69,6 +124,7 @@ namespace Arena.Core.Data
         public float interval;
         public float range;
         public string damageType;
+        public VfxData vfx;
     }
 
     [Serializable]
@@ -85,6 +141,9 @@ namespace Arena.Core.Data
         public string[] passives;
         public string special;
         public string description;
+        /// <summary>Preço na loja de personagens, na moeda ganha após as partidas (0 = já liberado).</summary>
+        public int price;
+        public ModelData model;
     }
 
     /// <summary>Um arquivo por personagem em Conteudo/Personagens: o personagem e as habilidades dele.</summary>

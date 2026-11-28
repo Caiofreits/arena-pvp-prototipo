@@ -75,6 +75,8 @@ namespace Arena.Game
             caster.Busy = true;
             const float duration = 0.2f;
             Vector3 dir = caster.Facing;
+            var style = caster.StyleOf(ability);
+            Vfx.Cast(caster, style, ability.radius + 1f);
             float travelled = 0f;
             bool hit = false;
             while (travelled < ability.range && !caster.IsDead)
@@ -87,6 +89,7 @@ namespace Arena.Game
                 {
                     Combat.Hit(caster, enemies[0], Request(caster, ability));
                     ApplyOnHit(enemies[0], ability, dir);
+                    Vfx.Impact(enemies[0].transform.position, style, ability.radius);
                     hit = true;
                     break;
                 }
@@ -104,6 +107,9 @@ namespace Arena.Game
             while (elapsed < ability.duration && !caster.IsDead)
             {
                 GroundTelegraph.Show(caster.transform.position, ability.radius, interval * 0.8f, AbilityColor);
+                var style = caster.StyleOf(ability);
+                Vfx.Cast(caster, style, ability.radius, 360f);
+                Vfx.Impact(caster.transform.position, style, ability.radius);
                 foreach (var enemy in Combat.EnemiesInRadius(caster.transform.position, ability.radius, caster.Team))
                 {
                     Combat.Hit(caster, enemy, Request(caster, ability));
@@ -123,8 +129,14 @@ namespace Arena.Game
             Vector3 targetForward = target.transform.forward;
             targetForward.y = 0f;
             if (targetForward.sqrMagnitude < 0.01f) targetForward = (target.transform.position - caster.transform.position).normalized;
+            var style = caster.StyleOf(ability);
+            // Some num estalo de sombra e reaparece atrás do alvo; o rastro liga os dois pontos.
+            if (caster.VisibleToLocal) Vfx.Impact(caster.transform.position, style, 1f);
+            if (style.Trail) Vfx.Afterimage(caster, style.Color);
             caster.Teleport(target.transform.position - targetForward.normalized * 1.3f);
             caster.Face(target.transform.position - caster.transform.position);
+            caster.Rig?.Play(style.Pose);
+            Vfx.Impact(caster.transform.position, style, 1f);
             caster.NextHitBonus = 0.40f;
             caster.OnAbilityResolved(slot, false);
             return true;
@@ -142,6 +154,9 @@ namespace Arena.Game
                 Vector3 forward = caster.Facing;
                 GroundTelegraph.Show(origin + forward * ability.range * 0.5f, ability.range * 0.5f, 0.2f,
                     ability.isSpecial ? SpecialColor : AbilityColor);
+                var style = caster.StyleOf(ability);
+                Vfx.Cast(caster, style, ability.range, halfAngle * 2f);
+                if (ability.isSpecial) Vfx.Impact(origin + forward * ability.range * 0.5f, style, ability.range * 0.5f);
                 foreach (var enemy in Combat.EnemiesInRadius(origin, ability.range, caster.Team))
                 {
                     Vector3 to = enemy.transform.position - origin;
@@ -161,6 +176,7 @@ namespace Arena.Game
                     if (ability.isSpecial && request.Falloff > 0f) capUsed[enemy] = (capUsed.TryGetValue(enemy, out float u) ? u : 0f) + dealt / request.Falloff;
                     hitCount[enemy] = previous + 1;
                     ApplyOnHit(enemy, ability, to);
+                    if (!ability.isSpecial) Vfx.Impact(enemy.transform.position, style, 0.8f);
                 }
                 if (i < hits - 1) yield return new WaitForSeconds(0.15f);
             }
@@ -172,8 +188,11 @@ namespace Arena.Game
             const float speed = 18f;
             Vector3 dir = caster.Facing;
             Vector3 pos = caster.transform.position + Vector3.up + dir * 0.6f;
+            var style = caster.StyleOf(ability);
+            Vfx.Cast(caster, style, ability.range);
             var ball = Prims.Create(PrimitiveType.Sphere, ability.name, pos, Vector3.one * (ability.radius * 2f),
-                new Color(0.6f, 0.9f, 1f), null, false);
+                style.Color, null, false);
+            float trailTimer = 0f;
             float travelled = 0f;
             bool hit = false;
             while (travelled < ability.range && !caster.IsDead)
@@ -182,6 +201,12 @@ namespace Arena.Game
                 pos += dir * step;
                 travelled += step;
                 ball.transform.position = pos;
+                trailTimer -= Time.deltaTime;
+                if (trailTimer <= 0f)
+                {
+                    trailTimer = 0.04f;
+                    Vfx.Flash(pos, ability.radius * 1.4f, style.Accent);
+                }
                 var enemies = Combat.EnemiesInRadius(new Vector3(pos.x, 0.5f, pos.z), ability.radius + 0.4f, caster.Team);
                 if (enemies.Count > 0)
                 {
@@ -193,6 +218,7 @@ namespace Arena.Game
                 yield return null;
             }
             Object.Destroy(ball);
+            Vfx.Impact(pos, style, ability.radius + 0.6f);
             caster.OnAbilityResolved(slot, hit);
         }
 
@@ -200,7 +226,10 @@ namespace Arena.Game
         {
             point.y = 0f;
             GroundTelegraph.Show(point, ability.radius, ability.delay, ability.isSpecial ? SpecialColor : AbilityColor);
+            var style = caster.StyleOf(ability);
+            Vfx.Cast(caster, style, ability.radius);
             if (ability.delay > 0f) yield return new WaitForSeconds(ability.delay);
+            Vfx.Impact(point, style, ability.radius);
             bool hit = Explode(caster, ability, point, multiplier);
 
             // Olho do Cataclismo: o Círculo Rúnico explode de novo, com metade do dano, 1 s depois.
@@ -208,6 +237,7 @@ namespace Arena.Game
             {
                 GroundTelegraph.Show(point, ability.radius, 1f, AbilityColor);
                 yield return new WaitForSeconds(1f);
+                Vfx.Impact(point, style, ability.radius * 0.8f);
                 hit |= Explode(caster, ability, point, 0.5f);
             }
             caster.OnAbilityResolved(slot, hit);
@@ -233,11 +263,15 @@ namespace Arena.Game
             int drops = Mathf.Max(1, ability.hits);
             float interval = ability.duration / drops;
             GroundTelegraph.Show(point, ability.radius, ability.duration, SpecialColor);
+            var style = caster.StyleOf(ability);
+            Vfx.Cast(caster, style, ability.radius);
             var capUsed = new Dictionary<Damageable, float>();
             bool hit = false;
             for (int i = 0; i < drops; i++)
             {
                 yield return new WaitForSeconds(interval);
+                Vector2 jitter = Random.insideUnitCircle * ability.radius * 0.5f;
+                Vfx.Impact(point + new Vector3(jitter.x, 0f, jitter.y), style, ability.radius * 0.6f);
                 foreach (var enemy in Combat.EnemiesInRadius(point, ability.radius, caster.Team))
                 {
                     var request = Request(caster, ability);

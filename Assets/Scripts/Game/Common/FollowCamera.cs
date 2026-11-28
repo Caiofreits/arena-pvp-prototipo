@@ -47,8 +47,39 @@ namespace Arena.Game
 
             Vector3 focus = Target.position + _lead;
             Vector3 desired = focus + Offset;
-            transform.position = Vector3.Lerp(transform.position, desired, 1f - Mathf.Exp(-Smooth * dt));
-            transform.rotation = Quaternion.LookRotation(focus + Vector3.up - transform.position, Vector3.up);
+            if (!_hasSmooth) { _smoothPosition = transform.position; _hasSmooth = true; }
+            _smoothPosition = Vector3.Lerp(_smoothPosition, desired, 1f - Mathf.Exp(-Smooth * dt));
+            transform.rotation = Quaternion.LookRotation(focus + Vector3.up - _smoothPosition, Vector3.up);
+
+            // Tremor dos golpes fortes: some rápido e não mexe na posição suavizada.
+            _shake = Mathf.MoveTowards(_shake, 0f, dt * 2.5f);
+            Vector3 jitter = Vector3.zero;
+            if (_shake > 0f)
+            {
+                float a = _shake * _shake * 0.45f;
+                float t = Time.unscaledTime * 38f;
+                jitter = transform.right * (Mathf.PerlinNoise(t, 0.3f) - 0.5f) * 2f * a +
+                         transform.up * (Mathf.PerlinNoise(0.7f, t) - 0.5f) * 2f * a;
+            }
+            transform.position = _smoothPosition + jitter;
+        }
+
+        private Vector3 _smoothPosition;
+        private bool _hasSmooth;
+        private float _shake;
+        private static FollowCamera _active;
+
+        private void OnEnable() => _active = this;
+
+        /// <summary>
+        /// Treme a câmera (0 a 1). Só treme se o golpe aconteceu perto do jogador local, para não incomodar.
+        /// </summary>
+        public static void Shake(float amount, Vector3 where)
+        {
+            if (_active == null || _active.Target == null || amount <= 0f) return;
+            float distance = Vector3.Distance(_active.Target.position, where);
+            float falloff = Mathf.Clamp01(1f - (distance - 4f) / 14f);
+            _active._shake = Mathf.Clamp01(Mathf.Max(_active._shake, amount * falloff));
         }
 
         private void CycleZoom()

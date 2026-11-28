@@ -102,17 +102,35 @@ namespace Arena.Game
 
         private void BuildVisual()
         {
-            Color color = Prims.Hex(Data.color, Color.gray);
             Color teamColor = Team == 0 ? new Color(0.2f, 0.6f, 1f) : new Color(1f, 0.3f, 0.3f);
             _visual = new GameObject("Visual").transform;
             _visual.SetParent(transform, false);
-            Prims.Create(PrimitiveType.Capsule, "Corpo", transform.position + Vector3.up, Vector3.one, color, _visual, false);
-            Prims.Create(PrimitiveType.Cube, "Frente", transform.position + new Vector3(0f, 1.3f, 0.5f),
-                new Vector3(0.3f, 0.3f, 0.4f), Color.white, _visual, false);
+            // Modelo 3D montado pelas peças do JSON (o mesmo da loja de personagens).
+            Rig = ChampionModel.Build(Data, _visual);
             Prims.Create(PrimitiveType.Cylinder, "Anel do time", transform.position + new Vector3(0f, 0.02f, 0f),
                 new Vector3(1.6f, 0.02f, 1.6f), teamColor, _visual, false);
             _renderers = _visual.GetComponentsInChildren<Renderer>();
         }
+
+        /// <summary>Esqueleto do modelo, usado pelas animações dos golpes.</summary>
+        public ChampionRig Rig { get; private set; }
+
+        /// <summary>Se o jogador local está vendo este personagem agora (visão e invisibilidade).</summary>
+        public bool VisibleToLocal => _visual != null && _visual.gameObject.activeSelf && !_hiddenForLocal;
+        private bool _hiddenForLocal;
+
+        private readonly Dictionary<AbilityData, VfxStyle> _styles = new Dictionary<AbilityData, VfxStyle>();
+        private VfxStyle _basicStyle;
+
+        /// <summary>Visual do golpe: o "vfx" do JSON com os padrões do formato.</summary>
+        public VfxStyle StyleOf(AbilityData ability)
+        {
+            if (!_styles.TryGetValue(ability, out var style))
+                _styles[ability] = style = VfxStyle.For(ability, Prims.Hex(Data.color, Color.white));
+            return style;
+        }
+
+        public VfxStyle BasicStyle => _basicStyle ??= VfxStyle.ForBasic(Data.basicAttack, Prims.Hex(Data.color, Color.white), BasicRange > 4f);
 
         // ---------- Comandos (jogador ou bot) ----------
 
@@ -225,7 +243,12 @@ namespace Arena.Game
             BasicCooldownLeft = AttackInterval;
             var request = DamageRequest.Create(BasicDamage, BasicType, DamageKind.BasicAttack);
             OnAttackAction();
+            var style = BasicStyle;
+            Vfx.Cast(this, style, BasicRange, 100f);
+            if (BasicRange > 4f && VisibleToLocal)
+                Vfx.Beam(transform.position + Vector3.up * 1.2f + Facing * 0.5f, target.transform.position + Vector3.up, style);
             Combat.Hit(this, target, request);
+            Vfx.Impact(target.transform.position, style, 0.6f);
         }
 
         /// <summary>Atacar encerra a proteção ao renascer e revela quem estava invisível.</summary>
@@ -408,6 +431,7 @@ namespace Arena.Game
             // Invisível ou fora da visão do time (névoa de guerra): some para o time inimigo do jogador local.
             bool hiddenForLocal = Team != MatchManager.LocalTeam &&
                                   (Status.Invisible || !VisionSystem.IsVisibleTo(MatchManager.LocalTeam, this));
+            _hiddenForLocal = hiddenForLocal;
             foreach (var r in _renderers) r.enabled = !hiddenForLocal;
         }
     }
