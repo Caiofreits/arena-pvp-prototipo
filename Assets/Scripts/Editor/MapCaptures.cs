@@ -11,7 +11,7 @@ using UnityEngine.Rendering.Universal;
 namespace Arena.EditorTools
 {
     /// <summary>
-    /// Tira fotos de cada mapa (visão geral e visão da câmera de jogo) e salva em docs/capturas como JPG.
+    /// Tira fotos de cada mapa (visão geral e visão da câmera de jogo) e salva em docs/renderizacoes como JPG (mapas/<mapa>/ e mobs/<mapa>.jpg).
     /// Funciona no editor (menu Arena) e em modo batch, sem -nographics:
     ///   Unity.exe -batchmode -projectPath . -executeMethod Arena.EditorTools.MapCaptures.CaptureAll -quit
     /// Monta o mapa numa cena vazia temporária, igual ao jogo (mesmo ArenaMapBuilder), com dois bonecos para escala.
@@ -21,11 +21,20 @@ namespace Arena.EditorTools
         private const int Width = 1600;
         private const int Height = 900;
 
+        /// <summary>Pasta de um mapa dentro de docs/renderizacoes/mapas (criada se não existir).</summary>
+        private static string MapFolder(string root, string mapId)
+        {
+            string folder = Path.Combine(root, "mapas", mapId);
+            Directory.CreateDirectory(folder);
+            return folder;
+        }
+
         [MenuItem("Arena/Gerar capturas dos mapas")]
         public static void CaptureAll()
         {
-            string folder = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "docs", "capturas"));
-            Directory.CreateDirectory(folder);
+            string root = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "docs", "renderizacoes"));
+            string mobsFolder = Path.Combine(root, "mobs");
+            Directory.CreateDirectory(mobsFolder);
 
             // Trocar de perfil não vale dentro de uma única chamada em modo batch (o URP só recria o pipeline
             // no próximo ciclo do editor). Então o perfil Alto é imitado ligando sombra e MSAA no perfil ativo,
@@ -56,14 +65,14 @@ namespace Arena.EditorTools
                     Dummy(new Vector3(2.5f, 0f, -2f), new Color(0.25f, 0.45f, 1f));
 
                     SetHigh(active, true);
-                    Shot(cam, new Vector3(0f, 44f, -36f), new Vector3(0f, 0f, -2f), 50f, Path.Combine(folder, theme.Id + "-geral.jpg"));
+                    Shot(cam, new Vector3(0f, 44f, -36f), new Vector3(0f, 0f, -2f), 50f, Path.Combine(MapFolder(root, theme.Id), "geral.jpg"));
                     Shot(cam, new Vector3(-13f, 0f, -3f) + new Vector3(0f, 17f, -10.5f), new Vector3(-13f, 0f, -3f) + Vector3.up, 60f,
-                        Path.Combine(folder, theme.Id + "-jogo.jpg"));
+                        Path.Combine(MapFolder(root, theme.Id), "jogo.jpg"));
                     Shot(cam, new Vector3(0f, 0f, 1f) + new Vector3(0f, 17f, -10.5f), new Vector3(0f, 0f, 1f) + Vector3.up, 60f,
-                        Path.Combine(folder, theme.Id + "-centro.jpg"));
+                        Path.Combine(MapFolder(root, theme.Id), "centro.jpg"));
                     SetHigh(active, false);
                     Shot(cam, new Vector3(-13f, 0f, -3f) + new Vector3(0f, 17f, -10.5f), new Vector3(-13f, 0f, -3f) + Vector3.up, 60f,
-                        Path.Combine(folder, theme.Id + "-jogo-leve.jpg"));
+                        Path.Combine(MapFolder(root, theme.Id), "jogo-leve.jpg"));
 
                     // Os 4 mobs do mapa lado a lado (combatente, conjurador, elite, chefe), perto do centro, ao sul.
                     MobCatalog.CurrentMap = theme.Id;
@@ -77,9 +86,9 @@ namespace Arena.EditorTools
                         rig.transform.rotation = Quaternion.Euler(0f, 200f, 0f);
                     }
                     SetHigh(active, true);
-                    Shot(cam, new Vector3(-0.5f, 5.5f, -16.5f), new Vector3(-0.5f, 1.4f, -7.5f), 50f, Path.Combine(folder, theme.Id + "-mobs.jpg"));
+                    Shot(cam, new Vector3(-0.5f, 5.5f, -16.5f), new Vector3(-0.5f, 1.4f, -7.5f), 50f, Path.Combine(mobsFolder, theme.Id + ".jpg"));
                     SetHigh(active, false);
-                    Debug.Log("Capturas do mapa " + theme.Name + " salvas em " + folder);
+                    Debug.Log("Capturas do mapa " + theme.Name + " salvas em " + root);
                 }
             }
             finally
