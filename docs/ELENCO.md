@@ -10,7 +10,7 @@ até o formato próprio ser criado.
 | Gorvan, o Martelo de Brasa (`gorvan`) | Berserker | 2.400 | Pancada Tectônica, Rugido de Brasa | Forja Viva (Controle) |  |
 | Ulla Corrente-Partida (`ulla`) | Berserker | 2.100 | Corrente Lançada, Varredura | Ciclone de Corrente (Dano) | |
 | Kesh, o Sem-Descanso (`kesh`) | Berserker | 2.200 | Investida Frenética, Turbilhão | Explosão Carmesim (Dano) | velocidade de ataque por golpe ainda não existe; vale a Fúria |
-| Borun Pedra-Antiga (`borun`) | Berserker | 2.400 | Punho Ancestral, Raízes Primordiais | Despertar Primordial (Controle) | |
+| Borun Casca-Antiga (`borun`) | Berserker | 2.400 | Punho Ancestral, Raízes Primordiais | Despertar Primordial (Controle) | |
 | Hask, o Sino de Bronze (`hask`) | Berserker | 2.300 | Salto do Sino, Eco de Bronze | Badalada Final (Controle) | atordoar nas habilidades normais = 50% de lentidão por 1 s (a especial atordoa de verdade) |
 | Nyra Véu-Cinza (`nyra`) | Assassino | 1.650 | Passo Sombrio, Lâminas Cruzadas | Chuva de Adagas (Dano) |  |
 | Iska Fio-de-Prata (`iska`) | Assassino | 1.500 | Lâmina Serrilhada, Corte de Passagem | Mil Lâminas (Dano) |  |
@@ -55,7 +55,7 @@ Uma especial por personagem, no arquivo dele: 18 de Dano, 7 de Controle e 5 de S
 | Gorvan | Forja Viva | Controle | O martelo cai numa área de 4 m até 6 m à frente, 0,6 s depois, e atordoa por 1 s. | 80 s |
 | Ulla Corrente-Partida | Ciclone de Corrente | Dano | Gira a corrente num raio de 5 m em volta dela; dano máximo perto do corpo. | 70 s |
 | Kesh | Explosão Carmesim | Dano | Explosão de 4 m em volta de si; dano máximo perto do corpo. | 60 s |
-| Borun Pedra-Antiga | Despertar Primordial | Controle | A energia verde se intensifica e raízes gigantes emergem num raio de 4 m: prendem por 1,2 s. | 75 s |
+| Borun Casca-Antiga | Despertar Primordial | Controle | A energia verde se intensifica e raízes gigantes emergem num raio de 4 m: prendem por 1,2 s. | 75 s |
 | Hask | Badalada Final | Controle | Salta até 6 m e badala o sino na chegada: atordoa por 1,2 s num raio de 4 m. | 85 s |
 | Nyra Véu-Cinza | Chuva de Adagas | Dano | Seis adagas caem numa área de 3 m durante 1,5 s. | 75 s |
 | Iska Fio-de-Prata | Mil Lâminas | Dano | Leque de 12 lâminas num cone de 8 m à frente. | 70 s |
