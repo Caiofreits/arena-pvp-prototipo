@@ -72,7 +72,8 @@ namespace Arena.Game
     }
 
     /// <summary>
-    /// Mob simples: fica no acampamento, persegue quem o atacou até a coleira e volta curando.
+    /// Mob simples: fica no acampamento, persegue quem o agrou e, 3 s sem contato, volta curando (<see cref="MobAggroRules"/>).
+    /// Numa luta ataca os dois jogadores: vai sempre no mais perto dentro de 6 m.
     /// Agra ao levar dano e leva o grupo junto (<see cref="MobGroup"/>): acampamento, guardas do baú e grupo solto
     /// sempre atacam juntos. O grupo solto patrulha a área dele e ataca quem entrar.
     /// Cada mapa tem 4 mobs próprios (mobs.json): combatente (corpo a corpo), conjurador (projétil de longe, pode deixar lento),
@@ -84,7 +85,6 @@ namespace Arena.Game
     /// </summary>
     public sealed class Mob : Damageable
     {
-        private const float Leash = 9f;
         private const float AdvancedAoeRadius = 4f;
         private const float AdvancedAoeFraction = 0.35f;
         /// <summary>Sem campeão a menos disto, o mob dorme: sem IA e sem animação (desempenho com 40 a 60 mobs).</summary>
@@ -212,8 +212,42 @@ namespace Arena.Game
         {
             Wake();
             if (_rig != null) _rig.Flinch();
-            if (info.Source != null && info.Source != this && info.Source.IsHero && _target == null && !_returning)
+            if (info.Source == null || info.Source == this || !info.Source.IsHero) return;
+            // Levou dano: volta a lutar mesmo se já estava voltando para casa (dá para puxar o mob de novo).
+            if (_target == null)
+            {
+                _returning = false;
                 Acquire(info.Source);
+            }
+            else if (info.Source == _target) _contactTimer = MobAggroRules.ChaseSeconds;
+        }
+
+        /// <summary>Tempo que ainda persegue sem contato com o alvo (acertar ou levar dano dele) antes de desistir.</summary>
+        private float _contactTimer;
+        private float _retargetTimer;
+        private const float RetargetInterval = 0.25f;
+
+        /// <summary>Campeão atacável mais perto do mob dentro do raio da luta, ou nulo.</summary>
+        private Champion NearestFighter(out float distance)
+        {
+            distance = float.MaxValue;
+            var match = MatchManager.Instance;
+            if (match == null) return null;
+            Champion best = null;
+            var champions = match.Champions;
+            for (int i = 0; i < champions.Count; i++)
+            {
+                var c = champions[i];
+                if (c == null || c.IsDead || !c.IsTargetableBy(Team)) continue;
+                if (Mathf.Abs(c.transform.position.y - transform.position.y) > MobPatrolRules.MaxHeightDifference) continue;
+                float d = Combat.FlatDistance(c.transform.position, transform.position);
+                if (d <= MobAggroRules.EngageRadius && d < distance)
+                {
+                    distance = d;
+                    best = c;
+                }
+            }
+            return best;
         }
 
         public void JoinGroup(MobGroup group) => Group = group;
@@ -221,16 +255,18 @@ namespace Arena.Game
         /// <summary>Quem atacar depois de perder o alvo: o comprador do baú (guardas) ou quem está na área do grupo.</summary>
         private Damageable NextTarget()
         {
+            var fighter = NearestFighter(out _);
+            if (fighter != null) return fighter;
             if (GuardedShop != null) return GuardedShop.CurrentBuyerNearby();
             if (Group == null || Group.AggroRadius <= 0f) return null;
-            var next = Group.NearestIntruder();
-            return next != null && !BeyondLeash(next.transform.position) ? next : null;
+            return Group.NearestIntruder();
         }
 
         /// <summary>Pega o alvo e avisa o grupo, que vem junto sem precisar levar dano.</summary>
         private void Acquire(Damageable target)
         {
             _target = target;
+            _contactTimer = MobAggroRules.ChaseSeconds;
             if (Group != null) Group.Alert(target, this);
         }
 
@@ -240,17 +276,12 @@ namespace Arena.Game
             if (IsDead || _returning || _target != null || Suppressed || target == null) return;
             if (target.IsDead || !target.IsTargetableBy(Team)) return;
             _target = target;
+            _contactTimer = MobAggroRules.ChaseSeconds;
             Wake();
         }
 
         private bool PatrolMob => Group != null && Group.Patrols;
 
-        /// <summary>O alvo fugiu para longe demais: do baú ou acampamento (coleira de 9 m) ou da área de patrulha.</summary>
-        private bool BeyondLeash(Vector3 targetPosition)
-        {
-            if (!PatrolMob) return Combat.FlatDistance(targetPosition, Home) > Leash;
-            return MobPatrolRules.BeyondLeash(targetPosition.x - Group.Center.x, targetPosition.z - Group.Center.z);
-        }
 
         protected override void Die(DamageInfo killingBlow)
         {
@@ -309,14 +340,38 @@ namespace Arena.Game
                 if (buyer != null) Acquire(buyer);
             }
 
-            if (_target != null && (_target.IsDead || !_target.IsTargetableBy(Team) || BeyondLeash(_target.transform.position)))
+            if (_target != null)
             {
-                // Perdeu o alvo (morreu, sumiu ou fugiu): pega o próximo que estiver na área em vez de voltar
-                // para casa ignorando quem ficou ali (Caio, 29/11). Sem ninguém, volta curando.
-                _target = null;
-                var next = NextTarget();
-                if (next != null) Acquire(next);
-                else _returning = true;
+                // Agro (Caio, 29/11): persegue quem o agrou, mas 3 s sem contato (não acertou nem levou dano dele)
+                // ou longe demais de casa, desiste e volta. Se o alvo morre ou some, pega o jogador mais perto da luta.
+                _contactTimer -= dt;
+                bool lost = _target.IsDead || !_target.IsTargetableBy(Team);
+                bool gaveUp = !lost && MobAggroRules.ShouldDrop(MobAggroRules.ChaseSeconds - _contactTimer,
+                    Combat.FlatDistance(transform.position, Home));
+                if (lost || gaveUp)
+                {
+                    _target = null;
+                    var next = lost ? NextTarget() : null;
+                    if (next != null) Acquire(next);
+                    else _returning = true;
+                }
+            }
+
+            if (_target != null)
+            {
+                // Ataca os dois: durante a luta, vai no jogador mais perto (bater no mob o manda atrás de quem foge).
+                _retargetTimer -= dt;
+                if (_retargetTimer <= 0f)
+                {
+                    _retargetTimer = RetargetInterval;
+                    var closer = NearestFighter(out float closerDistance);
+                    if (closer != null && closer != _target &&
+                        MobAggroRules.ShouldSwitch(Combat.FlatDistance(transform.position, _target.transform.position), closerDistance))
+                    {
+                        _target = closer;
+                        _contactTimer = MobAggroRules.ChaseSeconds;
+                    }
+                }
             }
 
             if (_returning)
@@ -358,6 +413,8 @@ namespace Arena.Game
 
             if (distance > Profile.Range) MoveTowards(_target.transform.position, dt);
             else FaceTowards(_target.transform.position);
+            // Alvo ao alcance conta como contato (não desiste enquanto está brigando com ele).
+            if (distance <= Profile.Range + 0.3f) _contactTimer = MobAggroRules.ChaseSeconds;
             _attackTimer -= dt;
             if (distance <= Profile.Range + 0.3f && _attackTimer <= 0f)
             {

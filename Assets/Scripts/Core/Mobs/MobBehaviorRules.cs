@@ -28,15 +28,13 @@ namespace Arena.Core.Mobs
 
     /// <summary>
     /// Mobs soltos pelo mapa (Caio, 29/11): andam numa área pré-definida em volta do ponto do grupo e atacam
-    /// qualquer jogador que entrar nela, sem precisar levar dano. Perseguem até um pouco além da área e voltam.
+    /// qualquer jogador que entrar nela, sem precisar levar dano. Quanto perseguem fica em <see cref="MobAggroRules"/>.
     /// Os pontos de patrulha saem de uma conta fixa (semente do grupo), sem Random: iguais no cliente e no servidor.
     /// </summary>
     public static class MobPatrolRules
     {
         /// <summary>Raio da área de patrulha (e de detecção) em volta do ponto do grupo, em metros.</summary>
         public const float AreaRadius = 7f;
-        /// <summary>Quanto o mob persegue além da área antes de desistir e voltar.</summary>
-        public const float LeashMargin = 4f;
         /// <summary>Velocidade ao patrulhar, em fração da velocidade de perseguição.</summary>
         public const float SpeedFactor = 0.5f;
         /// <summary>Pontos de patrulha ficam entre esta fração e 85% do raio (nem colados no centro, nem na borda).</summary>
@@ -54,8 +52,6 @@ namespace Arena.Core.Mobs
         /// </summary>
         public const float CampAggroRadius = 4.5f;
 
-        public static float LeashRadius => AreaRadius + LeashMargin;
-
         /// <summary>O ponto (deslocamento dx, dz em relação ao centro) está dentro da área de patrulha?</summary>
         public static bool IsInsideArea(float dx, float dz, float heightDifference) => IsInside(dx, dz, heightDifference, AreaRadius);
 
@@ -64,9 +60,6 @@ namespace Arena.Core.Mobs
         {
             return dx * dx + dz * dz <= radius * radius && Math.Abs(heightDifference) <= MaxHeightDifference;
         }
-
-        /// <summary>Desistiu da perseguição: o alvo saiu da área mais a margem.</summary>
-        public static bool BeyondLeash(float dx, float dz) => dx * dx + dz * dz > LeashRadius * LeashRadius;
 
         /// <summary>Ponto de patrulha número <paramref name="index"/> do grupo <paramref name="seed"/>, como deslocamento do centro.</summary>
         public static void Waypoint(int seed, int index, out float dx, out float dz)
@@ -95,6 +88,38 @@ namespace Arena.Core.Mobs
                 h ^= h >> 15;
                 return (h & 0xFFFFFF) / 16777216f;
             }
+        }
+    }
+}
+
+namespace Arena.Core.Mobs
+{
+    /// <summary>
+    /// Agro dos mobs numa luta entre jogadores (Caio, 29/11): o mob ataca os dois, sempre o jogador mais perto
+    /// entre os que estão por perto, então dá para bater no mob para ele ir atrás de quem está fugindo.
+    /// Persegue quem o agrou, mas sem contato por 3 s (não o acertou nem levou dano dele) perde o agro e volta.
+    /// </summary>
+    public static class MobAggroRules
+    {
+        /// <summary>Sem contato com o alvo por este tempo, o mob desiste e volta para o lugar dele.</summary>
+        public const float ChaseSeconds = 3f;
+        /// <summary>Durante a luta, qualquer jogador a até esta distância do mob vira alvo possível.</summary>
+        public const float EngageRadius = 6f;
+        /// <summary>Só troca de alvo se o outro estiver pelo menos isto mais perto (evita ficar trocando a cada passo).</summary>
+        public const float SwitchMargin = 1f;
+        /// <summary>Limite de segurança: nunca persegue para mais longe que isto da própria casa.</summary>
+        public const float MaxChaseFromHome = 20f;
+
+        /// <summary>Desiste do alvo: 3 s sem contato ou longe demais de casa.</summary>
+        public static bool ShouldDrop(float secondsWithoutContact, float distanceFromHome)
+        {
+            return secondsWithoutContact >= ChaseSeconds || distanceFromHome > MaxChaseFromHome;
+        }
+
+        /// <summary>Troca para o outro jogador se ele estiver no raio da luta e claramente mais perto que o alvo atual.</summary>
+        public static bool ShouldSwitch(float currentDistance, float candidateDistance)
+        {
+            return candidateDistance <= EngageRadius && candidateDistance + SwitchMargin < currentDistance;
         }
     }
 }

@@ -84,14 +84,12 @@ namespace Arena.Core.Tests
         }
 
         [Test]
-        public void JogadorDentroDaAreaEhAtacadoEForaDaColeiraEhSolto()
+        public void JogadorDentroDaAreaEhAtacado()
         {
             float r = MobPatrolRules.AreaRadius;
             Assert.IsTrue(MobPatrolRules.IsInsideArea(r - 0.1f, 0f, 0f));
             Assert.IsFalse(MobPatrolRules.IsInsideArea(r + 0.1f, 0f, 0f));
             Assert.IsFalse(MobPatrolRules.IsInsideArea(1f, 1f, 2f), "em cima do platô não conta");
-            Assert.IsFalse(MobPatrolRules.BeyondLeash(r + 1f, 0f), "persegue um pouco além da área");
-            Assert.IsTrue(MobPatrolRules.BeyondLeash(MobPatrolRules.LeashRadius + 0.1f, 0f));
         }
 
         [Test]
@@ -102,6 +100,23 @@ namespace Arena.Core.Tests
             Assert.IsTrue(MobPatrolRules.IsInside(r - 0.1f, 0f, 0f, r));
             Assert.IsFalse(MobPatrolRules.IsInside(r + 0.1f, 0f, 0f, r));
             Assert.IsFalse(MobPatrolRules.IsInside(0f, 0f, 2f, r), "em outro nível não conta");
+        }
+
+        [Test]
+        public void MobDesisteDepoisDe3SegundosSemContato()
+        {
+            Assert.AreEqual(3f, MobAggroRules.ChaseSeconds);
+            Assert.IsFalse(MobAggroRules.ShouldDrop(2.9f, 5f), "ainda persegue");
+            Assert.IsTrue(MobAggroRules.ShouldDrop(3f, 5f), "3 s sem contato: volta");
+            Assert.IsTrue(MobAggroRules.ShouldDrop(0f, MobAggroRules.MaxChaseFromHome + 0.1f), "longe demais de casa: volta");
+        }
+
+        [Test]
+        public void NaLutaOMobVaiNoJogadorMaisPerto()
+        {
+            Assert.IsTrue(MobAggroRules.ShouldSwitch(5f, 2f), "o outro está bem mais perto: troca");
+            Assert.IsFalse(MobAggroRules.ShouldSwitch(2.5f, 2f), "quase a mesma distância: não fica trocando");
+            Assert.IsFalse(MobAggroRules.ShouldSwitch(20f, MobAggroRules.EngageRadius + 0.5f), "fora do raio da luta: não troca");
         }
 
         // ---------- Névoa de guerra ----------
