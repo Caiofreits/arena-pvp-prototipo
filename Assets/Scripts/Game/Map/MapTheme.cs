@@ -203,6 +203,15 @@ namespace Arena.Game
         public float EmissionBoost = 2f;
         public float PulseSpeed = 1.5f;
         public float PulseAmount = 0.3f;
+        /// <summary>Cor que cobre o topo das peças marcadas (neve no Templo, musgo no Bosque).</summary>
+        public Color TopColor = Color.white;
+        public float TopAmount;
+        public float WindStrength = 0.06f;
+
+        // Céu de fundo em gradiente (opcional; sem ele o fundo é a cor da névoa).
+        public bool HasSky;
+        public Color SkyTop;
+        public Color SkyHorizon;
 
         public ObstacleSpec[] Obstacles;
         public BushSpec[] Bushes;
@@ -311,6 +320,11 @@ namespace Arena.Game
         public float emissionBoost = 2f;
         public float pulseSpeed = 1.5f;
         public float pulseAmount = 0.3f;
+        public string topColor;
+        public float topAmount;
+        public float windStrength = 0.06f;
+        public string skyTop;
+        public string skyHorizon;
         public ObstacleData[] obstacles;
         public BushData[] bushes;
         public PlateauData[] plateaus;
@@ -348,6 +362,12 @@ namespace Arena.Game
                 EmissionBoost = emissionBoost,
                 PulseSpeed = pulseSpeed,
                 PulseAmount = pulseAmount,
+                TopColor = string.IsNullOrEmpty(topColor) ? Color.white : C(topColor),
+                TopAmount = topAmount,
+                WindStrength = windStrength,
+                HasSky = !string.IsNullOrEmpty(skyTop) && !string.IsNullOrEmpty(skyHorizon),
+                SkyTop = string.IsNullOrEmpty(skyTop) ? Color.black : C(skyTop),
+                SkyHorizon = string.IsNullOrEmpty(skyHorizon) ? Color.black : C(skyHorizon),
             };
 
             var obs = new List<ObstacleSpec>();

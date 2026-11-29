@@ -28,7 +28,7 @@
     "description": "Mago que já viveu muitas vidas e controla áreas à distância com runas.",
     "price": 450,
     "model": {
-      "height": 1.95,
+      "height": 2.1,
       "parts": [
         {"name": "manto", "shape": "cylinder", "pos": [0, 0.5, 0], "scale": [0.75, 0.5, 0.75], "color": "#2A4F80", "bone": "raiz"},
         {"name": "tronco", "shape": "cube", "pos": [0, 1.15, 0], "scale": [0.6, 0.6, 0.38], "color": "#3D7DC8", "bone": "tronco"},
@@ -64,8 +64,8 @@
       "id": "art_circulo_runico",
       "name": "Círculo Rúnico",
       "shape": "GroundCircle",
-      "baseDamage": 200,
-      "ratio": 0.8,
+      "baseDamage": 180,
+      "ratio": 0.7,
       "scalesWith": "MagicPower",
       "damageType": "Magic",
       "cooldown": 13,
@@ -88,6 +88,7 @@
       "radius": 4,
       "delay": 0.8,
       "isSpecial": true,
+      "specialKind": "Damage",
       "description": "Impacto circular de 4 m que cai 0,8 s depois de lançado.",
       "vfx": {"pose": "slam", "impact": "pillar", "color": "#FFD36B", "accent": "#FFFFFF", "particles": 18, "shake": 1.0, "scale": 1.2}
     }

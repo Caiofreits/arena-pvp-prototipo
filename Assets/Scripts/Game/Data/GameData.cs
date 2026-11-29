@@ -30,12 +30,15 @@ namespace Arena.Game
         private static ChampionList LoadChampions()
         {
             var files = new List<ChampionFile>();
+            var abilities = new List<AbilityData>();
             foreach (var asset in Resources.LoadAll<TextAsset>(ChampionsFolder))
             {
                 var file = JsonUtility.FromJson<ChampionFile>(asset.text);
                 if (file == null || file.champion == null || string.IsNullOrEmpty(file.champion.id))
                 {
-                    Debug.LogWarning("Arquivo de personagem ignorado (sem \"champion\"): " + asset.name);
+                    // Arquivo só com habilidades (opcional): habilidades soltas, fora do arquivo de um personagem.
+                    if (file != null && file.abilities != null && file.abilities.Length > 0) abilities.AddRange(file.abilities);
+                    else Debug.LogWarning("Arquivo de personagem ignorado (sem \"champion\"): " + asset.name);
                     continue;
                 }
                 files.Add(file);
@@ -43,7 +46,6 @@ namespace Arena.Game
             files.Sort((a, b) => a.order != b.order ? a.order.CompareTo(b.order) : string.CompareOrdinal(a.champion.id, b.champion.id));
 
             var champions = new List<ChampionData>();
-            var abilities = new List<AbilityData>();
             foreach (var f in files)
             {
                 champions.Add(f.champion);

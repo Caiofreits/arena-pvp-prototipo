@@ -1,0 +1,99 @@
+{
+  "order": 22,
+  "champion": {
+    "id": "ammon",
+    "name": "Ammon, o Touro de Bronze",
+    "championClass": "Berserker",
+    "secondaryClass": "Assassino",
+    "healthLevel1": 2000,
+    "moveSpeed": 5.1,
+    "color": "#A86A30",
+    "basicAttack": {
+      "name": "Chifrada",
+      "damage": 85,
+      "interval": 1.0,
+      "range": 2.2,
+      "damageType": "Physical",
+      "vfx": {"pose": "lunge", "impact": "burst", "color": "#FFD08A", "accent": "#FFFFFF", "swing": "arc"}
+    },
+    "abilities": [
+      "ammon_atropelar",
+      "ammon_pisoteio"
+    ],
+    "passives": [
+      "pele_de_ferro",
+      "avanco"
+    ],
+    "special": "esp_estouro_da_manada",
+    "description": "Guerreiro de bronze que entra correndo e derruba quem estiver na frente.",
+    "price": 450,
+    "model": {
+      "height": 2.1,
+      "parts": [
+        {"name": "pernaE", "shape": "cube", "pos": [-0.24, 0.42, 0], "scale": [0.3, 0.84, 0.34], "color": "#4A3020", "bone": "raiz"},
+        {"name": "pernaD", "shape": "cube", "pos": [0.24, 0.42, 0], "scale": [0.3, 0.84, 0.34], "color": "#4A3020", "bone": "raiz"},
+        {"name": "tronco", "shape": "cube", "pos": [0, 1.2, 0], "scale": [0.95, 0.78, 0.55], "color": "#A86A30", "bone": "tronco"},
+        {"name": "cinto", "shape": "cube", "pos": [0, 0.86, 0], "scale": [1.0, 0.16, 0.6], "color": "#D9B44A", "bone": "tronco"},
+        {"name": "cabeca", "shape": "cube", "pos": [0, 1.78, 0], "scale": [0.44, 0.44, 0.44], "color": "#B08060", "bone": "cabeca"},
+        {"name": "bracoE", "shape": "cube", "pos": [-0.6, 1.12, 0], "scale": [0.26, 0.68, 0.3], "color": "#B08060", "bone": "bracoE"},
+        {"name": "bracoD", "shape": "cube", "pos": [0.6, 1.12, 0], "scale": [0.26, 0.68, 0.3], "color": "#B08060", "bone": "bracoD"},
+        {"name": "chifreE", "shape": "cylinder", "pos": [-0.22, 2.0, 0], "scale": [0.07, 0.14, 0.07], "rot": [0, 0, 30], "color": "#E8E0D0", "bone": "cabeca"},
+        {"name": "chifreD", "shape": "cylinder", "pos": [0.22, 2.0, 0], "scale": [0.07, 0.14, 0.07], "rot": [0, 0, -30], "color": "#E8E0D0", "bone": "cabeca"},
+        {"name": "manopla direita", "shape": "cube", "pos": [0.6, 0.85, 0.08], "scale": [0.24, 0.22, 0.26], "color": "#C89A40", "bone": "arma"},
+        {"name": "manopla esquerda", "shape": "cube", "pos": [-0.6, 0.85, 0.08], "scale": [0.24, 0.22, 0.26], "color": "#C89A40", "bone": "bracoE"}
+      ]
+    }
+  },
+  "abilities": [
+    {
+      "id": "ammon_atropelar",
+      "name": "Atropelar",
+      "shape": "Dash",
+      "baseDamage": 120,
+      "ratio": 0.6,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 10,
+      "range": 7,
+      "radius": 1.3,
+      "knockback": 2,
+      "description": "Corre 7 m e atropela o primeiro inimigo, empurrando-o.",
+      "vfx": {"pose": "lunge", "impact": "burst", "color": "#A86A30", "accent": "#FFD08A", "trail": true, "shake": 0.4}
+    },
+    {
+      "id": "ammon_pisoteio",
+      "name": "Pisoteio",
+      "shape": "SelfPulse",
+      "baseDamage": 120,
+      "ratio": 0.5,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 10,
+      "radius": 3,
+      "duration": 0.5,
+      "tickInterval": 0.5,
+      "slow": 0.3,
+      "slowDuration": 1.0,
+      "description": "Pisada em 3 m que deixa 30% mais lento.",
+      "vfx": {"pose": "slam", "impact": "ring", "color": "#A86A30", "accent": "#FFE0A0", "shake": 0.3}
+    },
+    {
+      "id": "esp_estouro_da_manada",
+      "name": "Estouro da Manada",
+      "shape": "Dash",
+      "baseDamage": 230,
+      "ratio": 0.55,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 75,
+      "range": 9,
+      "radius": 1.3,
+      "knockback": 1.4,
+      "pierce": true,
+      "isSpecial": true,
+      "specialKind": "Control",
+      "description": "Corre 9 m em linha e atropela todos no caminho, empurrando cerca de 3 m.",
+      "vfx": {"pose": "lunge", "impact": "burst", "color": "#A86A30", "accent": "#FFD8A0", "particles": 16, "shake": 0.9, "trail": true}
+    }
+  ]
+}

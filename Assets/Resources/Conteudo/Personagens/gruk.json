@@ -1,0 +1,95 @@
+{
+  "order": 24,
+  "champion": {
+    "id": "gruk",
+    "name": "Gruk Lança-Trovão",
+    "championClass": "Assassino",
+    "secondaryClass": "Berserker",
+    "healthLevel1": 1800,
+    "moveSpeed": 5.1,
+    "color": "#4A6A8A",
+    "basicAttack": {
+      "name": "Ponta de Lança",
+      "damage": 68,
+      "interval": 0.95,
+      "range": 3.0,
+      "damageType": "Physical",
+      "vfx": {"pose": "thrust", "impact": "burst", "color": "#C8E0FF", "accent": "#FFFFFF", "swing": "thrust"}
+    },
+    "abilities": [
+      "gruk_lanca_trovao",
+      "gruk_salto_ate_a_lanca"
+    ],
+    "passives": [
+      "furia",
+      "instinto_de_caca"
+    ],
+    "special": "esp_lanca_do_ceu",
+    "description": "Lanceiro da tempestade: arremessa, corre atrás da lança e arremessa de novo.",
+    "price": 450,
+    "model": {
+      "height": 1.85,
+      "parts": [
+        {"name": "pernaE", "shape": "cube", "pos": [-0.17, 0.38, 0], "scale": [0.22, 0.76, 0.24], "color": "#2A3A4A", "bone": "raiz"},
+        {"name": "pernaD", "shape": "cube", "pos": [0.17, 0.38, 0], "scale": [0.22, 0.76, 0.24], "color": "#2A3A4A", "bone": "raiz"},
+        {"name": "tronco", "shape": "cube", "pos": [0, 1.05, 0], "scale": [0.62, 0.62, 0.36], "color": "#4A6A8A", "bone": "tronco"},
+        {"name": "cabeca", "shape": "sphere", "pos": [0, 1.56, 0], "scale": [0.36, 0.38, 0.36], "color": "#C89070", "bone": "cabeca"},
+        {"name": "bracoE", "shape": "cube", "pos": [-0.44, 0.98, 0], "scale": [0.16, 0.56, 0.18], "color": "#4A6A8A", "bone": "bracoE"},
+        {"name": "bracoD", "shape": "cube", "pos": [0.44, 0.98, 0], "scale": [0.16, 0.56, 0.18], "color": "#4A6A8A", "bone": "bracoD"},
+        {"name": "elmo", "shape": "cube", "pos": [0, 1.72, 0], "scale": [0.48, 0.12, 0.48], "color": "#7A7F86", "bone": "cabeca"},
+        {"name": "haste", "shape": "cylinder", "pos": [0.48, 0.78, 0.5], "scale": [0.06, 0.9, 0.06], "rot": [90, 0, 0], "color": "#5A3E2B", "bone": "arma"},
+        {"name": "ponta", "shape": "cube", "pos": [0.48, 0.78, 1.45], "scale": [0.08, 0.08, 0.26], "color": "#C8E0FF", "bone": "arma"},
+        {"name": "faixa", "shape": "cube", "pos": [0.48, 0.78, 1.25], "scale": [0.1, 0.1, 0.06], "color": "#E0C030", "bone": "arma"}
+      ]
+    }
+  },
+  "abilities": [
+    {
+      "id": "gruk_lanca_trovao",
+      "name": "Lança Trovão",
+      "shape": "Projectile",
+      "baseDamage": 130,
+      "ratio": 0.65,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 8,
+      "range": 9,
+      "radius": 0.6,
+      "slow": 0.2,
+      "slowDuration": 1.0,
+      "description": "Arremessa a lança em linha de 9 m; deixa 20% mais lento.",
+      "vfx": {"pose": "throw", "impact": "burst", "color": "#C8E0FF", "accent": "#4A6A8A", "trail": true, "particles": 8}
+    },
+    {
+      "id": "gruk_salto_ate_a_lanca",
+      "name": "Salto até a Lança",
+      "shape": "Dash",
+      "baseDamage": 100,
+      "ratio": 0.5,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 10,
+      "range": 6,
+      "radius": 1.2,
+      "description": "Avança 6 m golpeando o primeiro inimigo.",
+      "vfx": {"pose": "lunge", "impact": "burst", "color": "#4A6A8A", "accent": "#C8E0FF", "trail": true}
+    },
+    {
+      "id": "esp_lanca_do_ceu",
+      "name": "Lança do Céu",
+      "shape": "GroundCircle",
+      "baseDamage": 450,
+      "ratio": 1.05,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 75,
+      "range": 9,
+      "radius": 3.5,
+      "delay": 0.8,
+      "isSpecial": true,
+      "specialKind": "Damage",
+      "description": "Lança uma lança que cai do céu numa área de 3,5 m até 9 m, 0,8 s depois.",
+      "vfx": {"pose": "throw", "impact": "pillar", "color": "#4A6A8A", "accent": "#C0E0FF", "particles": 16, "shake": 1}
+    }
+  ]
+}

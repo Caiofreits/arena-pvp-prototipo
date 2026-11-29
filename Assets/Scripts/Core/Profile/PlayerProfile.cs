@@ -52,7 +52,8 @@ namespace Arena.Core
         /// <summary>Personagem de preço 0 já vem liberado.</summary>
         public bool Owns(string championId, int price) => price <= 0 || _owned.Contains(championId);
 
-        public bool CanBuy(string championId, int price) => !Owns(championId, price) && Currency >= price;
+        public bool CanBuy(string championId, int price) =>
+            !string.IsNullOrEmpty(championId) && !Owns(championId, price) && Currency >= price;
 
         public bool Buy(string championId, int price)
         {

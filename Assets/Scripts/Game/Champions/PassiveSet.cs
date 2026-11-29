@@ -18,16 +18,32 @@ namespace Arena.Game
         public const string EcoArcano = "eco_arcano";
         public const string EscudoDeMana = "escudo_de_mana";
         public const string Fluxo = "fluxo";
+        public const string CascaMilenar = "casca_milenar";
+        public const string MemoriaDasEras = "memoria_das_eras";
+
+        // Borun (kit de madeira, Caio 29/11). Proposta: Casca Milenar abaixo de 50% de vida dá 15% de redução
+        // por 4 s (recarga 25 s); Memória das Eras dá +1% de redução por golpe recebido, até 6%, e zera após 3 s sem apanhar.
+        private const float CascaHealthFraction = 0.5f;
+        private const float CascaReduction = 0.15f;
+        private const float CascaSeconds = 4f;
+        private const float CascaCooldown = 25f;
+        private const float MemoryPerHit = 0.01f;
+        private const int MemoryMaxStacks = 6;
+        private const float MemoryResetSeconds = 3f;
 
         private readonly Champion _owner;
         private readonly HashSet<string> _ids = new HashSet<string>();
         private readonly Dictionary<string, float> _cooldowns = new Dictionary<string, float>();
         private readonly List<float> _recentHits = new List<float>();
+        private readonly List<string> _keys = new List<string>();
 
         private Damageable _instinctTarget;
         private float _instinctTime;
         private int _abilityHitStreak;
         private bool _echoReady;
+        private int _memoryStacks;
+        private float _memoryTime;
+        private float _cascaTime;
 
         public PassiveSet(Champion owner, string[] ids)
         {
@@ -40,21 +56,46 @@ namespace Arena.Game
 
         public bool Has(string id) => _ids.Contains(id);
 
+        /// <summary>
+        /// Quanto a casca do Borun cresceu, de 0 a 1: metade pelas cargas da Memória das Eras e metade pela Casca Milenar ativa.
+        /// Só visual (o modelo engrossa).
+        /// </summary>
+        public float BarkGrowth => 0.5f * _memoryStacks / MemoryMaxStacks + (_cascaTime > 0f ? 0.5f : 0f);
+
         private bool Ready(string id) => Has(id) && (!_cooldowns.TryGetValue(id, out var t) || t <= 0f);
         private void StartCooldown(string id, float seconds) => _cooldowns[id] = seconds;
 
         public void Tick(float dt)
         {
-            var keys = new List<string>(_cooldowns.Keys);
-            foreach (var k in keys) _cooldowns[k] -= dt;
+            // Lista de chaves reutilizada: nada de lista nova por quadro.
+            _keys.Clear();
+            foreach (var k in _cooldowns.Keys) _keys.Add(k);
+            for (int i = 0; i < _keys.Count; i++) _cooldowns[_keys[i]] -= dt;
             if (_instinctTime > 0f) _instinctTime -= dt;
+            if (_cascaTime > 0f) _cascaTime -= dt;
+            if (_memoryTime > 0f)
+            {
+                _memoryTime -= dt;
+                if (_memoryTime <= 0f) _memoryStacks = 0;
+            }
+
+            // A invisibilidade da Sombra pode acabar por fora (renascer, limpeza de efeitos): destrava a passiva.
+            if (SombraActive && !_owner.Status.Invisible) OnRevealed();
 
             // Sombra Imóvel: invisível depois de 3 s parada.
-            if (Ready(SombraImovel) && !SombraActive && _owner.StillTime >= 3f && !_owner.Status.Invisible)
+            if (Ready(SombraImovel) && !SombraActive && _owner.StillTime >= 3f && !_owner.Status.Invisible && !_owner.Status.Revealed)
             {
                 _owner.Status.SetInvisibleUntilReveal();
                 SombraActive = true;
             }
+        }
+
+        /// <summary>Ao renascer: a casca do Borun volta ao tamanho normal.</summary>
+        public void OnRespawn()
+        {
+            _memoryStacks = 0;
+            _memoryTime = 0f;
+            _cascaTime = 0f;
         }
 
         public void OnRevealed()
@@ -134,6 +175,20 @@ namespace Arena.Game
                     StartCooldown(PeleDeFerro, 15f);
                     _recentHits.Clear();
                 }
+            }
+
+            if (Ready(CascaMilenar) && hpFraction < CascaHealthFraction)
+            {
+                _owner.Status.AddDamageReduction(CascaMilenar, CascaReduction, CascaSeconds);
+                _cascaTime = CascaSeconds;
+                StartCooldown(CascaMilenar, CascaCooldown);
+            }
+
+            if (Has(MemoriaDasEras) && info.Kind != DamageKind.Bleed)
+            {
+                if (_memoryStacks < MemoryMaxStacks) _memoryStacks++;
+                _memoryTime = MemoryResetSeconds;
+                _owner.Status.AddDamageReduction(MemoriaDasEras, _memoryStacks * MemoryPerHit, MemoryResetSeconds);
             }
 
             if (Ready(EscudoDeMana) && hpFraction < 0.3f)

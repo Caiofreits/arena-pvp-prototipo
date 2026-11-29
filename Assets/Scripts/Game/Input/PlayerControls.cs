@@ -81,7 +81,8 @@ namespace Arena.Game
 
             Vector2 move = KeyboardMove();
             bool attack = KeyHeld(KeyAttack);
-            bool[] pressed = new bool[6];
+            var pressed = _pressed;
+            System.Array.Clear(pressed, 0, pressed.Length);
             pressed[(int)Button.Ability1] = KeyDown(KeyAbility1);
             pressed[(int)Button.Ability2] = KeyDown(KeyAbility2);
             pressed[(int)Button.Special] = KeyDown(KeySpecial);
@@ -91,20 +92,23 @@ namespace Arena.Game
             foreach (var p in _pointers)
             {
                 Vector2 guiPos = new Vector2(p.Position.x, Screen.height - p.Position.y);
-                if (BlockedRect.Contains(guiPos)) continue;
+                // O painel da loja bloqueia só toques novos: o dedo do analógico que passa por cima dele continua valendo.
+                if (p.Id != _joystickPointer && BlockedRect.Contains(guiPos)) continue;
 
                 bool onButton = false;
-                if (p.Began && TappedShop(p.Position) == ShopInReach && ShopInReach != null)
-                {
-                    interact = true;
-                    onButton = true;
-                }
                 foreach (var b in Buttons)
                 {
                     if (Vector2.Distance(p.Position, b.Center) > b.Radius) continue;
                     onButton = true;
                     if (b.Id == Button.Attack) attack = true;
                     else if (p.Began) pressed[(int)b.Id] = true;
+                }
+                // Toque no baú só conta fora dos botões (senão apertar K sobre um baú abria a loja junto)
+                // e só no próprio baú (os guardas são filhos da loja e antes também abriam).
+                if (!onButton && p.Began && ShopInReach != null && TappedChest(p.Position, ShopInReach))
+                {
+                    interact = true;
+                    onButton = true;
                 }
 
                 if (p.Id == _joystickPointer)
@@ -159,14 +163,16 @@ namespace Arena.Game
                 Buttons.Add(new ButtonLayout { Id = Button.Interact, Center = new Vector2(w - 440f * s, 110f * s), Radius = 50f * s });
         }
 
-        /// <summary>Baú tocado na tela (raio da câmera até o colisor do baú).</summary>
-        private static ShopStation TappedShop(Vector2 screenPosition)
+        /// <summary>Se o toque acertou o baú dessa loja (raio da câmera até o colisor do próprio baú).</summary>
+        private bool TappedChest(Vector2 screenPosition, ShopStation shop)
         {
-            var cam = Camera.main;
-            if (cam == null) return null;
-            if (!Physics.Raycast(cam.ScreenPointToRay(screenPosition), out var hit, 200f)) return null;
-            return hit.collider.GetComponentInParent<ShopStation>();
+            if (_camera == null) _camera = Camera.main;
+            if (_camera == null || shop.ChestCollider == null) return false;
+            return shop.ChestCollider.Raycast(_camera.ScreenPointToRay(screenPosition), out _, 200f);
         }
+
+        private Camera _camera;
+        private readonly bool[] _pressed = new bool[6];
 
         private const int KeyAttack = 0, KeyAbility1 = 1, KeyAbility2 = 2, KeySpecial = 3, KeyFlask = 4, KeyInteract = 5;
 

@@ -93,10 +93,12 @@ namespace Arena.Core
             amount *= 1f - EffectiveArmor(attacker, target, request.Type);
 
             float falloff = request.Falloff <= 0f ? 0f : Math.Min(1f, request.Falloff);
-            if (request.Kind == DamageKind.Special && !request.TargetIsMob)
+            bool cappedSpecial = request.Kind == DamageKind.Special && !request.TargetIsMob;
+            float capLeft = float.MaxValue;
+            if (cappedSpecial)
             {
                 // Teto: no epicentro, no máximo 85% da vida máxima do alvo (já depois da armadura).
-                float capLeft = Math.Max(0f, targetMaxHealth * SpecialCapOfMaxHealth - Math.Max(0f, request.SpecialCapUsed));
+                capLeft = Math.Max(0f, targetMaxHealth * SpecialCapOfMaxHealth - Math.Max(0f, request.SpecialCapUsed));
                 amount = Math.Min(amount, capLeft);
             }
             amount *= falloff;
@@ -108,6 +110,9 @@ namespace Arena.Core
                 float bleed = attacker.Get(StatType.Bleed) + request.ExtraBleed;
                 bleed *= request.BleedMultiplier <= 0f ? 1f : request.BleedMultiplier;
                 result.BleedTotal = amount * bleed * (1f - Clamp01(target.Get(StatType.AntiBleed)));
+                // O sangramento de uma especial entra no mesmo teto de 85%: golpe + sangramento nunca passam dele.
+                if (cappedSpecial)
+                    result.BleedTotal = Math.Min(result.BleedTotal, Math.Max(0f, capLeft * falloff - amount));
             }
 
             float lifesteal = attacker.Get(StatType.Lifesteal);
@@ -146,10 +151,35 @@ namespace Arena.Core
     /// </summary>
     public static class AbilityDamage
     {
+        /// <summary>
+        /// Habilidade mista (scalesWith "Hybrid"): cada atributo vale metade da proporção, para um campeão misto
+        /// não ganhar o dobro somando itens de dano e de poder mágico.
+        /// </summary>
+        public const float HybridShare = 0.5f;
+
+        /// <summary>Atributo que multiplica a proporção da habilidade: Damage, MagicPower ou Hybrid (metade de cada).</summary>
+        public static float ScalingStat(string scalesWith, float damage, float magicPower)
+        {
+            if (scalesWith == "MagicPower") return magicPower;
+            if (scalesWith == "Hybrid") return HybridShare * (damage + magicPower);
+            return damage;
+        }
+
         public static float Compute(float baseValue, float ratio, float scalingStat, int level,
             float itemDamageBonus)
         {
             float raw = baseValue * LevelGrowth.DamageScaleAt(level) + ratio * scalingStat;
+            return raw * (1f + Math.Max(0f, itemDamageBonus));
+        }
+
+        /// <summary>
+        /// Dano da especial: o valor base do GDD já é o do nível 4 (quando a especial libera), então o crescimento
+        /// por nível conta a partir dali (nível 4 = 100% do valor base, +3% por nível acima).
+        /// </summary>
+        public static float ComputeSpecial(float baseValue, float ratio, float scalingStat, int level, float itemDamageBonus)
+        {
+            float growth = LevelGrowth.DamageScaleAt(level) / LevelGrowth.DamageScaleAt(LevelGrowth.SpecialUnlockLevel);
+            float raw = baseValue * growth + ratio * scalingStat;
             return raw * (1f + Math.Max(0f, itemDamageBonus));
         }
     }

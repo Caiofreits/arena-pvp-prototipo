@@ -105,9 +105,25 @@ namespace Arena.Game
         /// <summary>Na loja o modelo respira um pouco mais, para parecer vivo girando no pedestal.</summary>
         public bool Showcase;
 
+        /// <summary>Parte da animação em que o golpe acontece (fim do preparo). O dano dos golpes instantâneos espera até aqui.</summary>
+        public const float StrikeFraction = 0.35f;
+        public const float DefaultDuration = 0.45f;
+        /// <summary>Segundos do começo do golpe até o acerto, na duração padrão.</summary>
+        public static float StrikeDelay => StrikeFraction * DefaultDuration;
+
+        /// <summary>Quanto o personagem está andando (0 a 1), para o balanço de braços e corpo.</summary>
+        public float MoveAmount;
+
         private float _time, _duration;
         private bool _playing;
         private float _idlePhase;
+        private float _walkPhase;
+        private float _walkBlend;
+        private float _flinch;
+        private float _windupEnd = StrikeFraction, _strikeEnd = 0.55f;
+        private Pose _current, _from;
+        private Vector3 _torsoBase;
+        private bool _hasTorsoBase;
 
         private struct Pose
         {
@@ -131,15 +147,47 @@ namespace Arena.Game
         }
 
         /// <summary>Toca uma pose: lunge, slash, thrust, spin, raise, throw, crouch, slam.</summary>
-        public void Play(string pose, float duration = 0.45f)
+        public void Play(string pose, float duration = DefaultDuration)
         {
             if (string.IsNullOrEmpty(pose) || pose == "none") return;
             if (!Poses.TryGetValue(pose, out var keys)) return;
+            // Parte da pose em que o corpo está agora, para um golpe que corta outro não "estalar" para a posição parada.
+            _from = _current;
+            _from.Spin = Mathf.Repeat(_from.Spin, 360f);
+            if (_from.Spin > 180f) _from.Spin -= 360f;
             _windup = keys[0];
             _strike = keys[1];
+            // O giro precisa de mais tempo na fase do golpe, senão a volta inteira cabe em uns 5 quadros e parece tremor.
+            if (pose == "spin") { _windupEnd = 0.15f; _strikeEnd = 0.8f; }
+            else { _windupEnd = StrikeFraction; _strikeEnd = 0.55f; }
             _time = 0f;
             _duration = Mathf.Max(0.15f, duration);
             _playing = true;
+        }
+
+        /// <summary>Volta para a posição parada na hora (ao morrer, renascer ou sumir da tela).</summary>
+        public void ResetPose()
+        {
+            _playing = false;
+            _time = 0f;
+            _current = default;
+            _from = default;
+            _flinch = 0f;
+            if (Root != null) ApplyPose(default, 0f);
+        }
+
+        /// <summary>Recuo rápido do tronco ao levar um golpe.</summary>
+        public void Flinch() => _flinch = 0.18f;
+
+        // Só zera o estado: o próximo Update já desenha a posição parada. Não mexe nos ossos aqui porque
+        // as cópias do rastro (Afterimage) destroem este componente e precisam manter a pose congelada.
+        private void OnDisable()
+        {
+            _playing = false;
+            _time = 0f;
+            _current = default;
+            _from = default;
+            _flinch = 0f;
         }
 
         private Pose _windup, _strike;
@@ -197,22 +245,48 @@ namespace Arena.Game
             if (_playing)
             {
                 _time += dt;
-                float t = _time / _duration;
+                // Limitado a 1: um quadro demorado no fim do golpe não pode passar do fim da curva.
+                float t = Mathf.Clamp01(_time / _duration);
                 if (t >= 1f) _playing = false;
-                // 0-35%: prepara; 35-55%: golpe rápido; 55-100%: volta.
-                if (t < 0.35f) p = Lerp(default, _windup, Smooth(t / 0.35f));
-                else if (t < 0.55f) p = Lerp(_windup, _strike, Smooth((t - 0.35f) / 0.2f));
+                // Preparo (0 a 35%), golpe rápido (35 a 55%) e volta (55 a 100%). O giro usa fases próprias.
+                if (t < _windupEnd) p = Lerp(_from, _windup, Smooth(t / _windupEnd));
+                else if (t < _strikeEnd) p = Lerp(_windup, _strike, Smooth((t - _windupEnd) / (_strikeEnd - _windupEnd)));
                 else
                 {
                     var rest = default(Pose);
                     rest.Spin = Mathf.Round(_strike.Spin / 360f) * 360f; // termina o giro em vez de desgirar
-                    p = Lerp(_strike, rest, Smooth((t - 0.55f) / 0.45f));
+                    p = Lerp(_strike, rest, Smooth((t - _strikeEnd) / (1f - _strikeEnd)));
                 }
             }
+            _current = p;
 
-            float breathe = Mathf.Sin(_idlePhase) * (Showcase ? 0.03f : 0.015f);
-            Root.localPosition = new Vector3(0f, p.Lift + breathe * 0.5f, p.Forward);
+            // Balanço de andar: braços para frente e para trás e um leve sobe e desce, só fora dos golpes.
+            _walkBlend = Mathf.MoveTowards(_walkBlend, _playing ? 0f : Mathf.Clamp01(MoveAmount), dt * 6f);
+            _walkPhase += dt * 9f * Mathf.Max(0.3f, MoveAmount);
+            if (_walkBlend > 0.001f)
+            {
+                float swing = Mathf.Sin(_walkPhase) * 28f * _walkBlend;
+                p.ArmRX += swing;
+                p.ArmLX -= swing;
+                p.TorsoX += 4f * _walkBlend;
+                p.Lift += Mathf.Abs(Mathf.Sin(_walkPhase)) * 0.05f * _walkBlend;
+            }
+            if (_flinch > 0f)
+            {
+                _flinch -= dt;
+                p.TorsoX -= 14f * Mathf.Clamp01(_flinch / 0.18f);
+            }
+
+            ApplyPose(p, Mathf.Sin(_idlePhase) * (Showcase ? 0.03f : 0.015f));
+        }
+
+        private void ApplyPose(Pose p, float breathe)
+        {
+            if (!_hasTorsoBase && Torso != null) { _torsoBase = Torso.localPosition; _hasTorsoBase = true; }
+            // Abaixar mexe só no tronco (que leva cabeça e braços): as pernas, presas à raiz, não afundam no chão.
+            Root.localPosition = new Vector3(0f, Mathf.Max(0f, p.Lift) + breathe * 0.5f, p.Forward);
             Root.localRotation = Quaternion.Euler(0f, p.Spin, 0f);
+            Torso.localPosition = _torsoBase + new Vector3(0f, Mathf.Min(0f, p.Lift), 0f);
             Torso.localRotation = Quaternion.Euler(p.TorsoX + breathe * 40f, p.TorsoY, 0f);
             ArmRight.localRotation = Quaternion.Euler(p.ArmRX, 0f, p.ArmRZ + breathe * 60f);
             ArmLeft.localRotation = Quaternion.Euler(p.ArmLX, 0f, p.ArmLZ - breathe * 60f);

@@ -1,0 +1,96 @@
+{
+  "order": 21,
+  "champion": {
+    "id": "kaarn",
+    "name": "Kaarn Garra-Negra",
+    "championClass": "Berserker",
+    "secondaryClass": "Assassino",
+    "healthLevel1": 2000,
+    "moveSpeed": 5.3,
+    "color": "#2E2E2E",
+    "basicAttack": {
+      "name": "Garras",
+      "damage": 72,
+      "interval": 0.85,
+      "range": 2.0,
+      "damageType": "Physical",
+      "vfx": {"pose": "slash", "impact": "burst", "color": "#C8C8C8", "accent": "#FFFFFF", "swing": "arc", "particles": 3}
+    },
+    "abilities": [
+      "kaarn_bote",
+      "kaarn_rasgar"
+    ],
+    "passives": [
+      "instinto_de_caca",
+      "furia"
+    ],
+    "special": "esp_salto_devastador",
+    "description": "Caçador feroz que salta sobre quem já está ferido.",
+    "price": 450,
+    "model": {
+      "height": 2.1,
+      "parts": [
+        {"name": "pernaE", "shape": "cube", "pos": [-0.24, 0.42, 0], "scale": [0.3, 0.84, 0.34], "color": "#1C1C1C", "bone": "raiz"},
+        {"name": "pernaD", "shape": "cube", "pos": [0.24, 0.42, 0], "scale": [0.3, 0.84, 0.34], "color": "#1C1C1C", "bone": "raiz"},
+        {"name": "tronco", "shape": "cube", "pos": [0, 1.2, 0], "scale": [0.95, 0.78, 0.55], "color": "#2E2E2E", "bone": "tronco"},
+        {"name": "cinto", "shape": "cube", "pos": [0, 0.86, 0], "scale": [1.0, 0.16, 0.6], "color": "#C8553D", "bone": "tronco"},
+        {"name": "cabeca", "shape": "cube", "pos": [0, 1.78, 0], "scale": [0.44, 0.44, 0.44], "color": "#8A6A5A", "bone": "cabeca"},
+        {"name": "bracoE", "shape": "cube", "pos": [-0.6, 1.12, 0], "scale": [0.26, 0.68, 0.3], "color": "#8A6A5A", "bone": "bracoE"},
+        {"name": "bracoD", "shape": "cube", "pos": [0.6, 1.12, 0], "scale": [0.26, 0.68, 0.3], "color": "#8A6A5A", "bone": "bracoD"},
+        {"name": "chifreE", "shape": "cylinder", "pos": [-0.22, 2.0, 0], "scale": [0.07, 0.14, 0.07], "rot": [0, 0, 30], "color": "#C8C8C8", "bone": "cabeca"},
+        {"name": "chifreD", "shape": "cylinder", "pos": [0.22, 2.0, 0], "scale": [0.07, 0.14, 0.07], "rot": [0, 0, -30], "color": "#C8C8C8", "bone": "cabeca"},
+        {"name": "manopla direita", "shape": "cube", "pos": [0.6, 0.85, 0.08], "scale": [0.24, 0.22, 0.26], "color": "#C8C8C8", "bone": "arma"},
+        {"name": "manopla esquerda", "shape": "cube", "pos": [-0.6, 0.85, 0.08], "scale": [0.24, 0.22, 0.26], "color": "#C8C8C8", "bone": "bracoE"}
+      ]
+    }
+  },
+  "abilities": [
+    {
+      "id": "kaarn_bote",
+      "name": "Bote",
+      "shape": "Dash",
+      "baseDamage": 130,
+      "ratio": 0.7,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 9,
+      "range": 6,
+      "radius": 1,
+      "bleed": 0.15,
+      "description": "Salta 6 m sobre o primeiro inimigo, que sangra.",
+      "vfx": {"pose": "crouch", "impact": "burst", "color": "#2E2E2E", "accent": "#C8553D", "trail": true}
+    },
+    {
+      "id": "kaarn_rasgar",
+      "name": "Rasgar",
+      "shape": "Cone",
+      "baseDamage": 70,
+      "ratio": 0.35,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 11,
+      "range": 2.5,
+      "angle": 100,
+      "hits": 2,
+      "description": "Dois cortes de garra em cone de 2,5 m.",
+      "vfx": {"pose": "slash", "impact": "burst", "color": "#C8C8C8", "accent": "#C8553D", "swing": "arc"}
+    },
+    {
+      "id": "esp_salto_devastador",
+      "name": "Salto Devastador",
+      "shape": "GroundCircle",
+      "baseDamage": 450,
+      "ratio": 1.1,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 80,
+      "range": 7,
+      "radius": 3.5,
+      "delay": 0.6,
+      "isSpecial": true,
+      "specialKind": "Damage",
+      "description": "Golpe de 3,5 m que cai 0,6 s depois, até 7 m à frente.",
+      "vfx": {"pose": "crouch", "impact": "ring", "color": "#B5703A", "accent": "#FFE0A0", "particles": 16, "shake": 1, "scale": 1.1}
+    }
+  ]
+}

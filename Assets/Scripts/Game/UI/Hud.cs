@@ -30,7 +30,16 @@ namespace Arena.Game
             _center = new GUIStyle(_label) { alignment = TextAnchor.MiddleCenter };
             _small = new GUIStyle(_label) { fontSize = Mathf.RoundToInt(15 * S), fontStyle = FontStyle.Normal, wordWrap = true };
             _button = new GUIStyle(GUI.skin.button) { fontSize = Mathf.RoundToInt(16 * S), wordWrap = true };
+            _gold = new GUIStyle(_label) { alignment = TextAnchor.MiddleRight };
+            _gold.normal.textColor = new Color(1f, 0.85f, 0.35f);
+            _hpText = new GUIStyle(_center) { fontSize = Mathf.RoundToInt(15 * S) };
+            _chipTag = new GUIStyle(_center) { fontSize = Mathf.RoundToInt(11 * S) };
+            _chipTag.normal.textColor = new Color(0.08f, 0.08f, 0.1f);
+            _chipValue = new GUIStyle(_label) { fontSize = Mathf.RoundToInt(17 * S), alignment = TextAnchor.MiddleLeft };
+            _gain = new GUIStyle(_small) { richText = true };
         }
+
+        private GUIStyle _gold, _hpText, _chipTag, _chipValue, _gain;
 
         private void OnGUI()
         {
@@ -72,26 +81,149 @@ namespace Arena.Game
                 "Meta: " + st.Rules.KillTarget + " abates  ·  gold x" + GoldRules.Multiplier(st.Elapsed).ToString("0.0"), new GUIStyle(_small) { alignment = TextAnchor.MiddleCenter });
         }
 
+        // ---------- painel do jogador: vida, nível, gold e atributos ----------
+
+        /// <summary>Atributos do painel: cor, sigla, nome e como ler o valor do campeão.</summary>
+        private struct StatChipDef
+        {
+            public Color Color;
+            public string Tag, Name;
+            public System.Func<Champion, string> Value;
+        }
+
+        private static readonly StatChipDef[] MainStats =
+        {
+            new StatChipDef { Color = new Color(0.95f, 0.45f, 0.2f), Tag = "DN", Name = "Dano do ataque", Value = c => Mathf.RoundToInt(c.BasicDamage).ToString() },
+            new StatChipDef { Color = new Color(0.65f, 0.4f, 1f), Tag = "PM", Name = "Poder mágico", Value = c => Mathf.RoundToInt(c.Stats.Get(StatType.MagicPower)).ToString() },
+            new StatChipDef { Color = new Color(1f, 0.85f, 0.3f), Tag = "CR", Name = "Crítico", Value = c => Pct(c.Stats.Get(StatType.CritChance)) },
+            new StatChipDef { Color = new Color(0.6f, 0.7f, 0.85f), Tag = "AF", Name = "Armadura física", Value = c => Pct(c.Stats.Get(StatType.PhysicalArmor)) },
+            new StatChipDef { Color = new Color(0.35f, 0.85f, 0.85f), Tag = "AM", Name = "Armadura mágica", Value = c => Pct(c.Stats.Get(StatType.MagicArmor)) },
+            new StatChipDef { Color = new Color(0.5f, 0.9f, 0.45f), Tag = "VL", Name = "Velocidade", Value = c => c.MoveSpeed.ToString("0.0") },
+        };
+
+        private static readonly StatType[] ExtraStats =
+        {
+            StatType.AttackSpeed, StatType.PhysicalPenetration, StatType.MagicPenetration, StatType.Lifesteal,
+            StatType.Bleed, StatType.AntiHeal, StatType.AntiCrit, StatType.AntiBleed, StatType.MaxHealthDamage,
+            StatType.SlowOnHit, StatType.AbilityDamage, StatType.SpecialDamage,
+        };
+
+        private static string Pct(float v) => Mathf.RoundToInt(v * 100f) + "%";
+
+        // Textos do painel montados 4 vezes por segundo, fora do OnGUI (que roda várias vezes por quadro).
+        private readonly string[] _statValues = new string[6];
+        private string _healthText, _levelText, _goldText, _extraText;
+        private float _textTimer, _healthTrail = -1f;
+        private bool _statsExpanded;
+
+        private void Update()
+        {
+            if (Player == null || Player.Data == null) return;
+            // A faixa branca atrás da vida mostra o dano que acabou de entrar e desce devagar.
+            float hp = Player.MaxHealth > 0f ? Player.Health / Player.MaxHealth : 0f;
+            _healthTrail = _healthTrail < 0f || hp > _healthTrail ? hp : Mathf.MoveTowards(_healthTrail, hp, Time.deltaTime * 0.6f);
+
+            _textTimer -= Time.unscaledDeltaTime;
+            if (_textTimer > 0f && _healthText != null) return;
+            _textTimer = 0.25f;
+            for (int i = 0; i < MainStats.Length; i++) _statValues[i] = MainStats[i].Value(Player);
+            _healthText = Mathf.CeilToInt(Player.Health) + " / " + Mathf.CeilToInt(Player.MaxHealth) +
+                          (Player.Shield > 0 ? "   +" + Mathf.CeilToInt(Player.Shield) + " escudo" : "");
+            _levelText = Player.Data.name.Split(',')[0] + "  ·  nível " + Player.Level +
+                         (Player.Status.Invisible ? "  ·  invisível" : "") + (Player.Status.SpawnProtected ? "  ·  protegido" : "");
+            _goldText = Player.Wallet.Gold + " gold";
+            var sb = new System.Text.StringBuilder();
+            foreach (var s in ExtraStats)
+            {
+                float v = Player.Stats.Get(s);
+                if (v <= 0f) continue;
+                sb.Append(ItemText.StatName(s)).Append(' ').Append(ItemText.FormatValue(s, v)).Append('\n');
+            }
+            _extraText = sb.Length > 0 ? sb.ToString().TrimEnd('\n') : "Sem outros atributos de itens ainda.";
+        }
+
         private void DrawPlayerPanel()
         {
-            float x = 12 * S, y = 10 * S, w = 300 * S;
-            Box(new Rect(x - 6 * S, y - 4 * S, w + 12 * S, 132 * S), new Color(0, 0, 0, 0.5f));
-            GUI.Label(new Rect(x, y, w, 26 * S), Player.Data.name + "  ·  nível " + Player.Level, _label);
-            Bar(new Rect(x, y + 30 * S, w, 18 * S), Player.Health / Player.MaxHealth, new Color(0.25f, 0.8f, 0.3f),
-                Mathf.CeilToInt(Player.Health) + " / " + Mathf.CeilToInt(Player.MaxHealth) +
-                (Player.Shield > 0 ? "  (+" + Mathf.CeilToInt(Player.Shield) + " escudo)" : ""));
+            if (_healthText == null) Update();
+            float x = 12 * S, y = 10 * S, w = 320 * S;
+            float chipH = 30 * S, chipGap = 5 * S;
+            float panelH = 34 * S + 30 * S + 16 * S + 2 * chipH + chipGap + 14 * S;
+            Box(new Rect(x - 6 * S, y - 4 * S, w + 12 * S, panelH), new Color(0, 0, 0, 0.55f));
+
+            // Nome, nível e gold na mesma linha.
+            GUI.Label(new Rect(x, y, w, 28 * S), _levelText, _label);
+            GUI.Label(new Rect(x, y, w, 28 * S), _goldText, _gold);
+            y += 32 * S;
+
+            DrawHealthBar(new Rect(x, y, w, 26 * S));
+            y += 30 * S;
+
+            // Experiência: barra fina até o próximo nível.
             float xpFrac = Player.Xp.XpNeededThisLevel > 0 ? (float)Player.Xp.XpIntoLevel / Player.Xp.XpNeededThisLevel : 1f;
-            Bar(new Rect(x, y + 52 * S, w, 10 * S), xpFrac, new Color(0.6f, 0.4f, 1f), null);
-            GUI.Label(new Rect(x, y + 66 * S, w, 24 * S), "Gold: " + Player.Wallet.Gold, _label);
-            GUI.Label(new Rect(x, y + 92 * S, w, 40 * S),
-                "Dano " + Mathf.RoundToInt(Player.BasicDamage) + "  ·  PM " + Mathf.RoundToInt(Player.Stats.Get(StatType.MagicPower)) +
-                "  ·  Vel " + Player.MoveSpeed.ToString("0.0") + (Player.Status.Invisible ? "  ·  INVISÍVEL" : "") +
-                (Player.Status.SpawnProtected ? "  ·  protegido" : ""), _small);
+            Bar(new Rect(x, y, w, 8 * S), xpFrac, new Color(0.6f, 0.4f, 1f), null);
+            y += 16 * S;
+
+            // Atributos em 2 linhas de 3, com cor e sigla. Tocar abre a lista completa.
+            float cw = (w - 2 * chipGap) / 3f;
+            var area = new Rect(x, y, w, 2 * chipH + chipGap);
+            for (int i = 0; i < MainStats.Length; i++)
+            {
+                var r = new Rect(x + (i % 3) * (cw + chipGap), y + (i / 3) * (chipH + chipGap), cw, chipH);
+                StatChip(r, MainStats[i].Color, MainStats[i].Tag, _statValues[i]);
+            }
+            if (GUI.Button(area, GUIContent.none, GUIStyle.none)) _statsExpanded = !_statsExpanded;
+            if (_statsExpanded)
+            {
+                float lh = _small.CalcHeight(new GUIContent(_extraText), w - 16 * S);
+                var box = new Rect(x - 6 * S, area.yMax + 10 * S, w + 12 * S, lh + 40 * S);
+                Box(box, new Color(0.05f, 0.05f, 0.1f, 0.9f));
+                GUI.Label(new Rect(x, box.y + 4 * S, w, 24 * S), "Atributos  (toque de novo para fechar)", _small);
+                GUI.Label(new Rect(x + 8 * S, box.y + 28 * S, w - 16 * S, lh), _extraText, _small);
+            }
+        }
+
+        private float PanelBottom => 10 * S + 34 * S + 30 * S + 16 * S + 2 * 30 * S + 5 * S + 14 * S;
+
+        /// <summary>Vida com cor pela porcentagem, marcas a cada 100 de vida, dano recente em branco e escudo em azul.</summary>
+        private void DrawHealthBar(Rect r)
+        {
+            float max = Mathf.Max(1f, Player.MaxHealth);
+            float hp = Mathf.Clamp01(Player.Health / max);
+            float shield = Mathf.Clamp01(Player.Shield / max);
+            Box(r, new Color(0.1f, 0.1f, 0.12f, 0.9f));
+            if (_healthTrail > hp) Box(new Rect(r.x, r.y, r.width * _healthTrail, r.height), new Color(1f, 1f, 1f, 0.55f));
+            Color color = hp > 0.5f ? new Color(0.25f, 0.8f, 0.3f) : hp > 0.25f ? new Color(0.95f, 0.75f, 0.2f) : new Color(0.9f, 0.25f, 0.2f);
+            Box(new Rect(r.x, r.y, r.width * hp, r.height), color);
+            if (shield > 0f)
+            {
+                float sx = Mathf.Min(r.xMax, r.x + r.width * hp);
+                float sw = Mathf.Min(r.xMax - sx, r.width * shield);
+                Box(new Rect(sx, r.y, sw, r.height), new Color(0.55f, 0.8f, 1f, 0.85f));
+            }
+            // Marcas: fina a cada 100 de vida, grossa a cada 1000 (com muita vida, só as de 1000).
+            bool fine = max / 100f <= 40f;
+            for (int v = 100; v < max; v += 100)
+            {
+                bool big = v % 1000 == 0;
+                if (!big && !fine) continue;
+                float tx = r.x + r.width * (v / max);
+                Box(new Rect(tx, r.y, big ? 2f * S : 1f, big ? r.height : r.height * 0.45f), new Color(0f, 0f, 0f, big ? 0.6f : 0.4f));
+            }
+            GUI.Label(r, _healthText, _hpText);
+        }
+
+        private void StatChip(Rect r, Color color, string tag, string value)
+        {
+            Box(r, new Color(0f, 0f, 0f, 0.35f));
+            var badge = new Rect(r.x + 3 * S, r.y + 3 * S, r.height - 6 * S, r.height - 6 * S);
+            Box(badge, color);
+            GUI.Label(badge, tag, _chipTag);
+            GUI.Label(new Rect(badge.xMax + 5 * S, r.y, r.xMax - badge.xMax - 6 * S, r.height), value, _chipValue);
         }
 
         private void DrawFeed(MatchManager match)
         {
-            float y = 150 * S;
+            float y = PanelBottom + (_statsExpanded ? 150 * S : 8 * S);
             foreach (var line in match.Feed)
             {
                 GUI.Label(new Rect(12 * S, y, 420 * S, 24 * S), line, _small);
@@ -196,8 +328,14 @@ namespace Arena.Game
                         new GUIStyle(_small) { alignment = TextAnchor.LowerRight, fontStyle = FontStyle.Bold });
             }
 
-            // Painel de detalhes ao lado do inventário.
-            if (_inspected != null && !Player.Inventory.Items.Contains(_inspected)) _inspected = null;
+            // Painel de detalhes ao lado do inventário (fecha ao morrer).
+            if (Player.IsDead) _inspected = null;
+            if (_inspected != null && !IsOwned(Player.Inventory.Items, _inspected)) _inspected = null;
+            static bool IsOwned(System.Collections.Generic.IReadOnlyList<OwnedItem> list, OwnedItem item)
+            {
+                for (int i = 0; i < list.Count; i++) if (list[i] == item) return true;
+                return false;
+            }
             if (_inspected != null && (Controls == null || Controls.OpenShop == null))
             {
                 float dw = 300 * S;
@@ -215,9 +353,10 @@ namespace Arena.Game
             if (shop == null)
             {
                 _selected = null;
+                _shopTab = ShopTab.Geral; // ao abrir de novo, começa pela aba principal
                 return;
             }
-            float w = 800 * S, h = 430 * S;
+            float w = 820 * S, h = 500 * S;
             var rect = new Rect(Screen.width / 2f - w / 2f, 70 * S, w, h);
             PlayerControls.BlockedRect = rect;
             Box(rect, new Color(0.05f, 0.05f, 0.1f, 0.9f));
@@ -238,18 +377,32 @@ namespace Arena.Game
             foreach (var o in shop.Orders)
             {
                 if (o.State != PurchaseState.Claimable) continue;
-                bool usable = !o.Item.ClassRestriction.HasValue || o.Item.ClassRestriction.Value == Player.Class;
+                bool usable = Player.Inventory.ClassAllows(o.Item);
+                string blocked = usable ? WhyCannotClaim(shop, o) : null;
+                GUI.enabled = blocked == null;
                 if (GUI.Button(new Rect(rect.x + 12 * S, y, gridWidth, 28 * S),
-                        (usable ? "Resgatar " : "Destruir ") + o.Item.Name + " (" + Mathf.CeilToInt(o.ClaimTimeLeft) + " s)", _button))
+                        (usable ? "Resgatar " : "Destruir ") + o.Item.Name + " (" + Mathf.CeilToInt(o.ClaimTimeLeft) + " s)" +
+                        (blocked != null ? "  —  " + blocked : ""), _button))
                     shop.TryClaim(Player, o);
+                GUI.enabled = true;
                 y += 32 * S;
             }
 
-            // Grade de ícones.
-            var items = new System.Collections.Generic.List<ItemDefinition>();
+            // Abas por tipo, grandes para o dedo. A Geral é a principal e mostra tudo.
+            y = DrawShopTabs(rect, y);
+
+            // Grade de ícones da aba escolhida (lista reaproveitada: o OnGUI roda várias vezes por quadro).
+            var items = _shopItems;
+            items.Clear();
             foreach (var item in Player.Db.ItemOrder)
-                if (!item.ClassRestriction.HasValue || item.ClassRestriction.Value == Player.Class) items.Add(item);
-            if (_selected == null && items.Count > 0) _selected = items[0];
+                if (Player.Inventory.ClassAllows(item) && ShopTabs.Contains(_shopTab, item))
+                    items.Add(item);
+            if ((_selected == null || !items.Contains(_selected)) && items.Count > 0) _selected = items[0];
+            if (items.Count == 0)
+            {
+                _selected = null;
+                GUI.Label(new Rect(rect.x + 12 * S, y + 10 * S, gridWidth, 30 * S), "Nenhum item nesta aba.", _small);
+            }
 
             float tile = 76 * S, gap = 10 * S;
             int columns = Mathf.Max(1, Mathf.FloorToInt((gridWidth + gap) / (tile + gap)));
@@ -281,11 +434,89 @@ namespace Arena.Game
             // Painel lateral com os atributos do item tocado.
             if (_selected != null)
             {
-                var detail = new Rect(view.xMax + 12 * S, rect.y + 42 * S, rect.xMax - view.xMax - 24 * S, rect.yMax - rect.y - 52 * S);
+                var detail = new Rect(view.xMax + 12 * S, view.y, rect.xMax - view.xMax - 24 * S, rect.yMax - view.y - 10 * S);
                 Box(detail, new Color(1, 1, 1, 0.05f));
                 DrawItemDetails(new Rect(detail.x + 10 * S, detail.y + 10 * S, detail.width - 20 * S, detail.height - 20 * S),
                     _selected, Player.Inventory.Find(_selected.Id), shop);
             }
+        }
+
+        private ItemDefinition _previewItem;
+        private string _previewText;
+        private float _previewTime = -1f;
+
+        /// <summary>Texto da prévia de compra, refeito no máximo 4 vezes por segundo (o OnGUI roda várias vezes por quadro).</summary>
+        private string PreviewText(ItemDefinition item)
+        {
+            if (item == _previewItem && Time.unscaledTime - _previewTime < 0.25f) return _previewText;
+            _previewItem = item;
+            _previewTime = Time.unscaledTime;
+            var changes = ItemPreview.Changes(Player.Inventory, item, LevelGrowth.HealthAt(Player.Data.healthLevel1, Player.Level));
+            if (changes.Count == 0) return _previewText = null;
+            var sb = new System.Text.StringBuilder("Ao comprar:");
+            foreach (var ch in changes)
+            {
+                sb.Append('\n').Append(ItemText.StatName(ch.Stat)).Append(": ")
+                  .Append(Plain(ch.Stat, ch.Before)).Append(" → <color=#7CFF7C>").Append(Plain(ch.Stat, ch.After)).Append("</color>");
+                if (ch.HitCap) sb.Append("  <color=#FFB347>(teto)</color>");
+            }
+            return _previewText = sb.ToString();
+        }
+
+        private static string Plain(StatType stat, float value) => ItemText.FormatValue(stat, value).TrimStart('+');
+
+        private ShopTab _shopTab = ShopTab.Geral;
+        private readonly System.Collections.Generic.List<ItemDefinition> _shopItems = new System.Collections.Generic.List<ItemDefinition>();
+        private readonly int[] _tabCounts = new int[ShopTabs.All.Length];
+        private readonly string[] _tabLabels = new string[ShopTabs.All.Length];
+        private GUIStyle _tab, _tabSelected;
+
+        /// <summary>Linha de abas da loja (com quantos itens cada uma tem). Devolve a altura seguinte livre.</summary>
+        private float DrawShopTabs(Rect rect, float y)
+        {
+            if (_tab == null)
+            {
+                _tab = new GUIStyle(GUI.skin.button) { fontSize = Mathf.RoundToInt(14 * S), wordWrap = true, fontStyle = FontStyle.Bold };
+                _tabSelected = new GUIStyle(_tab);
+                _tabSelected.normal.textColor = new Color(1f, 0.85f, 0.3f);
+                _tabSelected.normal.background = _tabSelected.active.background;
+            }
+            var tabs = ShopTabs.All;
+            bool changed = false;
+            for (int t = 0; t < tabs.Length; t++)
+            {
+                int count = 0;
+                foreach (var item in Player.Db.ItemOrder)
+                    if (Player.Inventory.ClassAllows(item) && ShopTabs.Contains(tabs[t], item))
+                        count++;
+                // O texto só é montado de novo quando a contagem muda.
+                if (_tabLabels[t] == null || _tabCounts[t] != count)
+                {
+                    _tabCounts[t] = count;
+                    _tabLabels[t] = ShopTabs.Name(tabs[t]) + "\n" + count;
+                }
+            }
+            float gap = 6 * S, th = 48 * S;
+            float tw = (rect.width - 24 * S - gap * (tabs.Length - 1)) / tabs.Length;
+            for (int t = 0; t < tabs.Length; t++)
+            {
+                var r = new Rect(rect.x + 12 * S + t * (tw + gap), y, tw, th);
+                bool selected = tabs[t] == _shopTab;
+                if (selected) Box(new Rect(r.x, r.yMax - 3 * S, r.width, 3 * S), new Color(1f, 0.85f, 0.3f, 1f));
+                GUI.enabled = _tabCounts[t] > 0 || selected;
+                if (GUI.Button(r, _tabLabels[t], selected ? _tabSelected : _tab) && !selected)
+                {
+                    _shopTab = tabs[t];
+                    changed = true;
+                }
+                GUI.enabled = true;
+            }
+            if (changed)
+            {
+                _shopScroll = Vector2.zero;
+                _selected = null;
+            }
+            return y + th + 8 * S;
         }
 
         /// <summary>Ícone, nome, raridade, espaço, cada atributo, efeito e (na loja) o botão de compra.</summary>
@@ -315,12 +546,13 @@ namespace Arena.Game
                 GUI.Label(new Rect(r.x + 8 * S, y, r.width - 8 * S, 22 * S), "• Sem atributos", _small);
                 y += 21 * S;
             }
-            if (owned != null && level < Inventory.MaxItemLevel)
+            if (owned != null && level < Inventory.MaxItemLevel && item.Stats.Count > 0)
             {
-                var next = ItemText.StatLines(item, level + 1);
-                GUI.Label(new Rect(r.x, y + 4 * S, r.width, 22 * S), "Melhorando (nível " + (level + 1) + "): " +
-                    (next.Count > 0 ? next[0].Replace(" (principal)", "") : ""), _small);
-                y += 26 * S;
+                // O ganho de cada atributo ao subir de nível (antes mostrava o total do principal no lugar do ganho).
+                string gain = "Melhorando (nível " + (level + 1) + "): " + ItemText.UpgradeGainText(item);
+                float gh = _small.CalcHeight(new GUIContent(gain), r.width);
+                GUI.Label(new Rect(r.x, y + 4 * S, r.width, gh), gain, _small);
+                y += gh + 6 * S;
             }
             if (!string.IsNullOrEmpty(item.Description))
             {
@@ -329,12 +561,16 @@ namespace Arena.Game
                 y += dh + 6 * S;
             }
 
-            if (shop == null)
+            // Ainda não existe venda no jogo, então o painel não promete um valor de venda.
+            if (shop == null) return;
+
+            // Prévia: como ficam os atributos depois da compra (verde = ganho, com aviso quando bate no teto).
+            string preview = PreviewText(item);
+            if (preview != null)
             {
-                if (owned != null)
-                    GUI.Label(new Rect(r.x, r.yMax - 22 * S, r.width, 22 * S),
-                        "Vende por " + Mathf.RoundToInt(owned.GoldInvested * Inventory.SellFraction) + " gold", _small);
-                return;
+                float ph = _gain.CalcHeight(new GUIContent(preview), r.width);
+                float py = Mathf.Min(y + 6 * S, r.yMax - 80 * S - ph);
+                GUI.Label(new Rect(r.x, py, r.width, ph), preview, _gain);
             }
 
             string reason = shop.WhyCannotBuy(Player, item);
@@ -346,6 +582,19 @@ namespace Arena.Game
             if (GUI.Button(new Rect(r.x, r.yMax - 48 * S, r.width, 48 * S), action + "  ·  " + price + " gold", _button))
                 shop.TryBuy(Player, item);
             GUI.enabled = true;
+        }
+
+        /// <summary>Por que o jogador não consegue resgatar o item deixado no baú, ou nulo se consegue.</summary>
+        private string WhyCannotClaim(ShopStation shop, PurchaseOrder order)
+        {
+            if (shop.ActiveOrderOf(Player) != null) return "espere sua compra chegar";
+            switch (Player.Inventory.CanAdd(order.Item))
+            {
+                case AddResult.NoFreeSlot: return "sem espaço livre";
+                case AddResult.MaxLevel: return "já está no nível 3";
+                case AddResult.MythicLimit: return "só 1 mítico por vez";
+                default: return null;
+            }
         }
 
         private static string SlotShort(SlotType slot)

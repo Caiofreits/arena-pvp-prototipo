@@ -32,6 +32,8 @@ namespace Arena.Core
         public const float HighGroundStep = 0.5f;
         /// <summary>De baixo, só se enxerga quem está no alto até esta distância.</summary>
         public const float HighGroundRevealRadius = 3f;
+        /// <summary>Quem leva um golpe inimigo fica visível para o time que acertou por este tempo, mesmo no arbusto ou invisível.</summary>
+        public const float HitRevealSeconds = 2f;
         /// <summary>Quantas vezes por segundo a visão é recalculada (barato e suficiente).</summary>
         public const float UpdatesPerSecond = 10f;
 

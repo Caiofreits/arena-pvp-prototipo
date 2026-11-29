@@ -1,0 +1,95 @@
+{
+  "order": 26,
+  "champion": {
+    "id": "taddeo",
+    "name": "Taddeo Escudo-Partido",
+    "championClass": "Berserker",
+    "secondaryClass": "Mago",
+    "healthLevel1": 2000,
+    "moveSpeed": 5.1,
+    "color": "#5A7AA8",
+    "basicAttack": {
+      "name": "Espadada",
+      "damage": 82,
+      "interval": 1.0,
+      "range": 2.2,
+      "damageType": "Physical",
+      "vfx": {"pose": "slash", "impact": "burst", "color": "#D0E0FF", "accent": "#FFFFFF", "swing": "arc"}
+    },
+    "abilities": [
+      "taddeo_socorro",
+      "taddeo_lamina_runica"
+    ],
+    "passives": [
+      "pele_de_ferro",
+      "avanco"
+    ],
+    "special": "esp_juramento_do_escudo",
+    "description": "Cavaleiro de escudo partido que corre para onde a luta está mais difícil.",
+    "price": 450,
+    "model": {
+      "height": 2.1,
+      "parts": [
+        {"name": "pernaE", "shape": "cube", "pos": [-0.24, 0.42, 0], "scale": [0.3, 0.84, 0.34], "color": "#2A3A58", "bone": "raiz"},
+        {"name": "pernaD", "shape": "cube", "pos": [0.24, 0.42, 0], "scale": [0.3, 0.84, 0.34], "color": "#2A3A58", "bone": "raiz"},
+        {"name": "tronco", "shape": "cube", "pos": [0, 1.2, 0], "scale": [0.95, 0.78, 0.55], "color": "#5A7AA8", "bone": "tronco"},
+        {"name": "cinto", "shape": "cube", "pos": [0, 0.86, 0], "scale": [1.0, 0.16, 0.6], "color": "#D9B44A", "bone": "tronco"},
+        {"name": "cabeca", "shape": "cube", "pos": [0, 1.78, 0], "scale": [0.44, 0.44, 0.44], "color": "#D9A57A", "bone": "cabeca"},
+        {"name": "bracoE", "shape": "cube", "pos": [-0.6, 1.12, 0], "scale": [0.26, 0.68, 0.3], "color": "#D9A57A", "bone": "bracoE"},
+        {"name": "bracoD", "shape": "cube", "pos": [0.6, 1.12, 0], "scale": [0.26, 0.68, 0.3], "color": "#D9A57A", "bone": "bracoD"},
+        {"name": "elmo", "shape": "cube", "pos": [0, 1.94, 0], "scale": [0.48, 0.12, 0.48], "color": "#7A7F86", "bone": "cabeca"},
+        {"name": "espada", "shape": "cube", "pos": [0.6, 0.85, 0.45], "scale": [0.06, 0.06, 0.7], "color": "#D0E0FF", "bone": "arma"},
+        {"name": "escudo", "shape": "cube", "pos": [-0.7, 1.0, 0.2], "scale": [0.08, 0.7, 0.55], "color": "#D9B44A", "bone": "bracoE"}
+      ]
+    }
+  },
+  "abilities": [
+    {
+      "id": "taddeo_socorro",
+      "name": "Socorro",
+      "shape": "Dash",
+      "baseDamage": 90,
+      "ratio": 0.4,
+      "scalesWith": "Hybrid",
+      "damageType": "Physical",
+      "cooldown": 10,
+      "range": 7,
+      "radius": 1,
+      "description": "Corre 7 m e golpeia o primeiro inimigo no caminho.",
+      "vfx": {"pose": "lunge", "impact": "burst", "color": "#5A7AA8", "accent": "#D0E0FF", "trail": true}
+    },
+    {
+      "id": "taddeo_lamina_runica",
+      "name": "Lâmina Rúnica",
+      "shape": "Cone",
+      "baseDamage": 140,
+      "ratio": 0.6,
+      "scalesWith": "Hybrid",
+      "damageType": "Magic",
+      "cooldown": 9,
+      "range": 3.5,
+      "angle": 90,
+      "hits": 1,
+      "slow": 0.25,
+      "slowDuration": 1.0,
+      "description": "Corte rúnico em cone de 3,5 m que deixa 25% mais lento.",
+      "vfx": {"pose": "slash", "impact": "burst", "color": "#A8C8FF", "accent": "#FFFFFF", "swing": "arc"}
+    },
+    {
+      "id": "esp_juramento_do_escudo",
+      "name": "Juramento do Escudo",
+      "shape": "SupportPulse",
+      "baseDamage": 0,
+      "ratio": 0,
+      "scalesWith": "Hybrid",
+      "damageType": "Magic",
+      "cooldown": 85,
+      "radius": 6,
+      "allyDamageReduction": 0.2,
+      "isSpecial": true,
+      "specialKind": "Support",
+      "description": "Ele e os aliados a até 6 m recebem 20% menos dano por 4 s.",
+      "vfx": {"pose": "raise", "impact": "ring", "color": "#5A7AA8", "accent": "#E0F0FF", "particles": 14}
+    }
+  ]
+}

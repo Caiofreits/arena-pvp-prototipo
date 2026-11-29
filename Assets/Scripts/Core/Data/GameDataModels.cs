@@ -38,11 +38,11 @@ namespace Arena.Core.Data
     {
         public string id;
         public string name;
-        /// <summary>Dash, SelfPulse, TeleportBehind, Cone, Projectile, GroundCircle, GroundRain.</summary>
+        /// <summary>Dash, SelfPulse, TeleportBehind, Cone, Projectile, GroundCircle, GroundRain, SupportPulse, LeapStrike, LineBursts.</summary>
         public string shape;
         public float baseDamage;
         public float ratio;
-        /// <summary>Damage ou MagicPower.</summary>
+        /// <summary>Damage, MagicPower ou Hybrid (metade de cada, para campeões mistos).</summary>
         public string scalesWith;
         public string damageType;
         public float cooldown;
@@ -56,8 +56,32 @@ namespace Arena.Core.Data
         public float slow;
         public float slowDuration;
         public float bleed;
+        /// <summary>Empurra para longe do golpe (negativo puxa).</summary>
         public float knockback;
         public bool isSpecial;
+        /// <summary>Tipo da especial: Damage, Control ou Support (GDD, 29/11).</summary>
+        public string specialKind;
+        /// <summary>Segundos preso (imóvel) e atordoado; nas especiais vale o limite do tipo (Controle 1,5 s, Suporte 0,8 s).</summary>
+        public float root;
+        public float stun;
+        /// <summary>Suporte: cura em fração da vida máxima (em 3 s), para si e aliados a até 6 m.</summary>
+        public float allyHeal;
+        /// <summary>Suporte: redução de dano (por 4 s) para si e aliados.</summary>
+        public float allyDamageReduction;
+        /// <summary>Suporte: velocidade de ataque acima do teto (por 5 s) para si e aliados.</summary>
+        public float allyAttackSpeed;
+        /// <summary>Suporte: recargas das habilidades 1 e 2 mais rápidas (por 5 s) para si e aliados.</summary>
+        public float allyCooldownRate;
+        /// <summary>Suporte: raio em que os inimigos sofrem o efeito (ex.: presos a até 3 m).</summary>
+        public float innerRadius;
+        /// <summary>Revela invisíveis na área e impede que voltem a sumir por estes segundos.</summary>
+        public float revealDuration;
+        /// <summary>Custo em fração da vida máxima de quem usa (nunca mata).</summary>
+        public float selfHealthCost;
+        /// <summary>Projétil: explode nesta área ao acertar ou no fim do alcance.</summary>
+        public float explodeRadius;
+        /// <summary>Investida: atravessa e acerta todos no caminho em vez de parar no primeiro.</summary>
+        public bool pierce;
         public string description;
         /// <summary>Animação e efeitos visuais do golpe (opcional).</summary>
         public VfxData vfx;
@@ -74,7 +98,7 @@ namespace Arena.Core.Data
         public string color;
         /// <summary>Cor de destaque (brilho, faíscas). Vazio = branco.</summary>
         public string accent;
-        /// <summary>Movimento do corpo: lunge, spin, raise, throw, crouch, slash, slam, none.</summary>
+        /// <summary>Movimento do corpo: lunge, slash, thrust, spin, raise, throw, crouch, slam, none.</summary>
         public string pose;
         /// <summary>Forma do golpe na tela: arc (corte), thrust (estocada), none.</summary>
         public string swing;
@@ -133,6 +157,8 @@ namespace Arena.Core.Data
         public string id;
         public string name;
         public string championClass;
+        /// <summary>Classe secundária dos campeões mistos (vazio = classe única).</summary>
+        public string secondaryClass;
         public float healthLevel1;
         public float moveSpeed;
         public string color;
@@ -225,7 +251,11 @@ namespace Arena.Core.Data
 
         public static T Parse<T>(string value) where T : struct
         {
-            if (Enum.TryParse(value, true, out T result)) return result;
+            // Só aceita o nome de um valor do enum. Enum.TryParse sozinho também aceita números ("7")
+            // e listas ("Normal, Raro"), o que deixaria passar erro de digitação no JSON como valor inexistente.
+            if (!string.IsNullOrEmpty(value) && Enum.TryParse(value, true, out T result) &&
+                string.Equals(Enum.GetName(typeof(T), result), value.Trim(), StringComparison.OrdinalIgnoreCase))
+                return result;
             throw new FormatException("Valor inválido para " + typeof(T).Name + ": " + value);
         }
     }

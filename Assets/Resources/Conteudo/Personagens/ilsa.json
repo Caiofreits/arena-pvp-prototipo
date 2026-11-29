@@ -1,0 +1,95 @@
+{
+  "order": 32,
+  "champion": {
+    "id": "ilsa",
+    "name": "Ilsa Arco-Rúnico",
+    "championClass": "Mago",
+    "secondaryClass": "Assassino",
+    "healthLevel1": 1450,
+    "moveSpeed": 4.9,
+    "color": "#3AA87A",
+    "basicAttack": {
+      "name": "Flecha Rúnica",
+      "damage": 57,
+      "interval": 1.0,
+      "range": 7.0,
+      "damageType": "Magic",
+      "vfx": {"pose": "throw", "impact": "burst", "color": "#A0F0D0", "accent": "#FFFFFF", "swing": "none", "particles": 4}
+    },
+    "abilities": [
+      "ilsa_runa_explosiva",
+      "ilsa_disparo_duplo"
+    ],
+    "passives": [
+      "eco_arcano",
+      "instinto_de_caca"
+    ],
+    "special": "esp_runa_do_ceu",
+    "description": "Arqueira que escreve runas com as flechas e explode a área depois.",
+    "price": 450,
+    "model": {
+      "height": 2.0,
+      "parts": [
+        {"name": "manto", "shape": "cylinder", "pos": [0, 0.5, 0], "scale": [0.75, 0.5, 0.75], "color": "#1E5A40", "bone": "raiz"},
+        {"name": "tronco", "shape": "cube", "pos": [0, 1.15, 0], "scale": [0.6, 0.6, 0.38], "color": "#3AA87A", "bone": "tronco"},
+        {"name": "faixa", "shape": "cube", "pos": [0, 0.95, 0], "scale": [0.64, 0.1, 0.42], "color": "#D9B44A", "bone": "tronco"},
+        {"name": "cabeca", "shape": "sphere", "pos": [0, 1.62, 0], "scale": [0.36, 0.38, 0.36], "color": "#E0B898", "bone": "cabeca"},
+        {"name": "bracoE", "shape": "cube", "pos": [-0.47, 1.05, 0], "scale": [0.17, 0.56, 0.2], "color": "#3AA87A", "bone": "bracoE"},
+        {"name": "bracoD", "shape": "cube", "pos": [0.47, 1.05, 0], "scale": [0.17, 0.56, 0.2], "color": "#3AA87A", "bone": "bracoD"},
+        {"name": "capuz", "shape": "sphere", "pos": [0, 1.66, -0.07], "scale": [0.44, 0.46, 0.42], "color": "#1E5A40", "bone": "cabeca"},
+        {"name": "arco", "shape": "cube", "pos": [-0.51, 1.0, 0.2], "scale": [0.05, 1.0, 0.08], "color": "#5A3E2B", "bone": "bracoE"},
+        {"name": "corda", "shape": "cube", "pos": [-0.51, 1.0, 0.14], "scale": [0.01, 0.95, 0.01], "color": "#A0F0D0", "bone": "bracoE"},
+        {"name": "flecha", "shape": "cube", "pos": [0.51, 0.8, 0.3], "scale": [0.03, 0.03, 0.6], "color": "#D9B44A", "bone": "arma"}
+      ]
+    }
+  },
+  "abilities": [
+    {
+      "id": "ilsa_runa_explosiva",
+      "name": "Runa Explosiva",
+      "shape": "GroundCircle",
+      "baseDamage": 180,
+      "ratio": 0.75,
+      "scalesWith": "Hybrid",
+      "damageType": "Magic",
+      "cooldown": 10,
+      "range": 8,
+      "radius": 2.5,
+      "delay": 1.0,
+      "description": "Flecha que crava uma runa de 2,5 m; explode 1 s depois.",
+      "vfx": {"pose": "throw", "impact": "pillar", "color": "#3AA87A", "accent": "#A0F0D0", "shake": 0.2}
+    },
+    {
+      "id": "ilsa_disparo_duplo",
+      "name": "Disparo Duplo",
+      "shape": "Cone",
+      "baseDamage": 70,
+      "ratio": 0.35,
+      "scalesWith": "Hybrid",
+      "damageType": "Magic",
+      "cooldown": 9,
+      "range": 6,
+      "angle": 25,
+      "hits": 2,
+      "description": "Duas flechas rúnicas em linha estreita de 6 m.",
+      "vfx": {"pose": "throw", "impact": "burst", "color": "#A0F0D0", "accent": "#3AA87A"}
+    },
+    {
+      "id": "esp_runa_do_ceu",
+      "name": "Runa do Céu",
+      "shape": "GroundCircle",
+      "baseDamage": 480,
+      "ratio": 1.1,
+      "scalesWith": "Hybrid",
+      "damageType": "Magic",
+      "cooldown": 85,
+      "range": 8,
+      "radius": 4.5,
+      "delay": 1.2,
+      "isSpecial": true,
+      "specialKind": "Damage",
+      "description": "Desenha uma runa gigante de 4,5 m, até 8 m, que explode 1,2 s depois.",
+      "vfx": {"pose": "raise", "impact": "pillar", "color": "#3AA87A", "accent": "#D0FFE8", "particles": 18, "shake": 1}
+    }
+  ]
+}

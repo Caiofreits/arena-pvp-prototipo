@@ -32,7 +32,28 @@ namespace Arena.Game
         {
             if (target == null) return false;
             if (Instance == null || target.Team == team) return true;
+            if (Instance.IsSpotted(team, target)) return true;
             return Instance._visible.TryGetValue(team, out var set) && set.Contains(target);
+        }
+
+        // Até quando (em segundos de partida) cada herói fica revelado para cada time depois de levar um golpe.
+        private readonly Dictionary<(int team, Champion target), float> _spottedUntil = new Dictionary<(int, Champion), float>();
+
+        /// <summary>Revela o herói para o time que o acertou por <see cref="VisionRules.HitRevealSeconds"/> (arbusto ou névoa).</summary>
+        public static void Spot(Champion target, int team) => Spot(target, team, VisionRules.HitRevealSeconds);
+
+        /// <summary>Revela o herói para o time por <paramref name="seconds"/> (Luz do Farol). Nunca encurta uma revelação maior.</summary>
+        public static void Spot(Champion target, int team, float seconds)
+        {
+            if (Instance == null || target == null || target.Team == team) return;
+            float until = MatchManager.MatchSeconds + seconds;
+            if (Instance._spottedUntil.TryGetValue((team, target), out float current) && current > until) return;
+            Instance._spottedUntil[(team, target)] = until;
+        }
+
+        private bool IsSpotted(int team, Champion target)
+        {
+            return !target.IsDead && _spottedUntil.TryGetValue((team, target), out float until) && MatchManager.MatchSeconds < until;
         }
 
         private void Update()

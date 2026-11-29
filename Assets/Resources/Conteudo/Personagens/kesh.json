@@ -1,0 +1,95 @@
+{
+  "order": 6,
+  "champion": {
+    "id": "kesh",
+    "name": "Kesh, o Sem-Descanso",
+    "championClass": "Berserker",
+    "healthLevel1": 2200,
+    "moveSpeed": 5.2,
+    "color": "#B03A2E",
+    "basicAttack": {
+      "name": "Lâminas Gêmeas",
+      "damage": 58,
+      "interval": 0.72,
+      "range": 2.0,
+      "damageType": "Physical",
+      "vfx": {"pose": "slash", "impact": "burst", "color": "#F2C0B0", "accent": "#FFFFFF", "swing": "arc", "particles": 3}
+    },
+    "abilities": [
+      "kesh_investida_frenetica",
+      "kesh_turbilhao"
+    ],
+    "passives": [
+      "furia",
+      "avanco"
+    ],
+    "special": "esp_explosao_carmesim",
+    "description": "Duelista que não para de atacar; quanto mais a luta dura, mais perigoso fica.",
+    "price": 450,
+    "model": {
+      "height": 2.1,
+      "parts": [
+        {"name": "pernaE", "shape": "cube", "pos": [-0.24, 0.42, 0], "scale": [0.3, 0.84, 0.34], "color": "#3A2020", "bone": "raiz"},
+        {"name": "pernaD", "shape": "cube", "pos": [0.24, 0.42, 0], "scale": [0.3, 0.84, 0.34], "color": "#3A2020", "bone": "raiz"},
+        {"name": "tronco", "shape": "cube", "pos": [0, 1.2, 0], "scale": [0.95, 0.78, 0.55], "color": "#B03A2E", "bone": "tronco"},
+        {"name": "cinto", "shape": "cube", "pos": [0, 0.86, 0], "scale": [1.0, 0.16, 0.6], "color": "#2E2420", "bone": "tronco"},
+        {"name": "cabeca", "shape": "cube", "pos": [0, 1.78, 0], "scale": [0.44, 0.44, 0.44], "color": "#C89070", "bone": "cabeca"},
+        {"name": "bracoE", "shape": "cube", "pos": [-0.6, 1.12, 0], "scale": [0.26, 0.68, 0.3], "color": "#C89070", "bone": "bracoE"},
+        {"name": "bracoD", "shape": "cube", "pos": [0.6, 1.12, 0], "scale": [0.26, 0.68, 0.3], "color": "#C89070", "bone": "bracoD"},
+        {"name": "chifreE", "shape": "cylinder", "pos": [-0.22, 2.0, 0], "scale": [0.07, 0.14, 0.07], "rot": [0, 0, 30], "color": "#E8E0D0", "bone": "cabeca"},
+        {"name": "chifreD", "shape": "cylinder", "pos": [0.22, 2.0, 0], "scale": [0.07, 0.14, 0.07], "rot": [0, 0, -30], "color": "#E8E0D0", "bone": "cabeca"},
+        {"name": "lâmina direita", "shape": "cube", "pos": [0.6, 0.85, 0.34], "scale": [0.05, 0.04, 0.42], "color": "#C9D2E0", "bone": "arma"},
+        {"name": "lâmina esquerda", "shape": "cube", "pos": [-0.6, 0.85, 0.3], "scale": [0.05, 0.04, 0.38], "color": "#C9D2E0", "bone": "bracoE"}
+      ]
+    }
+  },
+  "abilities": [
+    {
+      "id": "kesh_investida_frenetica",
+      "name": "Investida Frenética",
+      "shape": "Dash",
+      "baseDamage": 110,
+      "ratio": 0.6,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 8,
+      "range": 4,
+      "radius": 1,
+      "bleed": 0.1,
+      "description": "Avança 4 m e corta o primeiro inimigo, que sangra.",
+      "vfx": {"pose": "lunge", "impact": "burst", "color": "#B03A2E", "accent": "#FFD08A", "trail": true}
+    },
+    {
+      "id": "kesh_turbilhao",
+      "name": "Turbilhão",
+      "shape": "SelfPulse",
+      "baseDamage": 50,
+      "ratio": 0.25,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 12,
+      "radius": 2.5,
+      "duration": 1.5,
+      "tickInterval": 0.5,
+      "description": "Gira com as duas lâminas por 1,5 s num raio de 2,5 m.",
+      "vfx": {"pose": "spin", "impact": "ring", "color": "#F2C0B0", "accent": "#B03A2E", "swing": "arc"}
+    },
+    {
+      "id": "esp_explosao_carmesim",
+      "name": "Explosão Carmesim",
+      "shape": "SelfPulse",
+      "baseDamage": 380,
+      "ratio": 0.9,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 60,
+      "radius": 4,
+      "duration": 0.5,
+      "tickInterval": 0.5,
+      "isSpecial": true,
+      "specialKind": "Damage",
+      "description": "Explosão de 4 m em volta de si; dano máximo perto do corpo.",
+      "vfx": {"pose": "slam", "impact": "ring", "color": "#C8253D", "accent": "#FFB070", "particles": 16, "shake": 0.8}
+    }
+  ]
+}

@@ -37,6 +37,8 @@ namespace Arena.Game
             if (ZoomPressed()) CycleZoom();
 
             float dt = Mathf.Max(Time.unscaledDeltaTime, 0.0001f);
+            // Salto grande num quadro (renascer, teleporte longo): a câmera vai junto na hora, sem atravessar o mapa.
+            if (_hasLast && (Target.position - _lastTargetPosition).sqrMagnitude > SnapDistance * SnapDistance) Snap();
             Vector3 velocity = _hasLast ? (Target.position - _lastTargetPosition) / dt : Vector3.zero;
             velocity.y = 0f;
             _lastTargetPosition = Target.position;
@@ -49,7 +51,10 @@ namespace Arena.Game
             Vector3 desired = focus + Offset;
             if (!_hasSmooth) { _smoothPosition = transform.position; _hasSmooth = true; }
             _smoothPosition = Vector3.Lerp(_smoothPosition, desired, 1f - Mathf.Exp(-Smooth * dt));
-            transform.rotation = Quaternion.LookRotation(focus + Vector3.up - _smoothPosition, Vector3.up);
+            // Ângulo fixo de três quartos, vindo só do deslocamento (GDD). Mirar o alvo cru a partir da posição
+            // suavizada fazia a câmera girar de lado nas investidas e ao renascer.
+            var wantedRotation = Quaternion.LookRotation(Vector3.up - Offset, Vector3.up);
+            transform.rotation = Quaternion.Slerp(transform.rotation, wantedRotation, 1f - Mathf.Exp(-10f * dt));
 
             // Tremor dos golpes fortes: some rápido e não mexe na posição suavizada.
             _shake = Mathf.MoveTowards(_shake, 0f, dt * 2.5f);
@@ -69,7 +74,29 @@ namespace Arena.Game
         private float _shake;
         private static FollowCamera _active;
 
+        private const float SnapDistance = 6f;
+        private static readonly string[] ZoomNames = { "Zoom: perto", "Zoom: médio", "Zoom: longe" };
+        private GUIStyle _zoomStyle;
+        private int _zoomStyleHeight;
+
         private void OnEnable() => _active = this;
+
+        /// <summary>Leva a câmera direto para o alvo, sem suavizar (renascimento do jogador local).</summary>
+        public static void SnapToTarget()
+        {
+            if (_active != null) _active.Snap();
+        }
+
+        private void Snap()
+        {
+            if (Target == null) return;
+            _lead = Vector3.zero;
+            _lastTargetPosition = Target.position;
+            _smoothPosition = Target.position + Offset;
+            _hasSmooth = true;
+            transform.position = _smoothPosition;
+            transform.rotation = Quaternion.LookRotation(Vector3.up - Offset, Vector3.up);
+        }
 
         /// <summary>
         /// Treme a câmera (0 a 1). Só treme se o golpe aconteceu perto do jogador local, para não incomodar.
@@ -101,9 +128,13 @@ namespace Arena.Game
         {
             if (Target == null) return;
             float s = Screen.height / 720f;
-            var style = new GUIStyle(GUI.skin.button) { fontSize = Mathf.RoundToInt(16 * s) };
-            string[] names = { "Zoom: perto", "Zoom: médio", "Zoom: longe" };
-            if (GUI.Button(new Rect(Screen.width / 2f + 180 * s, 8 * s, 140 * s, 40 * s), names[_zoom], style)) CycleZoom();
+            // Estilo criado uma vez (e de novo só se a tela mudar de tamanho): o OnGUI roda várias vezes por quadro.
+            if (_zoomStyle == null || _zoomStyleHeight != Screen.height)
+            {
+                _zoomStyle = new GUIStyle(GUI.skin.button) { fontSize = Mathf.RoundToInt(16 * s) };
+                _zoomStyleHeight = Screen.height;
+            }
+            if (GUI.Button(new Rect(Screen.width / 2f + 180 * s, 8 * s, 140 * s, 40 * s), ZoomNames[_zoom], _zoomStyle)) CycleZoom();
         }
     }
 }

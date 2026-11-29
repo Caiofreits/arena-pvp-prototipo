@@ -1,0 +1,95 @@
+{
+  "order": 11,
+  "champion": {
+    "id": "tavi",
+    "name": "Tavi Presa-Verde",
+    "championClass": "Assassino",
+    "healthLevel1": 1600,
+    "moveSpeed": 5.4,
+    "color": "#4A9A4A",
+    "basicAttack": {
+      "name": "Mordida de Presa",
+      "damage": 70,
+      "interval": 0.8,
+      "range": 2.0,
+      "damageType": "Physical",
+      "vfx": {"pose": "thrust", "impact": "burst", "color": "#A8E8A0", "accent": "#FFFFFF", "swing": "thrust", "particles": 3}
+    },
+    "abilities": [
+      "tavi_dardo_de_veneno",
+      "tavi_salto_da_vibora"
+    ],
+    "passives": [
+      "instinto_de_caca",
+      "avanco"
+    ],
+    "special": "esp_nuvem_corrosiva",
+    "description": "Envenenadora paciente: cada golpe deixa o alvo mais perto do fim.",
+    "price": 450,
+    "model": {
+      "height": 1.85,
+      "parts": [
+        {"name": "pernaE", "shape": "cube", "pos": [-0.17, 0.38, 0], "scale": [0.22, 0.76, 0.24], "color": "#1E3A1E", "bone": "raiz"},
+        {"name": "pernaD", "shape": "cube", "pos": [0.17, 0.38, 0], "scale": [0.22, 0.76, 0.24], "color": "#1E3A1E", "bone": "raiz"},
+        {"name": "tronco", "shape": "cube", "pos": [0, 1.05, 0], "scale": [0.62, 0.62, 0.36], "color": "#4A9A4A", "bone": "tronco"},
+        {"name": "cabeca", "shape": "sphere", "pos": [0, 1.56, 0], "scale": [0.36, 0.38, 0.36], "color": "#C8A080", "bone": "cabeca"},
+        {"name": "bracoE", "shape": "cube", "pos": [-0.44, 0.98, 0], "scale": [0.16, 0.56, 0.18], "color": "#4A9A4A", "bone": "bracoE"},
+        {"name": "bracoD", "shape": "cube", "pos": [0.44, 0.98, 0], "scale": [0.16, 0.56, 0.18], "color": "#4A9A4A", "bone": "bracoD"},
+        {"name": "máscara", "shape": "cube", "pos": [0, 1.52, 0.17], "scale": [0.3, 0.12, 0.06], "color": "#1C2818", "bone": "cabeca"},
+        {"name": "capuz", "shape": "sphere", "pos": [0, 1.6, -0.07], "scale": [0.42, 0.44, 0.4], "color": "#1C2818", "bone": "cabeca"},
+        {"name": "lâmina direita", "shape": "cube", "pos": [0.48, 0.78, 0.34], "scale": [0.05, 0.04, 0.42], "color": "#B8D8B0", "bone": "arma"},
+        {"name": "lâmina esquerda", "shape": "cube", "pos": [-0.48, 0.78, 0.3], "scale": [0.05, 0.04, 0.38], "color": "#B8D8B0", "bone": "bracoE"}
+      ]
+    }
+  },
+  "abilities": [
+    {
+      "id": "tavi_dardo_de_veneno",
+      "name": "Dardo de Veneno",
+      "shape": "Projectile",
+      "baseDamage": 90,
+      "ratio": 0.5,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 7,
+      "range": 7,
+      "radius": 0.5,
+      "bleed": 0.35,
+      "description": "Dardo de 7 m que envenena: o alvo perde vida por 3 s.",
+      "vfx": {"pose": "throw", "impact": "burst", "color": "#7FBF4A", "accent": "#D8FF9A", "particles": 6}
+    },
+    {
+      "id": "tavi_salto_da_vibora",
+      "name": "Salto da Víbora",
+      "shape": "Dash",
+      "baseDamage": 100,
+      "ratio": 0.5,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 10,
+      "range": 5,
+      "radius": 1,
+      "bleed": 0.2,
+      "description": "Salta 5 m e morde o primeiro inimigo, envenenando.",
+      "vfx": {"pose": "crouch", "impact": "burst", "color": "#4A9A4A", "accent": "#D8FF9A", "trail": true}
+    },
+    {
+      "id": "esp_nuvem_corrosiva",
+      "name": "Nuvem Corrosiva",
+      "shape": "GroundRain",
+      "baseDamage": 70,
+      "ratio": 0.15,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 70,
+      "range": 7,
+      "radius": 3,
+      "duration": 3,
+      "hits": 6,
+      "isSpecial": true,
+      "specialKind": "Damage",
+      "description": "Nuvem de 3 m que corrói por 3 s (seis pulsos).",
+      "vfx": {"pose": "throw", "impact": "burst", "color": "#7FBF4A", "accent": "#D8FF9A", "particles": 12, "shake": 0.3}
+    }
+  ]
+}

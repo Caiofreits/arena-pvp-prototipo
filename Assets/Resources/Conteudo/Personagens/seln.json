@@ -1,0 +1,92 @@
+{
+  "order": 12,
+  "champion": {
+    "id": "seln",
+    "name": "Seln, a Sem-Rosto",
+    "championClass": "Assassino",
+    "healthLevel1": 1550,
+    "moveSpeed": 5.6,
+    "color": "#3A3A4A",
+    "basicAttack": {
+      "name": "Estocada",
+      "damage": 78,
+      "interval": 0.85,
+      "range": 2.0,
+      "damageType": "Physical",
+      "vfx": {"pose": "thrust", "impact": "burst", "color": "#D0D0E0", "accent": "#FFFFFF", "swing": "thrust", "particles": 3}
+    },
+    "abilities": [
+      "seln_marca_da_lamina",
+      "seln_execucao"
+    ],
+    "passives": [
+      "instinto_de_caca",
+      "avanco"
+    ],
+    "special": "esp_sentenca",
+    "description": "Executora sem rosto que escolhe um alvo e não o solta.",
+    "price": 450,
+    "model": {
+      "height": 1.85,
+      "parts": [
+        {"name": "pernaE", "shape": "cube", "pos": [-0.17, 0.38, 0], "scale": [0.22, 0.76, 0.24], "color": "#1C1C24", "bone": "raiz"},
+        {"name": "pernaD", "shape": "cube", "pos": [0.17, 0.38, 0], "scale": [0.22, 0.76, 0.24], "color": "#1C1C24", "bone": "raiz"},
+        {"name": "tronco", "shape": "cube", "pos": [0, 1.05, 0], "scale": [0.62, 0.62, 0.36], "color": "#3A3A4A", "bone": "tronco"},
+        {"name": "cabeca", "shape": "sphere", "pos": [0, 1.56, 0], "scale": [0.36, 0.38, 0.36], "color": "#E0D0C0", "bone": "cabeca"},
+        {"name": "bracoE", "shape": "cube", "pos": [-0.44, 0.98, 0], "scale": [0.16, 0.56, 0.18], "color": "#3A3A4A", "bone": "bracoE"},
+        {"name": "bracoD", "shape": "cube", "pos": [0.44, 0.98, 0], "scale": [0.16, 0.56, 0.18], "color": "#3A3A4A", "bone": "bracoD"},
+        {"name": "máscara", "shape": "cube", "pos": [0, 1.52, 0.17], "scale": [0.3, 0.12, 0.06], "color": "#E8E8F0", "bone": "cabeca"},
+        {"name": "capuz", "shape": "sphere", "pos": [0, 1.6, -0.07], "scale": [0.42, 0.44, 0.4], "color": "#E8E8F0", "bone": "cabeca"},
+        {"name": "lâmina direita", "shape": "cube", "pos": [0.48, 0.78, 0.34], "scale": [0.05, 0.04, 0.42], "color": "#D0D0E0", "bone": "arma"},
+        {"name": "lâmina esquerda", "shape": "cube", "pos": [-0.48, 0.78, 0.3], "scale": [0.05, 0.04, 0.38], "color": "#D0D0E0", "bone": "bracoE"}
+      ]
+    }
+  },
+  "abilities": [
+    {
+      "id": "seln_marca_da_lamina",
+      "name": "Marca da Lâmina",
+      "shape": "TeleportBehind",
+      "baseDamage": 0,
+      "ratio": 0,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 10,
+      "range": 7,
+      "description": "Surge atrás do inimigo mais próximo a até 7 m; o próximo golpe causa +40%.",
+      "vfx": {"pose": "crouch", "impact": "shards", "color": "#3A3A4A", "accent": "#D0D0E0", "trail": true}
+    },
+    {
+      "id": "seln_execucao",
+      "name": "Execução",
+      "shape": "Cone",
+      "baseDamage": 185,
+      "ratio": 0.85,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 11,
+      "range": 2.5,
+      "angle": 60,
+      "hits": 1,
+      "description": "Golpe preciso em cone curto de 2,5 m.",
+      "vfx": {"pose": "slash", "impact": "burst", "color": "#D0D0E0", "accent": "#FFFFFF", "swing": "arc"}
+    },
+    {
+      "id": "esp_sentenca",
+      "name": "Sentença",
+      "shape": "GroundCircle",
+      "baseDamage": 460,
+      "ratio": 1.1,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 80,
+      "range": 8,
+      "radius": 3,
+      "delay": 1,
+      "isSpecial": true,
+      "specialKind": "Damage",
+      "description": "Marca uma área de 3 m sobre o alvo, até 8 m, e corta 1 s depois.",
+      "vfx": {"pose": "slash", "swing": "arc", "impact": "shards", "color": "#3A3A4A", "accent": "#E0E0FF", "particles": 16, "shake": 0.8}
+    }
+  ]
+}

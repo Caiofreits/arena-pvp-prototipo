@@ -20,7 +20,8 @@ então um arquivo novo já aparece na tela de escolha, sem mexer em C#.
 | `order` | Posição na tela de escolha |
 | `champion.id` | Identificador único (ex.: `kaela`) |
 | `champion.name` | Nome que aparece no jogo |
-| `champion.championClass` | `Berserker`, `Assassino` ou `Mago` (define quem pode comprar cada mítico) |
+| `champion.championClass` | `Berserker`, `Assassino` ou `Mago`: a classe principal (define as especiais e os míticos) |
+| `champion.secondaryClass` | Só nos campeões mistos: a segunda classe (`Berserker`, `Assassino` ou `Mago`). Libera os míticos dela também, mas continua 1 mítico por vez. Vazio = classe única |
 | `champion.healthLevel1` | Vida no nível 1 (cresce 4% por nível) |
 | `champion.moveSpeed` | Velocidade em metros por segundo (5 é a média) |
 | `champion.color` | Cor principal do personagem, em hexadecimal (também é a cor padrão dos efeitos) |
@@ -41,7 +42,7 @@ O formato (`shape`) decide como a habilidade funciona. Os números decidem o qua
 | `id`, `name`, `description` | Identificador, nome e texto |
 | `shape` | Formato (tabela abaixo) |
 | `baseDamage` | Dano base (cresce 3% por nível) |
-| `ratio` + `scalesWith` | Parte do `Damage` (dano dos itens) ou do `MagicPower` somada ao dano. `0.6` = 60% |
+| `ratio` + `scalesWith` | Parte do `Damage` (dano dos itens), do `MagicPower` ou dos dois (`Hybrid`) somada ao dano. `0.6` = 60%. Em `Hybrid` cada atributo vale metade: `0.6` = 30% do Dano + 30% do PM |
 | `damageType` | `Physical`, `Magic` ou `True` (ignora armadura) |
 | `cooldown` | Recarga em segundos (as normais caem 10% nos níveis 3, 6 e 9) |
 | `range` | Distância de alcance |
@@ -52,8 +53,16 @@ O formato (`shape`) decide como a habilidade funciona. Os números decidem o qua
 | `hits` | Quantos golpes (cortes do cone ou adagas da chuva) |
 | `slow` + `slowDuration` | Lentidão (0.25 = 25%) e por quanto tempo |
 | `bleed` | Sangramento extra do golpe (0.2 = 20% do dano, ao longo de 3 s) |
-| `knockback` | Empurrão |
+| `knockback` | Empurrão (negativo puxa) |
+| `root` / `stun` | Segundos preso (não anda nem usa investidas e saltos) / atordoado (não anda, não ataca, não usa habilidades) |
 | `isSpecial` | `true` na especial: usa o teto de 85% da vida do alvo e a queda de dano do centro para a borda |
+| `specialKind` | Tipo da especial: `Damage`, `Control` ou `Support` (ver "Especiais" abaixo) |
+| `allyHeal`, `allyDamageReduction`, `allyAttackSpeed`, `allyCooldownRate` | Efeitos do Suporte para si e aliados a até 6 m: cura (fração da vida máxima, em 3 s), redução de dano (4 s), velocidade de ataque acima do teto e recargas das habilidades 1 e 2 mais rápidas (5 s) |
+| `innerRadius` | Suporte: raio em que os inimigos sofrem o efeito (padrão 3 m) |
+| `revealDuration` | Revela invisíveis na área, que não conseguem sumir de novo por estes segundos |
+| `selfHealthCost` | Custo em fração da vida máxima de quem usa (nunca mata) |
+| `explodeRadius` | Projétil que explode nesta área ao acertar ou no fim do alcance |
+| `pierce` | Investida que atravessa e acerta todos no caminho |
 
 ### Formatos que já existem (só configurar)
 
@@ -66,6 +75,12 @@ O formato (`shape`) decide como a habilidade funciona. Os números decidem o qua
 | `Projectile` | Projétil em linha que para no primeiro inimigo | Lança de Gelo | `range`, `radius`, `slow` |
 | `GroundCircle` | Círculo no chão que explode depois de um aviso | Círculo Rúnico, Queda Estelar | `range`, `radius`, `delay` |
 | `GroundRain` | Vários impactos numa área durante um tempo | Chuva de Adagas | `range`, `radius`, `duration`, `hits` |
+| `SupportPulse` | Especial de Suporte: em volta de si, vale para si e aliados; inimigos perto podem ficar presos | Juramento do Escudo, Luz do Farol | `radius`, `innerRadius`, `ally*`, `root`, `revealDuration` |
+| `LeapStrike` | Salta (ou surge, com `delay` 0) no ponto mirado e explode na chegada | Badalada Final, Colapso Estelar | `range`, `radius`, `delay`, `stun` |
+| `LineBursts` | Explosões em sequência numa linha à frente | Tempestade de Faíscas | `range`, `radius`, `hits`, `tickInterval` |
+
+`Dash` com `pierce` atravessa todos no caminho (Estouro da Manada). `Projectile` com `delay` carrega antes de disparar
+e, com `explodeRadius`, explode em área (Tiro Silencioso). `SelfPulse` com `selfHealthCost` custa vida (Maré Rubra).
 
 A mira é automática: a habilidade vai na direção do inimigo mais próximo, ou para a frente se não houver ninguém.
 
@@ -82,6 +97,31 @@ A mira é automática: a habilidade vai na direção do inimigo mais próximo, o
 | `eco_arcano` | Depois de acertar 2 habilidades seguidas, a próxima causa +20% (8 s) |
 | `escudo_de_mana` | Abaixo de 30% de vida, escudo de 10% da vida máxima por 3 s (50 s) |
 | `fluxo` | Acertar uma habilidade tira 1 s da recarga da outra (3 s) |
+| `casca_milenar` | Abaixo de 50% de vida, recebe 15% menos dano por 4 s e o modelo engrossa (25 s) |
+| `memoria_das_eras` | Cada golpe recebido dá +1% de redução de dano, até 6%; zera após 3 s sem apanhar. O modelo engrossa junto |
+
+A redução de dano temporária de passivas e especiais soma, com teto de 35% no total (`DamageReductionRules` no Core).
+
+## Especiais
+
+Cada personagem tem a própria especial, no arquivo dele (decidido com Caio em 29/11). Libera no nível 4. São 3 tipos,
+com os limites no Core (`Core/Combat/SpecialRules.cs`) e conferidos pelo teste `EspeciaisTests`:
+
+| Tipo (`specialKind`) | Regra |
+| --- | --- |
+| `Damage` | Área com dano máximo no centro e queda até 40% na borda; 380 a 500 de base no total; recarga de 60 a 90 s |
+| `Control` | Cerca de metade do dano; prende ou atordoa até 1,5 s, empurra ou puxa, ou até 50% de lentidão por 2 s; recarga de 70 a 90 s |
+| `Support` | `SupportPulse` de 6 m que pega o próprio campeão e os aliados; 1 efeito com força total ou 2 com 60% cada; recarga de 80 a 90 s |
+
+Força total do Suporte: cura de 15% da vida máxima em 3 s, redução de dano de 20% por 4 s, inimigos presos por 0,8 s a
+até 3 m, ou aceleração (+30% de velocidade de ataque acima do teto dos itens e recargas das habilidades 1 e 2 40% mais
+rápidas) por 5 s. O teto de 85% da vida do alvo por especial vale para todas. A lista dos 30 está em `docs/ELENCO.md`.
+
+## Equilíbrio: orçamento de 12 pontos
+
+Cada personagem tem 12 pontos divididos entre vida, dano, alcance, mobilidade, controle e área (0 a 4 cada). Quem tem 4
+numa qualidade paga com 0 ou 1 em outra. A vida pode variar até 10% da base da classe (Berserker 2.200, Assassino 1.600,
+Mago 1.400); nos mistos a base é 70% da principal e 30% da secundária. O elenco completo está em `docs/ELENCO.md`.
 
 ## Modelo 3D
 

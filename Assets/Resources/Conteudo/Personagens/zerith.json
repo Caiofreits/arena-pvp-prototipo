@@ -1,0 +1,92 @@
+{
+  "order": 29,
+  "champion": {
+    "id": "zerith",
+    "name": "Zerith Véu-Estelar",
+    "championClass": "Assassino",
+    "secondaryClass": "Mago",
+    "healthLevel1": 1550,
+    "moveSpeed": 5.5,
+    "color": "#3A3A8A",
+    "basicAttack": {
+      "name": "Corte Estelar",
+      "damage": 72,
+      "interval": 0.8,
+      "range": 2.0,
+      "damageType": "Physical",
+      "vfx": {"pose": "thrust", "impact": "burst", "color": "#C8C8FF", "accent": "#FFFFFF", "swing": "thrust", "particles": 3}
+    },
+    "abilities": [
+      "zerith_passo_estelar",
+      "zerith_explosao_estelar"
+    ],
+    "passives": [
+      "avanco",
+      "eco_arcano"
+    ],
+    "special": "esp_colapso_estelar",
+    "description": "Assassino que caminha entre estrelas e explode ao chegar.",
+    "price": 450,
+    "model": {
+      "height": 1.85,
+      "parts": [
+        {"name": "pernaE", "shape": "cube", "pos": [-0.17, 0.38, 0], "scale": [0.22, 0.76, 0.24], "color": "#1C1C3A", "bone": "raiz"},
+        {"name": "pernaD", "shape": "cube", "pos": [0.17, 0.38, 0], "scale": [0.22, 0.76, 0.24], "color": "#1C1C3A", "bone": "raiz"},
+        {"name": "tronco", "shape": "cube", "pos": [0, 1.05, 0], "scale": [0.62, 0.62, 0.36], "color": "#3A3A8A", "bone": "tronco"},
+        {"name": "cabeca", "shape": "sphere", "pos": [0, 1.56, 0], "scale": [0.36, 0.38, 0.36], "color": "#E0C8B0", "bone": "cabeca"},
+        {"name": "bracoE", "shape": "cube", "pos": [-0.44, 0.98, 0], "scale": [0.16, 0.56, 0.18], "color": "#3A3A8A", "bone": "bracoE"},
+        {"name": "bracoD", "shape": "cube", "pos": [0.44, 0.98, 0], "scale": [0.16, 0.56, 0.18], "color": "#3A3A8A", "bone": "bracoD"},
+        {"name": "capuz", "shape": "sphere", "pos": [0, 1.6, -0.07], "scale": [0.44, 0.46, 0.42], "color": "#2A2A5A", "bone": "cabeca"},
+        {"name": "lâmina direita", "shape": "cube", "pos": [0.48, 0.78, 0.34], "scale": [0.05, 0.04, 0.42], "color": "#C8C8FF", "bone": "arma"},
+        {"name": "lâmina esquerda", "shape": "cube", "pos": [-0.48, 0.78, 0.3], "scale": [0.05, 0.04, 0.38], "color": "#C8C8FF", "bone": "bracoE"}
+      ]
+    }
+  },
+  "abilities": [
+    {
+      "id": "zerith_passo_estelar",
+      "name": "Passo Estelar",
+      "shape": "TeleportBehind",
+      "baseDamage": 0,
+      "ratio": 0,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 9,
+      "range": 6,
+      "description": "Surge atrás do inimigo mais próximo a até 6 m; o próximo golpe causa +40%.",
+      "vfx": {"pose": "crouch", "impact": "shards", "color": "#3A3A8A", "accent": "#FFD36B", "trail": true}
+    },
+    {
+      "id": "zerith_explosao_estelar",
+      "name": "Explosão Estelar",
+      "shape": "SelfPulse",
+      "baseDamage": 170,
+      "ratio": 0.8,
+      "scalesWith": "Hybrid",
+      "damageType": "Magic",
+      "cooldown": 11,
+      "radius": 2.5,
+      "duration": 0.5,
+      "tickInterval": 0.5,
+      "description": "Explosão de estrelas em volta de si, raio de 2,5 m.",
+      "vfx": {"pose": "raise", "impact": "burst", "color": "#FFD36B", "accent": "#C8C8FF", "particles": 12, "shake": 0.2}
+    },
+    {
+      "id": "esp_colapso_estelar",
+      "name": "Colapso Estelar",
+      "shape": "LeapStrike",
+      "baseDamage": 430,
+      "ratio": 1,
+      "scalesWith": "Hybrid",
+      "damageType": "Magic",
+      "cooldown": 80,
+      "range": 6,
+      "radius": 3.5,
+      "delay": 0,
+      "isSpecial": true,
+      "specialKind": "Damage",
+      "description": "Surge no ponto escolhido, até 6 m, e explode num raio de 3,5 m.",
+      "vfx": {"pose": "raise", "impact": "burst", "color": "#3A3A8A", "accent": "#C0C0FF", "particles": 18, "shake": 0.9, "trail": true}
+    }
+  ]
+}

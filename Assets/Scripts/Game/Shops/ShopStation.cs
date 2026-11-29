@@ -16,6 +16,8 @@ namespace Arena.Game
         public ShopKind Kind { get; private set; }
         public readonly List<PurchaseOrder> Orders = new List<PurchaseOrder>();
         public readonly List<Mob> Guards = new List<Mob>();
+        /// <summary>Colisor do baú em si: tocar nele abre a loja (tocar num guarda, não).</summary>
+        public Collider ChestCollider { get; private set; }
 
         private readonly Dictionary<PurchaseOrder, Champion> _buyers = new Dictionary<PurchaseOrder, Champion>();
         private readonly List<Champion> _subscribed = new List<Champion>();
@@ -33,7 +35,8 @@ namespace Arena.Game
             Color color = kind == ShopKind.Mitica ? new Color(1f, 0.8f, 0.2f) : new Color(0.9f, 0.9f, 0.9f);
             // Baú: o jogador chega perto e toca nele (ou no botão Abrir) para ver os itens.
             Color wood = kind == ShopKind.Mitica ? new Color(0.85f, 0.65f, 0.15f) : new Color(0.5f, 0.32f, 0.18f);
-            Prims.Create(PrimitiveType.Cube, "Baú", position + Vector3.up * 0.45f, new Vector3(1.6f, 0.9f, 1.1f), wood, go.transform);
+            var chest = Prims.Create(PrimitiveType.Cube, "Baú", position + Vector3.up * 0.45f, new Vector3(1.6f, 0.9f, 1.1f), wood, go.transform);
+            shop.ChestCollider = chest.GetComponent<Collider>();
             var hinge = new GameObject("Dobradiça").transform;
             hinge.SetParent(go.transform, false);
             hinge.position = position + new Vector3(0f, 0.9f, 0.55f);
@@ -111,12 +114,14 @@ namespace Arena.Game
         public bool TryClaim(Champion claimer, PurchaseOrder order)
         {
             if (!InRange(claimer) || order.State != PurchaseState.Claimable) return false;
+            // Quem tem compra em andamento não resgata: o espaço reservado para a entrega poderia ser tomado.
+            if (ActiveOrderOf(claimer) != null) return false;
             if (order.TryClaim(claimer.GetInstanceID(), claimer.Inventory))
             {
                 claimer.OnItemsChanged();
                 return true;
             }
-            if (order.Item.ClassRestriction.HasValue && order.Item.ClassRestriction.Value != claimer.Class)
+            if (!claimer.Inventory.ClassAllows(order.Item))
                 return order.TryDestroy();
             return false;
         }
@@ -143,11 +148,14 @@ namespace Arena.Game
                 var order = Orders[i];
                 if (order.Tick(dt) && _buyers.TryGetValue(order, out var buyer) && buyer != null)
                 {
-                    buyer.Inventory.Add(order.Item, order.GoldPaid);
-                    buyer.OnItemsChanged();
+                    order.Deliver(buyer.Inventory);
+                    if (order.State == PurchaseState.Delivered)
+                        buyer.OnItemsChanged();
+                    else
+                        buyer.Wallet.Add(order.GoldPaid); // não coube mais: devolve o gold em vez de sumir com ele
                 }
                 if (order.State == PurchaseState.Delivered || order.State == PurchaseState.Expired ||
-                    order.State == PurchaseState.Destroyed)
+                    order.State == PurchaseState.Destroyed || order.State == PurchaseState.Refunded)
                 {
                     Orders.RemoveAt(i);
                     _buyers.Remove(order);

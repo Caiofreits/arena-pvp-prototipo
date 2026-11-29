@@ -1,0 +1,99 @@
+{
+  "order": 8,
+  "champion": {
+    "id": "hask",
+    "name": "Hask, o Sino de Bronze",
+    "championClass": "Berserker",
+    "healthLevel1": 2300,
+    "moveSpeed": 5.0,
+    "color": "#B8862E",
+    "basicAttack": {
+      "name": "Badalada",
+      "damage": 92,
+      "interval": 1.1,
+      "range": 2.4,
+      "damageType": "Physical",
+      "vfx": {"pose": "slam", "impact": "ring", "color": "#FFD070", "accent": "#FFFFFF", "swing": "arc"}
+    },
+    "abilities": [
+      "hask_salto_do_sino",
+      "hask_eco_de_bronze"
+    ],
+    "passives": [
+      "pele_de_ferro",
+      "avanco"
+    ],
+    "special": "esp_badalada_final",
+    "description": "Monge do sino que salta no meio dos inimigos e começa a luta.",
+    "price": 450,
+    "model": {
+      "height": 2.1,
+      "parts": [
+        {"name": "pernaE", "shape": "cube", "pos": [-0.24, 0.42, 0], "scale": [0.3, 0.84, 0.34], "color": "#5A4020", "bone": "raiz"},
+        {"name": "pernaD", "shape": "cube", "pos": [0.24, 0.42, 0], "scale": [0.3, 0.84, 0.34], "color": "#5A4020", "bone": "raiz"},
+        {"name": "tronco", "shape": "cube", "pos": [0, 1.2, 0], "scale": [0.95, 0.78, 0.55], "color": "#B8862E", "bone": "tronco"},
+        {"name": "cinto", "shape": "cube", "pos": [0, 0.86, 0], "scale": [1.0, 0.16, 0.6], "color": "#7A5A2E", "bone": "tronco"},
+        {"name": "cabeca", "shape": "cube", "pos": [0, 1.78, 0], "scale": [0.44, 0.44, 0.44], "color": "#D9A57A", "bone": "cabeca"},
+        {"name": "bracoE", "shape": "cube", "pos": [-0.6, 1.12, 0], "scale": [0.26, 0.68, 0.3], "color": "#D9A57A", "bone": "bracoE"},
+        {"name": "bracoD", "shape": "cube", "pos": [0.6, 1.12, 0], "scale": [0.26, 0.68, 0.3], "color": "#D9A57A", "bone": "bracoD"},
+        {"name": "elmo", "shape": "cube", "pos": [0, 1.94, 0], "scale": [0.48, 0.12, 0.48], "color": "#7A5A2E", "bone": "cabeca"},
+        {"name": "cabo", "shape": "cylinder", "pos": [0.6, 0.85, 0.35], "scale": [0.07, 0.35, 0.07], "rot": [90, 0, 0], "color": "#5A3E2B", "bone": "arma"},
+        {"name": "sino", "shape": "cylinder", "pos": [0.6, 0.85, 0.8], "scale": [0.42, 0.25, 0.42], "rot": [90, 0, 0], "color": "#C89A40", "bone": "arma"}
+      ]
+    }
+  },
+  "abilities": [
+    {
+      "id": "hask_salto_do_sino",
+      "name": "Salto do Sino",
+      "shape": "Dash",
+      "baseDamage": 130,
+      "ratio": 0.6,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 11,
+      "range": 6,
+      "radius": 1.6,
+      "slow": 0.5,
+      "slowDuration": 1.0,
+      "description": "Salta 6 m e acerta o primeiro inimigo, que fica 50% mais lento por 1 s.",
+      "vfx": {"pose": "crouch", "impact": "ring", "color": "#B8862E", "accent": "#FFE0A0", "trail": true, "shake": 0.4}
+    },
+    {
+      "id": "hask_eco_de_bronze",
+      "name": "Eco de Bronze",
+      "shape": "SelfPulse",
+      "baseDamage": 140,
+      "ratio": 0.6,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 10,
+      "radius": 3.5,
+      "duration": 0.5,
+      "tickInterval": 0.5,
+      "slow": 0.3,
+      "slowDuration": 1.5,
+      "knockback": 1.2,
+      "description": "Badalada única em 3,5 m: empurra e deixa 30% mais lento por 1,5 s.",
+      "vfx": {"pose": "slam", "impact": "ring", "color": "#FFD070", "accent": "#B8862E", "shake": 0.3}
+    },
+    {
+      "id": "esp_badalada_final",
+      "name": "Badalada Final",
+      "shape": "LeapStrike",
+      "baseDamage": 220,
+      "ratio": 0.55,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 85,
+      "range": 6,
+      "radius": 4,
+      "delay": 0.35,
+      "stun": 1.2,
+      "isSpecial": true,
+      "specialKind": "Control",
+      "description": "Salta até 6 m e badala o sino na chegada: atordoa por 1,2 s num raio de 4 m.",
+      "vfx": {"pose": "slam", "impact": "ring", "color": "#B8862E", "accent": "#FFE0A0", "particles": 16, "shake": 1, "trail": true}
+    }
+  ]
+}

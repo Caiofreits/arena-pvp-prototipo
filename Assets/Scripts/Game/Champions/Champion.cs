@@ -21,6 +21,8 @@ namespace Arena.Game
 
         public ChampionData Data { get; private set; }
         public ChampionClass Class { get; private set; }
+        /// <summary>Classe secundária dos campeões mistos; null na classe única.</summary>
+        public ChampionClass? SecondaryClass { get; private set; }
         public GameDatabase Db { get; private set; }
         public readonly Experience Xp = new Experience();
         public readonly Wallet Wallet = new Wallet();
@@ -52,7 +54,8 @@ namespace Arena.Game
         public bool SpecialUnlocked => Level >= LevelGrowth.SpecialUnlockLevel;
         /// <summary>Dano do ataque básico: base × crescimento por nível + Dano dos itens.</summary>
         public float BasicDamage => Data.basicAttack.damage * LevelGrowth.DamageScaleAt(Level) + _stats.Get(StatType.Damage);
-        public float AttackInterval => Data.basicAttack.interval / (1f + _stats.Get(StatType.AttackSpeed));
+        /// <summary>Itens até +50% de velocidade de ataque; a aceleração das especiais de Suporte soma por cima.</summary>
+        public float AttackInterval => AttackSpeedRules.Interval(Data.basicAttack.interval, _stats.Get(StatType.AttackSpeed), Status.AttackSpeedBonus);
         public float MoveSpeed => Data.moveSpeed * (1f + _stats.Get(StatType.MoveSpeed)) * (1f + Status.SpeedBonus) *
                                   (1f - Mathf.Clamp01(Status.Slow));
         public float BasicRange => Data.basicAttack.range;
@@ -79,7 +82,8 @@ namespace Arena.Game
             Db = db;
             Team = team;
             Class = GameDatabase.Parse<ChampionClass>(data.championClass);
-            Inventory = new Inventory(Class);
+            SecondaryClass = string.IsNullOrEmpty(data.secondaryClass) ? (ChampionClass?)null : GameDatabase.Parse<ChampionClass>(data.secondaryClass);
+            Inventory = new Inventory(Class, SecondaryClass);
             SpawnPoint = spawnPoint;
             IsLocalPlayer = isLocalPlayer;
             name = data.name + (isLocalPlayer ? " (você)" : " (bot)");
@@ -140,9 +144,11 @@ namespace Arena.Game
         /// <summary>Usa a habilidade do espaço (0, 1 ou 2 = especial). A mira é automática no alvo mais próximo.</summary>
         public bool TryCast(int slot)
         {
-            if (IsDead || Busy || slot < 0 || slot > 2) return false;
+            if (IsDead || Busy || slot < 0 || slot > 2 || Status.Stunned) return false;
             var ability = Abilities[slot];
             if (ability == null || CooldownLeft[slot] > 0f) return false;
+            // Preso não sai do lugar: investidas, teleportes e saltos ficam travados; o resto pode.
+            if (Status.Rooted && AbilityRunner.MovesCaster(ability)) return false;
             if (slot == SlotSpecial && !SpecialUnlocked) return false;
 
             float aimRange = Mathf.Max(ability.range, ability.radius) + 1f;
@@ -168,10 +174,13 @@ namespace Arena.Game
             return true;
         }
 
+        /// <summary>Um frasco está curando agora.</summary>
+        public bool FlaskActive => _flask != null;
+
         public bool UseConsumable()
         {
-            if (IsDead || !Inventory.UseConsumable()) return false;
-            if (_flask != null) StopCoroutine(_flask);
+            // Um frasco por vez: usar outro por cima jogaria fora o que ainda faltava curar.
+            if (IsDead || _flask != null || !Inventory.UseConsumable()) return false;
             _flask = StartCoroutine(FlaskRoutine());
             return true;
         }
@@ -198,24 +207,38 @@ namespace Arena.Game
             if (IsDead) return;
             float dt = Time.deltaTime;
 
-            for (int i = 0; i < 3; i++) if (CooldownLeft[i] > 0f) CooldownLeft[i] -= dt;
+            // Aceleração do Suporte: só as habilidades 1 e 2 recarregam mais rápido; a especial não.
+            float abilityStep = AttackSpeedRules.CooldownStep(dt, Status.CooldownRateBonus);
+            if (CooldownLeft[SlotAbility1] > 0f) CooldownLeft[SlotAbility1] -= abilityStep;
+            if (CooldownLeft[SlotAbility2] > 0f) CooldownLeft[SlotAbility2] -= abilityStep;
+            if (CooldownLeft[SlotSpecial] > 0f) CooldownLeft[SlotSpecial] -= dt;
             if (BasicCooldownLeft > 0f) BasicCooldownLeft -= dt;
             if (_shieldItemCooldown > 0f) _shieldItemCooldown -= dt;
             if (_eclipseCooldown > 0f) _eclipseCooldown -= dt;
 
+            if (_faceLock > 0f) _faceLock -= dt;
+            if (_push.sqrMagnitude > 0f) _push = Vector3.MoveTowards(_push, Vector3.zero, 12f * dt);
             if (!Busy) Move(dt);
+            else if (Rig != null) Rig.MoveAmount = 0f;
+            TurnTowardsFacing(dt);
             if (_attackHeld) TryBasicAttack();
             _passives.Tick(dt);
         }
 
+        private const float TurnSpeed = 900f;
+        /// <summary>Tempo em que o personagem continua virado para o alvo depois de um golpe.</summary>
+        private const float AttackFaceLock = 0.3f;
+        private float _faceLock;
+
         private void Move(float dt)
         {
-            Vector3 dir = new Vector3(_moveInput.x, 0f, _moveInput.y);
+            Vector3 dir = Status.Rooted ? Vector3.zero : new Vector3(_moveInput.x, 0f, _moveInput.y);
             Vector3 velocity = dir * MoveSpeed + _push;
-            _push = Vector3.MoveTowards(_push, Vector3.zero, 12f * dt);
-            if (dir.sqrMagnitude > 0.01f)
+            bool moving = dir.sqrMagnitude > 0.01f;
+            if (moving)
             {
-                Face(dir);
+                // Logo depois de um golpe o corpo continua virado para o alvo, para o corte não sair de costas.
+                if (_faceLock <= 0f) Face(dir, false);
                 StillTime = 0f;
                 if (_passives.SombraActive) RevealSelf();
             }
@@ -223,32 +246,52 @@ namespace Arena.Game
             {
                 StillTime += dt;
             }
+            if (Rig != null) Rig.MoveAmount = moving ? _moveInput.magnitude : 0f;
             _controller.SimpleMove(velocity);
         }
 
-        public void Face(Vector3 dir)
+        /// <param name="instant">Golpes viram na hora; andar vira com velocidade máxima, sem saltos de 180°.</param>
+        public void Face(Vector3 dir, bool instant = true)
         {
             dir.y = 0f;
             if (dir.sqrMagnitude < 0.0001f) return;
             Facing = dir.normalized;
-            transform.rotation = Quaternion.LookRotation(Facing, Vector3.up);
+            if (instant) transform.rotation = Quaternion.LookRotation(Facing, Vector3.up);
+        }
+
+        private void TurnTowardsFacing(float dt)
+        {
+            var target = Quaternion.LookRotation(Facing, Vector3.up);
+            if (transform.rotation != target)
+                transform.rotation = Quaternion.RotateTowards(transform.rotation, target, TurnSpeed * dt);
         }
 
         private void TryBasicAttack()
         {
-            if (BasicCooldownLeft > 0f || Busy) return;
+            if (BasicCooldownLeft > 0f || Busy || Status.Stunned) return;
             var target = Combat.NearestEnemy(transform.position, BasicRange + 0.5f, Team);
             if (target == null) return;
             Face(target.transform.position - transform.position);
+            _faceLock = AttackFaceLock;
             BasicCooldownLeft = AttackInterval;
-            var request = DamageRequest.Create(BasicDamage, BasicType, DamageKind.BasicAttack);
             OnAttackAction();
+            StartCoroutine(BasicAttackRoutine(target));
+        }
+
+        /// <summary>O dano do básico sai quando a arma desce (no meio da animação), não no primeiro quadro.</summary>
+        private IEnumerator BasicAttackRoutine(Damageable target)
+        {
             var style = BasicStyle;
-            Vfx.Cast(this, style, BasicRange, 100f);
+            // Com velocidade de ataque alta a animação encurta para caber no intervalo entre golpes.
+            float duration = Mathf.Min(ChampionRig.DefaultDuration, AttackInterval * 0.9f);
+            Vfx.Cast(this, style, BasicRange, 100f, false, duration);
+            yield return new WaitForSeconds(ChampionRig.StrikeFraction * duration);
+            if (IsDead || target == null || target.IsDead) yield break;
             if (BasicRange > 4f && VisibleToLocal)
                 Vfx.Beam(transform.position + Vector3.up * 1.2f + Facing * 0.5f, target.transform.position + Vector3.up, style);
+            var request = DamageRequest.Create(BasicDamage, BasicType, DamageKind.BasicAttack);
             Combat.Hit(this, target, request);
-            Vfx.Impact(target.transform.position, style, 0.6f);
+            if (!(target is Champion tc) || tc.VisibleToLocal) Vfx.Impact(target.transform.position, style, 0.6f);
         }
 
         /// <summary>Atacar encerra a proteção ao renascer e revela quem estava invisível.</summary>
@@ -262,7 +305,8 @@ namespace Arena.Game
         {
             if (_controller == null) _controller = GetComponent<CharacterController>();
             _controller.enabled = false;
-            transform.position = new Vector3(position.x, 0f, position.z);
+            // Altura do chão no ponto (platôs e rampas), senão o personagem aparece dentro do bloco do platô.
+            transform.position = new Vector3(position.x, ArenaGround.HeightAt(position), position.z);
             _controller.enabled = true;
         }
 
@@ -339,6 +383,7 @@ namespace Arena.Game
                 }
             }
             if (info.Kind != DamageKind.Bleed && Status.Invisible) RevealSelf();
+            if (info.Kind != DamageKind.Bleed && Rig != null && !IsDead) Rig.Flinch();
             _passives.OnTookDamage(info);
 
             if (Inventory.HasEffect("escudo_automatico") && _shieldItemCooldown <= 0f && !IsDead &&
@@ -352,6 +397,12 @@ namespace Arena.Game
         public void RevealSelf()
         {
             if (Status.Reveal()) _passives.OnRevealed();
+        }
+
+        /// <summary>Revelado por especial: sai da invisibilidade e não consegue sumir de novo por <paramref name="seconds"/>.</summary>
+        public void RevealFor(float seconds)
+        {
+            if (Status.RevealFor(seconds)) _passives.OnRevealed();
         }
 
         /// <summary>Último campeão inimigo que causou dano nos últimos 10 s.</summary>
@@ -403,26 +454,57 @@ namespace Arena.Game
                 StopCoroutine(_flask);
                 _flask = null;
             }
-            SetVisible(false);
             _controller.enabled = false;
+            if (Rig != null) Rig.ResetPose();
+            _deathFall = StartCoroutine(DeathFall());
+        }
+
+        private Coroutine _deathFall;
+
+        /// <summary>Animação curta de queda antes de o corpo sumir.</summary>
+        private IEnumerator DeathFall()
+        {
+            const float duration = 0.35f;
+            float t = 0f;
+            while (t < duration && _visual != null)
+            {
+                t += Time.deltaTime;
+                float k = Mathf.Clamp01(t / duration);
+                _visual.localRotation = Quaternion.Euler(-85f * k * k, 0f, 0f);
+                _visual.localPosition = new Vector3(0f, -0.3f * k, 0f);
+                yield return null;
+            }
+            SetVisible(false);
+            _deathFall = null;
         }
 
         public void Respawn(float protection)
         {
+            // Revela antes de limpar os efeitos: se morreu invisível, a Sombra Imóvel precisa saber que acabou.
+            RevealSelf();
             Status.Clear();
             Recalculate();
             ResetHealth(MaxHealth);
             Teleport(SpawnPoint);
             _recentAttackers.Clear();
+            _passives.OnRespawn();
             NextHitBonus = 0f;
+            StillTime = 0f;
+            _faceLock = 0f;
             _push = Vector3.zero;
+            if (_deathFall != null) { StopCoroutine(_deathFall); _deathFall = null; }
             SetVisible(true);
+            if (Rig != null) Rig.ResetPose();
             Status.SetSpawnProtection(protection);
+            if (IsLocalPlayer) FollowCamera.SnapToTarget();
         }
 
         private void SetVisible(bool visible)
         {
-            if (_visual != null) _visual.gameObject.SetActive(visible);
+            if (_visual == null) return;
+            _visual.localRotation = Quaternion.identity;
+            _visual.localPosition = Vector3.zero;
+            _visual.gameObject.SetActive(visible);
         }
 
         private void LateUpdate()
@@ -433,6 +515,17 @@ namespace Arena.Game
                                   (Status.Invisible || !VisionSystem.IsVisibleTo(MatchManager.LocalTeam, this));
             _hiddenForLocal = hiddenForLocal;
             foreach (var r in _renderers) r.enabled = !hiddenForLocal;
+
+            // Borun: a casca engrossa com a Memória das Eras e com a Casca Milenar (até 12% maior).
+            float growth = _passives.BarkGrowth;
+            if (growth > 0f || _visual.localScale.x != 1f)
+            {
+                float target = 1f + BarkScale * growth;
+                float scale = Mathf.MoveTowards(_visual.localScale.x, target, Time.deltaTime * 0.5f);
+                _visual.localScale = new Vector3(scale, scale, scale);
+            }
         }
+
+        private const float BarkScale = 0.12f;
     }
 }
