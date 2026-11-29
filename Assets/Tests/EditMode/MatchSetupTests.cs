@@ -132,6 +132,15 @@ namespace Arena.Core.Tests
         }
     
         [Test]
+        public void BotSubstitutoEntraComONivelMedio()
+        {
+            Assert.AreEqual(5, ReplacementBotRules.Level(new[] { 4, 5, 6, 5 }));
+            Assert.AreEqual(4, ReplacementBotRules.Level(new[] { 3, 4 }), "3,5 arredonda para 4");
+            Assert.AreEqual(1, ReplacementBotRules.Level(new int[0]));
+            Assert.AreEqual(LevelGrowth.MaxLevel, ReplacementBotRules.Level(new[] { 12, 12 }));
+        }
+
+        [Test]
         public void BotSubstitutoNoInicioEntraComUmItem()
         {
             Assert.AreEqual(1, ReplacementBotRules.ItemCount(60f, new[] { 3, 2, 2 }, 7));

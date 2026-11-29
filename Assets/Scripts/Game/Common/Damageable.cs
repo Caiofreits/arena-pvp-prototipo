@@ -121,6 +121,8 @@ namespace Arena.Game
                     Kind = DamageKind.Bleed,
                     Type = DamageType.True,
                 });
+                // O sangramento pode matar: Die limpa a lista, então não há mais o que tirar.
+                if (IsDead || i >= _bleeds.Count) break;
                 if (b.TimeLeft <= 0f) _bleeds.RemoveAt(i);
             }
         }

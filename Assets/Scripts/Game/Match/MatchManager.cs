@@ -114,10 +114,19 @@ namespace Arena.Game
             var old = seat.Current;
             if (SpawnReplacementBot == null || old == null) return;
             var counts = new List<int>();
-            foreach (var c in Champions) if (c != old) counts.Add(c.Inventory.Items.Count);
+            var levels = new List<int>();
+            foreach (var c in Champions)
+            {
+                if (c == old) continue;
+                counts.Add(c.Inventory.Items.Count);
+                levels.Add(c.Level);
+            }
             var bot = SpawnReplacementBot(old.Team, old.SpawnPoint);
             int items = ReplacementBotRules.ItemCount(State.Elapsed, counts.ToArray(), SimpleBot.MaxBuildItems);
             SimpleBot.GiveLoadout(bot, items, State.Elapsed);
+            // Nível médio dos jogadores (Caio, 29/11): entra antes de Register, sem encher o feed de "subiu de nível".
+            int level = ReplacementBotRules.Level(levels.ToArray());
+            if (level > 1) bot.AddXp(LevelCurve.TotalXpForLevel(level) - bot.Xp.TotalXp);
             int extra = bot.Wallet.Gold - ReplacementBotRules.Gold(State.Elapsed);
             if (extra > 0) bot.Wallet.TrySpend(extra);
             else if (extra < 0) bot.Wallet.Add(-extra);

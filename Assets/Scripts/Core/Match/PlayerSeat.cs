@@ -50,7 +50,8 @@ namespace Arena.Core
 
     /// <summary>
     /// O que o bot substituto ganha ao entrar (Caio, 29/11): no início da partida, 1 item; do meio ao fim, a média
-    /// de itens dos jogadores (arredondada) e 200 de gold.
+    /// de itens dos jogadores (arredondada) e 200 de gold. Em qualquer momento, o nível médio dos jogadores, para
+    /// o time com um jogador a menos continuar equilibrado.
     /// </summary>
     public static class ReplacementBotRules
     {
@@ -69,6 +70,15 @@ namespace Arena.Core
             foreach (var n in playerItemCounts) sum += n;
             int average = (int)System.Math.Round(sum / playerItemCounts.Length, System.MidpointRounding.AwayFromZero);
             return System.Math.Max(EarlyItems, System.Math.Min(maxItems, average));
+        }
+
+        /// <param name="playerLevels">Nível de cada jogador que ficou na partida (os dois times).</param>
+        public static int Level(int[] playerLevels)
+        {
+            if (playerLevels == null || playerLevels.Length == 0) return 1;
+            float sum = 0f;
+            foreach (var n in playerLevels) sum += n;
+            return LevelGrowth.ClampLevel((int)System.Math.Round(sum / playerLevels.Length, System.MidpointRounding.AwayFromZero));
         }
 
         /// <summary>Gold ao entrar: 200 do meio ao fim; no início o normal de quem começa (GoldRules.StartingGold).</summary>
