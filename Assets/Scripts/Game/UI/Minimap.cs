@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Arena.Game
 {
     /// <summary>
-    /// Minimapa (Caio, 29/11), no canto superior direito, logo abaixo do inventário.
+    /// Minimapa (Caio, 29/11), no canto superior direito (posição do HUD, que o jogador pode mudar).
     /// Só a visão do jogador e dos aliados aparece; o resto fica encoberto pela névoa de guerra. Por cima vão todas as
     /// lojas (GDD: sempre no minimapa; as míticas em destaque, douradas e maiores), os renascimentos, os acampamentos
     /// que o time está vendo, os aliados e os inimigos que algum aliado vê agora (quem leva golpe fica revelado 2 s).
@@ -19,10 +19,6 @@ namespace Arena.Game
         public Champion Player;
 
         private const float RefreshInterval = 0.2f;
-        /// <summary>Largura do minimapa em pixels de referência (tela de 720 de altura); a altura segue a proporção do mapa.</summary>
-        private const float ReferenceWidth = 230f;
-        /// <summary>Altura de referência onde o minimapa começa (abaixo do inventário).</summary>
-        private const float ReferenceTop = 158f;
 
         private static readonly Color32 Ground = new Color32(78, 92, 76, 255);
         private static readonly Color32 HighGround = new Color32(112, 124, 100, 255);
@@ -172,14 +168,18 @@ namespace Arena.Game
                 return;
             }
 
-            float w = ReferenceWidth * S;
+            // Posição e tamanho vêm do HUD (canto superior direito no esboço, ou onde o jogador puser em Editar HUD).
+            Rect slot = HudLayout.Rect(HudElement.Minimap);
+            float w = slot.width;
             float h = w * ArenaLayout.Width / ArenaLayout.Length;
-            var area = new Rect(Screen.width - w - 12 * S, ReferenceTop * S, w, h);
+            var area = new Rect(slot.x, slot.center.y - h * 0.5f, w, h);
             PlayerControls.MinimapRect = area;
             if (Event.current.type != EventType.Repaint) return;
+            // Opacidade escolhida pelo jogador em Editar HUD (vale para o mapa e os pontos).
+            _alpha = HudLayout.Opacity(HudElement.Minimap);
 
             DrawRect(new Rect(area.x - 3 * S, area.y - 3 * S, area.width + 6 * S, area.height + 6 * S), new Color(0f, 0f, 0f, 0.6f));
-            GUI.DrawTexture(area, _map, ScaleMode.StretchToFill);
+            DrawTinted(area, _map, Color.white);
 
             // Renascimentos (azul e vermelho).
             Marker(area, ArenaLayout.SpawnBlue, 9f, new Color(0.2f, 0.4f, 0.9f, 0.6f));
@@ -244,10 +244,7 @@ namespace Arena.Game
         {
             Vector2 p = ToMinimap(area, world);
             float s = size * S;
-            var old = GUI.color;
-            GUI.color = color;
-            GUI.DrawTexture(new Rect(p.x - s * 0.5f, p.y - s * 0.5f, s, s), _dot);
-            GUI.color = old;
+            DrawTinted(new Rect(p.x - s * 0.5f, p.y - s * 0.5f, s, s), _dot, color);
         }
 
         private void Square(Rect area, Vector3 world, float size, Color color)
@@ -257,11 +254,16 @@ namespace Arena.Game
             DrawRect(new Rect(p.x - s * 0.5f, p.y - s * 0.5f, s, s), color);
         }
 
-        private void DrawRect(Rect r, Color color)
+        private void DrawRect(Rect r, Color color) => DrawTinted(r, _white, color);
+
+        private float _alpha = 1f;
+
+        private void DrawTinted(Rect r, Texture texture, Color color)
         {
             var old = GUI.color;
+            color.a *= _alpha;
             GUI.color = color;
-            GUI.DrawTexture(r, _white);
+            GUI.DrawTexture(r, texture, ScaleMode.StretchToFill);
             GUI.color = old;
         }
 

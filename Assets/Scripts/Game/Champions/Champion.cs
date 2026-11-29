@@ -146,6 +146,41 @@ namespace Arena.Game
         public void SetMoveInput(Vector2 input) => _moveInput = Vector2.ClampMagnitude(input, 1f);
         public void SetAttackHeld(bool held) => _attackHeld = held;
 
+        /// <summary>
+        /// Trava a mira num campeão inimigo (null solta). O ataque básico e as habilidades com mira automática vão nele
+        /// enquanto ele estiver vivo, à vista do time e a até 10 m (TargetLockRules); arrastar o botão ainda mira à mão.
+        /// </summary>
+        public void SetLockedTarget(Champion target)
+        {
+            _lockedTarget = target != null && target != this && target.Team != Team ? target : null;
+            RefreshLock();
+        }
+
+        /// <summary>Alvo travado agora (já sem os que morreram, sumiram ou se afastaram).</summary>
+        public Champion LockedTarget => _lockedTarget;
+
+        /// <summary>Alvo da mira automática: o travado, se estiver no alcance; senão campeão antes de mob, o mais perto.</summary>
+        public Damageable AutoTarget(float range)
+        {
+            RefreshLock();
+            // + raio do corpo: a mira automática mede até a borda do colisor (OverlapSphere), não até o centro.
+            if (_lockedTarget != null && Combat.FlatDistance(_lockedTarget.transform.position, transform.position) <= range + LockBodyRadius)
+                return _lockedTarget;
+            return Combat.NearestEnemy(transform.position, range, Team);
+        }
+
+        private void RefreshLock()
+        {
+            if (_lockedTarget == null) return;
+            bool alive = !IsDead && !_lockedTarget.IsDead && _lockedTarget.IsTargetableBy(Team);
+            bool keep = TargetLockRules.Keeps(alive, VisionSystem.IsVisibleTo(Team, _lockedTarget),
+                Combat.FlatDistance(_lockedTarget.transform.position, transform.position));
+            if (!keep) _lockedTarget = null;
+        }
+
+        private Champion _lockedTarget;
+        private const float LockBodyRadius = 0.5f;
+
         /// <summary>Usa a habilidade do espaço (0, 1 ou 2 = especial). A mira é automática no alvo mais próximo.</summary>
         public bool TryCast(int slot) => CastInternal(slot, false, Vector3.zero, 0f);
 
@@ -173,7 +208,7 @@ namespace Arena.Game
             if (slot == SlotSpecial && !SpecialUnlocked) return false;
 
             float aimRange = Mathf.Max(ability.range, ability.radius) + 1f;
-            var target = Combat.NearestEnemy(transform.position, aimRange, Team);
+            var target = AutoTarget(aimRange);
             Vector3 aimPoint;
             if (aimed && AbilityRunner.IsAimable(ability))
             {
@@ -235,6 +270,7 @@ namespace Arena.Game
         {
             base.Update();
             if (Data == null) return;
+            RefreshLock();
             if (IsDead) return;
             float dt = Time.deltaTime;
 
@@ -300,7 +336,7 @@ namespace Arena.Game
         private void TryBasicAttack()
         {
             if (BasicCooldownLeft > 0f || Busy || Status.Stunned) return;
-            var target = Combat.NearestEnemy(transform.position, BasicRange + 0.5f, Team);
+            var target = AutoTarget(BasicRange + 0.5f);
             if (target == null) return;
             Face(target.transform.position - transform.position);
             _faceLock = AttackFaceLock;
@@ -542,7 +578,8 @@ namespace Arena.Game
         {
             if (_renderers == null || IsDead) return;
             // Invisível ou fora da visão do time (névoa de guerra): some para o time inimigo do jogador local.
-            bool hiddenForLocal = Team != MatchManager.LocalTeam &&
+            // Na visão de espectador do vídeo (de cima) todo mundo aparece.
+            bool hiddenForLocal = !SpectatorDirector.ShowAll && Team != MatchManager.LocalTeam &&
                                   (Status.Invisible || !VisionSystem.IsVisibleTo(MatchManager.LocalTeam, this));
             _hiddenForLocal = hiddenForLocal;
             foreach (var r in _renderers) r.enabled = !hiddenForLocal;

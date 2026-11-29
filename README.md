@@ -31,11 +31,19 @@ Base do protótipo da arena PvP mobile descrita no [GDD (v0.2)](https://claude.a
 4. No menu **Arena > Criar cena do protótipo**, a cena `Assets/Scenes/Prototipo1x1.unity` é criada e colocada no build.
 5. Aperte **Play**, compre ou escolha o personagem na loja, escolha o modo (1x1, 2x2, 3x3 ou Personalizada) na linha de baixo e jogue contra os bots. Os botões **Teste** no canto dão Essência, zeram a conta ou liberam todos os personagens.
 
-**Controles no editor:** WASD move, **J** (segurar) ataca, **K** e **L** usam as habilidades, **Espaço** usa a especial, **Q** usa o frasco e **E** abre o baú por perto. O mouse funciona como um dedo, então dá para testar o analógico e os botões da tela.
+**Controles no editor:** WASD move, **J** (segurar) ataca, **K** e **L** usam as habilidades, **Espaço** usa a especial, **Q** usa o frasco, **E** abre o baú por perto, **T** troca o alvo travado e **Enter** abre o chat. O mouse funciona como um dedo, então dá para testar o analógico e os botões da tela.
 
 **Mira:** toque rápido no botão da habilidade usa a mira automática. Arrastar o botão mira em qualquer direção, com um indicador no chão, e soltar lança; arrastar de volta para o botão cancela. No teclado, segure **K**, **L** ou **Espaço** e aponte com o mouse; soltar lança.
 
 **Placar completo:** toque no placar no alto da tela (ou **Tab** no teclado) para ver cada time com o total de abates e a meta e, de cada jogador, rosto do campeão, apelido, nível, A/M/A (abates, mortes, assistências), dano em heróis, itens e os atributos que os itens dão. O apelido se escolhe no menu.
+
+**HUD da partida** (esboço do Caio): no topo, os avisos de mortes e abates (cada um aparece por 4 s e some) e a barra com seu A/M/A, o tempo e os abates dos times (o seu em azul). No canto superior direito, o minimapa e, ao lado, **Visão livre**, **MIC**, **Áudio de equipe** e **Chat**. Na esquerda, os retratos dos aliados com o tempo para renascer; embaixo, o analógico fixo, o retrato do seu campeão, a barra de vida com os atributos e, logo acima, os itens e o gold. À direita, Hab 1, Hab 2 e Especial em arco, o ataque básico embaixo delas e o botão pequeno **Trocar alvo** ao lado do ataque.
+
+- **Visão livre:** ligada, arrastar a tela (fora dos botões) move a vista pelo mapa até 45 m do campeão; desligar volta a câmera para ele.
+- **MIC e Áudio de equipe:** por enquanto só guardam o estado; a voz chega com a rede.
+- **Chat:** texto livre para a **Equipe** ou para **Todos** (os dois times) e mensagens rápidas. Enter envia, Esc fecha, e o teclado não move o campeão enquanto o chat está aberto. Por enquanto a mensagem só aparece nos seus avisos; com a rede ela vai para os outros.
+- **Trava de mira:** tocar num campeão inimigo trava nele (anel vermelho embaixo); tocar de novo solta. O ataque básico e o toque rápido das habilidades vão nele enquanto estiver no alcance. A trava solta quando ele morre, some na névoa ou passa de 10 m. Arrastar o botão continua mirando à mão. **Trocar alvo** passa para o próximo inimigo a até 10 m, do mais perto para o mais longe. Sem trava, a mira automática prefere campeão a mob, o mais perto.
+- **Editar HUD** (botão no menu, fora da partida): arraste qualquer peça para mover; toque nela para mudar tamanho (60% a 160%) e opacidade; sem peça escolhida, a barra muda a opacidade de todos os controles. **Salvar** guarda no aparelho, **Cancelar** descarta e **Voltar ao padrão** volta ao esboço.
 
 **No celular:** em **File > Build Profiles**, escolha Android, confira que a cena está na lista e clique em **Build And Run** com o aparelho conectado no modo de desenvolvedor.
 
@@ -112,6 +120,6 @@ As regras de visão estão em `Assets/Scripts/Core/Vision/VisionRules.cs` (alcan
 ## Limitações conhecidas
 
 - Ainda é **local contra bots** (um jogador por aparelho; os outros são bots). O online com vários jogadores entra com o Photon Fusion (próximo passo).
-- A interface é IMGUI provisória e os botões são quadrados translúcidos.
+- A interface é IMGUI provisória e os botões são quadrados translúcidos; a posição de cada peça segue o esboço e pode ser mudada em Editar HUD.
 - O pipeline é o URP, com dois perfis de gráficos (**Leve**, o padrão, e **Alto**, com sombra do sol e MSAA), trocados no menu. A opção de 120 fps (`TargetFrameRate` no `PrototypeBootstrap`) será ajustada quando medirmos num aparelho real.
 - Os bots ainda morrem bastante para mobs e guardas; o equilíbrio deles segue sendo ajustado nas simulações.
