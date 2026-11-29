@@ -255,6 +255,7 @@ namespace Arena.Game
         /// <summary>Quem atacar depois de perder o alvo: o comprador do baú (guardas) ou quem está na área do grupo.</summary>
         private Damageable NextTarget()
         {
+            if (IsGuard) return GuardedShop != null ? GuardedShop.CurrentBuyerNearby() : null;
             var fighter = NearestFighter(out _);
             if (fighter != null) return fighter;
             if (GuardedShop != null) return GuardedShop.CurrentBuyerNearby();
@@ -357,7 +358,8 @@ namespace Arena.Game
                 }
             }
 
-            if (_target != null)
+            // Guardas do baú ficam fora: atacam só o comprador e quem bate neles (GDD, Lojas).
+            if (_target != null && !IsGuard)
             {
                 // Ataca os dois: durante a luta, vai no jogador mais perto (bater no mob o manda atrás de quem foge).
                 _retargetTimer -= dt;
