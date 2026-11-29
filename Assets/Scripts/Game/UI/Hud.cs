@@ -84,7 +84,7 @@ namespace Arena.Game
                 "<color=#66B3FF>" + st.Kills(0) + "</color>   " + clock + "   <color=#FF6666>" + st.Kills(1) + "</color>",
                 new GUIStyle(_center) { richText = true });
             GUI.Label(new Rect(Screen.width / 2f - 170 * S, 36 * S, 340 * S, 26 * S),
-                "Meta: " + st.Rules.KillTarget + " abates  ·  gold x" + GoldRules.Multiplier(st.Elapsed).ToString("0.0") + "  ·  toque: placar", new GUIStyle(_small) { alignment = TextAnchor.MiddleCenter });
+                match.ModeLabel + "  ·  meta " + st.Rules.KillTarget + " abates  ·  gold x" + GoldRules.Multiplier(st.Elapsed).ToString("0.0") + "  ·  toque: placar", new GUIStyle(_small) { alignment = TextAnchor.MiddleCenter });
             // Tocar no placar abre e fecha o placar completo (tab).
             if (st.Phase != MatchPhase.Ended && GUI.Button(new Rect(Screen.width / 2f - 170 * S, 8 * S, 340 * S, 58 * S), GUIContent.none, GUIStyle.none))
                 _tabOpen = !_tabOpen;
@@ -151,8 +151,11 @@ namespace Arena.Game
         private void DrawScoreboard(MatchManager match)
         {
             float w = Mathf.Min(Screen.width - 40 * S, 900 * S);
-            float rowH = 74 * S, headerH = 40 * S;
-            float h = headerH + _tabOrder.Count * rowH + 16 * S;
+            float headerH = 40 * S, teamH = 26 * S;
+            // Até 10 jogadores (5x5): as linhas encolhem para o placar caber na tela.
+            float room = Screen.height - 84 * S - headerH - 2 * teamH - 16 * S;
+            float rowH = Mathf.Min(74 * S, room / Mathf.Max(1, _tabOrder.Count));
+            float h = headerH + 2 * teamH + _tabOrder.Count * rowH + 16 * S;
             var rect = new Rect(Screen.width / 2f - w / 2f, 74 * S, w, h);
             PlayerControls.BlockedRect = rect;
             Box(rect, new Color(0.03f, 0.03f, 0.07f, 0.92f));
@@ -160,11 +163,23 @@ namespace Arena.Game
             if (GUI.Button(new Rect(rect.xMax - 44 * S, rect.y + 6 * S, 36 * S, 30 * S), "X", _button)) _tabOpen = false;
 
             float y = rect.y + headerH;
-            float tile = 30 * S, gap = 4 * S;
+            float tile = Mathf.Clamp(rowH - 40 * S, 14 * S, 30 * S), gap = 4 * S;
+            var st = match.State;
+            int lastTeam = -1;
             foreach (var c in _tabOrder)
             {
                 if (!_tabLine.TryGetValue(c, out var line)) continue;
                 bool ally = c.Team == Player.Team;
+                // Cabeçalho de cada time com o total de abates (o que conta para a vitória).
+                if (c.Team != lastTeam)
+                {
+                    lastTeam = c.Team;
+                    string side = c.Team == 0 ? "azul" : "vermelho";
+                    string head = (ally ? "Seu time" : "Inimigos") + " (" + side + ")  ·  " + st.Kills(c.Team) + " / " + st.Rules.KillTarget + " abates";
+                    GUI.Label(new Rect(rect.x + 14 * S, y, w - 28 * S, teamH),
+                        "<color=" + (c.Team == 0 ? "#66B3FF" : "#FF6666") + ">" + head + "</color>", new GUIStyle(_small) { richText = true });
+                    y += teamH;
+                }
                 var row = new Rect(rect.x + 8 * S, y, w - 16 * S, rowH - 6 * S);
                 Box(row, c == Player ? new Color(1f, 1f, 1f, 0.10f) : new Color(1f, 1f, 1f, 0.04f));
                 Box(new Rect(row.x, row.y, 5 * S, row.height), ally ? new Color(0.4f, 0.7f, 1f) : new Color(1f, 0.4f, 0.4f));
@@ -179,7 +194,7 @@ namespace Arena.Game
                 GUI.Label(new Rect(left, row.y + 2 * S, row.xMax - left - 6 * S, 26 * S), line, _small);
 
                 // Itens: ícones na ordem do inventário.
-                float ix = left, iy = row.y + 30 * S;
+                float ix = left, iy = row.y + 28 * S;
                 var items = c.Inventory.Items;
                 for (int i = 0; i < items.Count; i++)
                 {
@@ -726,20 +741,35 @@ namespace Arena.Game
         private void DrawEnd(MatchManager match)
         {
             var st = match.State;
-            var rect = new Rect(Screen.width / 2f - 260 * S, Screen.height / 2f - 160 * S, 520 * S, 320 * S);
+            // Linhas por time (até 5 cada); a caixa cresce com o número de jogadores.
+            float line = (match.Champions.Count > 4 ? 24f : 30f) * S, teamH = 28 * S;
+            float h = 60 * S + 2 * teamH + match.Champions.Count * line + 110 * S;
+            var rect = new Rect(Screen.width / 2f - 280 * S, Screen.height / 2f - h / 2f, 560 * S, h);
             PlayerControls.BlockedRect = rect;
             Box(rect, new Color(0, 0, 0, 0.85f));
             string title = st.Winner == MatchState.Draw ? "Empate" : st.Winner == MatchManager.LocalTeam ? "Vitória!" : "Derrota";
             GUI.Label(new Rect(rect.x, rect.y + 10 * S, rect.width, 40 * S), title, new GUIStyle(_center) { fontSize = Mathf.RoundToInt(32 * S) });
             float y = rect.y + 60 * S;
-            foreach (var c in match.Champions)
+            var rich = new GUIStyle(_small) { richText = true };
+            for (int team = 0; team < MatchSetup.TeamCount; team++)
             {
-                bool mvp = c == match.BestOf(c.Team);
-                string tag = mvp ? (c.Team == st.Winner ? "  [MVP]" : "  [destaque]") : "";
-                GUI.Label(new Rect(rect.x + 20 * S, y, rect.width - 40 * S, 26 * S),
-                    c.DisplayName + "  " + c.Kills + "/" + c.Deaths + "/" + c.AssistCount + "  ·  dano " +
-                    Mathf.RoundToInt(c.DamageDealtToHeroes) + "  ·  pontos " + match.ScoreOf(c).ToString("0.0") + tag, _small);
-                y += 30 * S;
+                string side = team == 0 ? "Azul" : "Vermelho";
+                string mark = team == st.Winner ? "  · venceu" : "";
+                GUI.Label(new Rect(rect.x + 20 * S, y, rect.width - 40 * S, teamH),
+                    "<color=" + (team == 0 ? "#66B3FF" : "#FF6666") + "><b>" + side + (team == MatchManager.LocalTeam ? " (seu time)" : "") +
+                    "  ·  " + st.Kills(team) + " abates" + mark + "</b></color>", rich);
+                y += teamH;
+                foreach (var c in match.Champions)
+                {
+                    if (c.Team != team) continue;
+                    bool mvp = c == match.BestOf(c.Team);
+                    string tag = mvp ? (c.Team == st.Winner ? "  [MVP]" : "  [destaque]") : "";
+                    string nick = string.IsNullOrEmpty(c.Nickname) ? "" : c.Nickname + " · ";
+                    GUI.Label(new Rect(rect.x + 34 * S, y, rect.width - 54 * S, line),
+                        nick + c.DisplayName.Split(',')[0] + "  " + c.Kills + "/" + c.Deaths + "/" + c.AssistCount + "  ·  dano " +
+                        Mathf.RoundToInt(c.DamageDealtToHeroes) + "  ·  pontos " + match.ScoreOf(c).ToString("0.0") + tag, _small);
+                    y += line;
+                }
             }
             GUI.Label(new Rect(rect.x, rect.yMax - 100 * S, rect.width, 30 * S),
                 "+" + ProfileStore.LastReward + " " + ProfileRules.CurrencyName + "  (total " + ProfileStore.Current.Currency + ")",

@@ -198,6 +198,9 @@ namespace Arena.Game
         {
             float delta = newMax - MaxHealth;
             MaxHealth = newMax;
+            // Morto continua morto: subir de nível com XP de assistência durante o renascimento (comum nos times)
+            // dava vida ao corpo e o deixava "vivo" com o controle de movimento desligado.
+            if (Health <= 0f) return;
             Health = Mathf.Clamp(Health + Mathf.Max(0f, delta), 0f, MaxHealth);
         }
     }

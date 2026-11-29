@@ -104,6 +104,8 @@ namespace Arena.Game
         public MobGroup Group { get; private set; }
         /// <summary>Lutando ou voltando para casa.</summary>
         public bool InCombat => !IsDead && (_target != null || _returning);
+        /// <summary>Quem o mob está atacando agora (nulo fora de luta). Usado pelo bot para revidar os guardas do baú.</summary>
+        public Damageable Target => _target;
         /// <summary>Chegou ao ponto de patrulha atual do grupo (ou não patrulha).</summary>
         public bool AtPatrolPoint { get; private set; } = true;
         /// <summary>Desligado até o baú precisar dele (guardas que chegam com o tempo).</summary>

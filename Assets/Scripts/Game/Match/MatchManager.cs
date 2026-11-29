@@ -32,10 +32,22 @@ namespace Arena.Game
             Instance = this;
         }
 
-        public void Begin(MatchRules rules)
+        /// <summary>Nome do modo ("1x1", "3x3", "Personalizada 4x4") para o placar.</summary>
+        public string ModeLabel { get; private set; } = "1x1";
+
+        public void Begin(MatchRules rules, string modeLabel = "1x1")
         {
+            ModeLabel = modeLabel;
             State = new MatchState(rules);
-            AddFeed("Partida iniciada: " + Mathf.RoundToInt(rules.DurationSeconds / 60f) + " min ou " + rules.KillTarget + " abates.");
+            AddFeed("Partida " + modeLabel + " iniciada: " + Mathf.RoundToInt(rules.DurationSeconds / 60f) + " min ou " + rules.KillTarget + " abates do time.");
+        }
+
+        /// <summary>Campeões de um time, para o placar por time.</summary>
+        public int TeamSize(int team)
+        {
+            int n = 0;
+            foreach (var c in Champions) if (c.Team == team) n++;
+            return n;
         }
 
         public void Register(Champion champion)
@@ -121,7 +133,7 @@ namespace Arena.Game
             if (_endAnnounced) return;
             _endAnnounced = true;
             Time.timeScale = 0f;
-            AddFeed(State.Winner == MatchState.Draw ? "Empate!" : "Vitória do time " + (State.Winner + 1) + "!");
+            AddFeed(State.Winner == MatchState.Draw ? "Empate!" : "Vitória do time " + (State.Winner == 0 ? "azul" : "vermelho") + "!");
 
             // Moeda da conta (Essência) para o jogador local, usada na loja de personagens.
             foreach (var c in Champions)

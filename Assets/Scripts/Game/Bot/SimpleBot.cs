@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Arena.Game
 {
     /// <summary>
-    /// Bot simples para testar o 1x1 sem um segundo jogador: caça mobs, compra itens da sua lista,
+    /// Bot simples que ocupa as vagas sem jogador (aliados e inimigos, do 1x1 ao 5x5): caça mobs, compra itens da sua lista,
     /// luta quando vê o inimigo e foge com pouca vida. Não é para ser forte, só para dar ritmo ao teste.
     /// No mapa maior: persegue por alguns segundos o último lugar onde viu o inimigo e, se ficar preso numa rocha,
     /// dá um passo de lado. Sem ver o inimigo por 40 s e com mais de 40% de vida, vai caçá-lo na loja mítica da vez (a mesma
@@ -25,6 +25,7 @@ namespace Arena.Game
         private Vector3 _destination;
         private bool _hasDestination;
         private bool _retreating;
+        private float _retreatTime;
         /// <summary>Segundos que ainda persegue o último lugar onde viu o inimigo.</summary>
         private const float ChaseMemory = 4f;
         private Vector3 _lastSeenEnemy;
@@ -66,11 +67,21 @@ namespace Arena.Game
             var enemy = NearestEnemyHero(10f);
             // Não há cura na base: chegando lá sem inimigo por perto, para de fugir e volta a jogar
             // (antes ficava parado no renascimento até a partida acabar).
+            // Nos times os aliados ocupam as vagas em volta: vale chegar perto da vaga, e quem fica 15 s fugindo
+            // sem conseguir chegar (preso atrás de um aliado ou de uma rocha) também volta a jogar.
+            _retreatTime = _retreating ? _retreatTime + 0.2f : 0f;
             if (_retreating && enemy == null && !_self.FlaskActive &&
-                Combat.FlatDistance(transform.position, _self.SpawnPoint) < 3f)
+                (Combat.FlatDistance(transform.position, _self.SpawnPoint) < 4f || _retreatTime > 15f))
                 _retreating = false;
             if (_retreating)
             {
+                // Mob perseguindo até a base: fugir não adianta mais, então revida.
+                var chaser = MobAttackingMe(4f);
+                if (chaser != null && enemy == null && Combat.FlatDistance(transform.position, _self.SpawnPoint) < 6f)
+                {
+                    Fight(chaser);
+                    return;
+                }
                 _self.SetAttackHeld(enemy != null && Combat.FlatDistance(enemy.transform.position, transform.position) < _self.BasicRange);
                 GoTo(_self.SpawnPoint);
                 return;
@@ -91,6 +102,30 @@ namespace Arena.Game
             {
                 _self.SetAttackHeld(false);
                 GoTo(_lastSeenEnemy);
+                return;
+            }
+
+            // Comprou: os guardas do baú vão atrás do comprador. Em vez de ficar parado apanhando até a entrega,
+            // sai de perto (rumo à base) e espera o item chegar longe deles.
+            var waiting = ShopWithMyOrder();
+            if (waiting != null)
+            {
+                _self.SetAttackHeld(false);
+                Vector3 away = _self.SpawnPoint - waiting.transform.position;
+                away.y = 0f;
+                GoTo(waiting.transform.position + (away.sqrMagnitude > 0.01f ? away.normalized : Vector3.left) * 14f);
+                return;
+            }
+            // Guarda atrás dele (a mira automática acertou um): revida com vida boa, senão volta para a base.
+            var guard = GuardAttackingMe(10f);
+            if (guard != null)
+            {
+                if (hp > 0.5f) Fight(guard);
+                else
+                {
+                    _self.SetAttackHeld(false);
+                    GoTo(_self.SpawnPoint);
+                }
                 return;
             }
 
@@ -161,14 +196,18 @@ namespace Arena.Game
         private void Farm()
         {
             Mob best = null;
-            float bestDistance = float.MaxValue;
+            float bestDistance = float.MaxValue, bestScore = float.MaxValue;
             foreach (var mob in Mob.All)
             {
                 if (mob.IsDead || mob.GuardedShop != null) continue;
                 float d = Combat.FlatDistance(mob.transform.position, transform.position);
-                if (d < bestDistance)
+                // Nos times, mob que um aliado já está farmando (e de que este bot ainda está longe) vale menos:
+                // os bots se espalham pelo mapa em vez de irem todos no mesmo acampamento.
+                float score = d > 4f && AllyNear(mob.transform.position, 4f) ? d + 12f : d;
+                if (score < bestScore)
                 {
                     best = mob;
+                    bestScore = score;
                     bestDistance = d;
                 }
             }
@@ -181,6 +220,39 @@ namespace Arena.Game
             _self.SetAttackHeld(bestDistance < _self.BasicRange + 0.5f);
             GoTo(bestDistance > _self.BasicRange * 0.8f ? best.transform.position : transform.position);
             if (bestDistance < 3f && _self.CooldownLeft[Champion.SlotAbility2] <= 0f) _self.TryCast(Champion.SlotAbility2);
+        }
+
+        private ShopStation ShopWithMyOrder()
+        {
+            foreach (var shop in MatchManager.Instance.Shops)
+                if (shop.ActiveOrderOf(_self) != null) return shop;
+            return null;
+        }
+
+        private Mob GuardAttackingMe(float range) => MobAttackingMe(range, true);
+
+        private Mob MobAttackingMe(float range, bool guardsOnly = false)
+        {
+            Mob best = null;
+            float bestDistance = range;
+            foreach (var mob in Mob.All)
+            {
+                if (mob.IsDead || (guardsOnly && mob.GuardedShop == null) || mob.Target != _self) continue;
+                float d = Combat.FlatDistance(mob.transform.position, transform.position);
+                if (d < bestDistance)
+                {
+                    best = mob;
+                    bestDistance = d;
+                }
+            }
+            return best;
+        }
+
+        private bool AllyNear(Vector3 point, float radius)
+        {
+            foreach (var c in MatchManager.Instance.Champions)
+                if (c != _self && c.Team == _self.Team && !c.IsDead && Combat.FlatDistance(c.transform.position, point) < radius) return true;
+            return false;
         }
 
         private Champion NearestEnemyHero(float range)

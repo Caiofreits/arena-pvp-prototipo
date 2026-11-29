@@ -1,4 +1,4 @@
-# Arena PvP: protótipo 1x1
+# Arena PvP: protótipo (1x1 a 5x5)
 
 Base do protótipo da arena PvP mobile descrita no [GDD (v0.2)](https://claude.ai/artifact/Ew18wrH3nDFvEPyPENEWXW). Tudo é original: personagens e mobs ainda são blocos, e o cenário é gerado por código (sem arquivos de arte).
 
@@ -6,7 +6,7 @@ Base do protótipo da arena PvP mobile descrita no [GDD (v0.2)](https://claude.a
 
 ## O que já tem
 
-- **1x1 completo contra um bot:** 10 min ou 10 abates, morte súbita de até 2 min no empate, renascimento de 5 a 9 s conforme o nível e 3 s de proteção ao renascer.
+- **Modos 1x1, 2x2, 3x3 e personalizada (até 5x5)**, escolhidos no menu. As vagas sem jogador ficam com bots aliados e inimigos, cada um com um personagem diferente, nascendo em volta da base do time. Vence o time que chega primeiro à meta de abates (10 no 1x1, 15 no 2x2, 20 no 3x3, 25 no 4x4, 30 no 5x5) ou que tiver mais abates ao fim dos 10 min; empate vai para a morte súbita de até 2 min. Na personalizada dá para escolher de 1x1 a 5x5, de 5 a 20 min e a meta. Renascimento de 5 a 9 s pelo tempo de partida e 3 s de proteção ao renascer.
 - **Torvak, Nyra e Art** com ataque básico, 2 habilidades e as 3 passivas de cada um, cada um com modelo 3D próprio (feito de blocos, descrito no JSON).
 - **Animação própria de cada golpe:** pose do corpo, rastro, corte em meia-lua, ondas, colunas, lâminas e tremor de câmera, tudo configurável no JSON do personagem.
 - **Loja de personagens:** no menu, cada personagem gira num pedestal mostrando os movimentos dos golpes. Comprar usa Essência, a moeda ganha ao fim de cada partida (60, mais 40 na vitória e 20 para o MVP). Torvak vem liberado; Nyra e Art custam 450, e a conta começa com 500. Por enquanto a conta fica salva no aparelho.
@@ -26,7 +26,7 @@ Base do protótipo da arena PvP mobile descrita no [GDD (v0.2)](https://claude.a
 2. No Unity Hub, clique em **Add > Add project from disk** e escolha esta pasta. Se o Hub oferecer outra versão 6000.0.x, pode aceitar.
 3. Quando aparecer o aviso do **Input System** perguntando se quer ativar o novo sistema de entrada, responda **Yes**. O editor vai reiniciar.
 4. No menu **Arena > Criar cena do protótipo**, a cena `Assets/Scenes/Prototipo1x1.unity` é criada e colocada no build.
-5. Aperte **Play**, compre ou escolha o personagem na loja e jogue contra o bot. Os botões **Teste** no canto dão Essência, zeram a conta ou liberam todos os personagens.
+5. Aperte **Play**, compre ou escolha o personagem na loja escolha o modo (1x1, 2x2, 3x3 ou Personalizada) na linha de baixo e jogue contra os bots. Os botões **Teste** no canto dão Essência, zeram a conta ou liberam todos os personagens.
 
 **Controles no editor:** WASD move, **J** (segurar) ataca, **K** e **L** usam as habilidades, **Espaço** usa a especial, **Q** usa o frasco e **E** abre o baú por perto. O mouse funciona como um dedo, então dá para testar o analógico e os botões da tela.
 
@@ -68,6 +68,7 @@ O kit não instala hooks, servidores MCP nem nada fora desta pasta.
 | Teto e queda de dano das especiais, crítico, armadura | `Assets/Scripts/Core/Combat/Damage.cs` |
 | Tempo de partida, meta de abates, renascimento | `Assets/Scripts/Core/Match/Match.cs` |
 | Mobs e guardiões | `Assets/Scripts/Game/Mobs/Mob.cs` |
+| Modos de partida (jogadores por time, tempo, meta de abates) e vagas de nascimento | `Assets/Scripts/Core/Match/MatchSetup.cs` |
 | Tamanho da arena por modo (120 x 60 no 1x1/2x2, 160 x 80 no 3x3 a 5x5), quantidades e posições de lojas, acampamentos, grupos soltos e renascimentos, gold por mob por tamanho | `Assets/Scripts/Core/Match/ArenaSizeRules.cs` (usado por `ArenaLayout` em `Assets/Scripts/Game/Map/MapTheme.cs`) |
 | Cores, luz, névoa, obstáculos, arbustos e platôs de cada mapa (um arquivo por mapa) | `Assets/Resources/Conteudo/Mapas/` |
 | Alcance da visão, arbusto e terreno alto | `Assets/Scripts/Core/Vision/VisionRules.cs` |
@@ -103,7 +104,7 @@ As regras de visão estão em `Assets/Scripts/Core/Vision/VisionRules.cs` (alcan
 
 ## Limitações conhecidas
 
-- Ainda é **local contra bot**. O online com 2 jogadores entra com o Photon Fusion (próximo passo).
+- Ainda é **local contra bots** (um jogador por aparelho; os outros são bots). O online com vários jogadores entra com o Photon Fusion (próximo passo).
 - A interface é IMGUI provisória e os botões são quadrados translúcidos.
 - O pipeline é o padrão (Built-in). URP e a opção de 120fps (`TargetFrameRate` no `PrototypeBootstrap`) serão ajustados quando medirmos num aparelho real.
 - Este código foi escrito sem compilar num editor Unity. Se aparecer algum erro de compilação ao abrir, ele deve ser pequeno; é só colar a mensagem que eu corrijo.
