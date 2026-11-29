@@ -74,7 +74,7 @@ namespace Arena.Core.Data
         public string color;
         /// <summary>Cor de destaque (brilho, faíscas). Vazio = branco.</summary>
         public string accent;
-        /// <summary>Movimento do corpo: lunge, spin, raise, throw, crouch, slash, slam, none.</summary>
+        /// <summary>Movimento do corpo: lunge, slash, thrust, spin, raise, throw, crouch, slam, none.</summary>
         public string pose;
         /// <summary>Forma do golpe na tela: arc (corte), thrust (estocada), none.</summary>
         public string swing;
@@ -225,7 +225,11 @@ namespace Arena.Core.Data
 
         public static T Parse<T>(string value) where T : struct
         {
-            if (Enum.TryParse(value, true, out T result)) return result;
+            // Só aceita o nome de um valor do enum. Enum.TryParse sozinho também aceita números ("7")
+            // e listas ("Normal, Raro"), o que deixaria passar erro de digitação no JSON como valor inexistente.
+            if (!string.IsNullOrEmpty(value) && Enum.TryParse(value, true, out T result) &&
+                string.Equals(Enum.GetName(typeof(T), result), value.Trim(), StringComparison.OrdinalIgnoreCase))
+                return result;
             throw new FormatException("Valor inválido para " + typeof(T).Name + ": " + value);
         }
     }
