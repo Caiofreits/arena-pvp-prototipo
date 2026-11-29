@@ -128,7 +128,13 @@ Shader "Arena/VertexLit"
                 if (_ArenaFogOn > 0.5)
                 {
                     float2 fogUv = (i.positionWS.xz - _ArenaFogRect.xy) * _ArenaFogRect.zw;
-                    half seen = SAMPLE_TEXTURE2D(_ArenaFogTex, sampler_ArenaFogTex, fogUv).r;
+                    // 4 amostras a ~0,75 m em volta e uma curva suave: a borda vira um círculo, sem os degraus de 1 m da grade.
+                    float2 o = _ArenaFogRect.zw * 0.75;
+                    half seen = SAMPLE_TEXTURE2D(_ArenaFogTex, sampler_ArenaFogTex, fogUv + float2(o.x, o.y)).r
+                              + SAMPLE_TEXTURE2D(_ArenaFogTex, sampler_ArenaFogTex, fogUv + float2(-o.x, o.y)).r
+                              + SAMPLE_TEXTURE2D(_ArenaFogTex, sampler_ArenaFogTex, fogUv + float2(o.x, -o.y)).r
+                              + SAMPLE_TEXTURE2D(_ArenaFogTex, sampler_ArenaFogTex, fogUv + float2(-o.x, -o.y)).r;
+                    seen = smoothstep(0.15, 0.85, seen * 0.25);
                     half gray = dot(lit, half3(0.299, 0.587, 0.114));
                     half3 hidden = lerp(gray.xxx, lit, 0.3) * 0.4 + _ArenaFogTint.rgb * 0.08;
                     lit = lerp(hidden, lit, seen);
