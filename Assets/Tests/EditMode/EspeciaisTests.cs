@@ -177,6 +177,7 @@ namespace Arena.Core.Tests
                 Assert.LessOrEqual(s.slow, ControlSpecial.MaxSlow, s.id);
                 Assert.LessOrEqual(s.slowDuration, ControlSpecial.MaxSlowSeconds, s.id);
                 Assert.IsTrue(s.root > 0f || s.stun > 0f || s.slow > 0f || s.knockback != 0f, s.id + " precisa controlar");
+                Assert.LessOrEqual(TotalBase(s), ControlSpecial.MaxBaseDamage, s.id + " dano de Controle é cerca de metade");
                 Assert.That(s.cooldown, Is.InRange(70f, 90f), s.id + " recarga");
             }
         }

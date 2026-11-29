@@ -20,6 +20,8 @@ namespace Arena.Core
         public const float MaxDisableSeconds = 1.5f;
         public const float MaxSlow = 0.5f;
         public const float MaxSlowSeconds = 2f;
+        /// <summary>Cerca de metade do dano de uma especial de Dano (380 a 500): no máximo 250 de base.</summary>
+        public const float MaxBaseDamage = 250f;
 
         /// <summary>Tempo de prender ou atordoar dentro do limite.</summary>
         public static float ClampDisable(float seconds) => Clamp(seconds, 0f, MaxDisableSeconds);
