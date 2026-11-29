@@ -197,7 +197,12 @@ namespace Arena.Game
             }
 
             // Painel de detalhes ao lado do inventário.
-            if (_inspected != null && !Player.Inventory.Items.Contains(_inspected)) _inspected = null;
+            if (_inspected != null && !IsOwned(Player.Inventory.Items, _inspected)) _inspected = null;
+            static bool IsOwned(System.Collections.Generic.IReadOnlyList<OwnedItem> list, OwnedItem item)
+            {
+                for (int i = 0; i < list.Count; i++) if (list[i] == item) return true;
+                return false;
+            }
             if (_inspected != null && (Controls == null || Controls.OpenShop == null))
             {
                 float dw = 300 * S;
