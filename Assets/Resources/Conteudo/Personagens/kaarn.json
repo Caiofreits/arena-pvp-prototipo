@@ -74,6 +74,23 @@
       "hits": 2,
       "description": "Dois cortes de garra em cone de 2,5 m.",
       "vfx": {"pose": "slash", "impact": "burst", "color": "#C8C8C8", "accent": "#C8553D", "swing": "arc"}
+    },
+    {
+      "id": "esp_salto_devastador",
+      "name": "Salto Devastador",
+      "shape": "GroundCircle",
+      "baseDamage": 450,
+      "ratio": 1.1,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 80,
+      "range": 7,
+      "radius": 3.5,
+      "delay": 0.6,
+      "isSpecial": true,
+      "specialKind": "Damage",
+      "description": "Golpe de 3,5 m que cai 0,6 s depois, até 7 m à frente.",
+      "vfx": {"pose": "crouch", "impact": "ring", "color": "#B5703A", "accent": "#FFE0A0", "particles": 16, "shake": 1, "scale": 1.1}
     }
   ]
 }

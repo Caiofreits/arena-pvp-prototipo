@@ -14,6 +14,7 @@ namespace Arena.Game
     {
         private static readonly Color AbilityColor = new Color(1f, 0.85f, 0.3f);
         private static readonly Color SpecialColor = new Color(1f, 0.4f, 0.1f);
+        private static readonly Color SupportColor = new Color(0.35f, 1f, 0.55f);
 
         /// <returns>False se a habilidade não pôde ser usada (ex.: Passo Sombrio sem alvo); a recarga não é gasta.</returns>
         public static bool Cast(Champion caster, AbilityData ability, int slot, Vector3 aimPoint, Damageable target)
@@ -40,12 +41,26 @@ namespace Arena.Game
                 case "GroundRain":
                     caster.StartCoroutine(GroundRain(caster, ability, slot, aimPoint));
                     return true;
+                case "SupportPulse":
+                    caster.StartCoroutine(SupportPulse(caster, ability, slot));
+                    return true;
+                case "LeapStrike":
+                    caster.StartCoroutine(LeapStrike(caster, ability, slot, aimPoint));
+                    return true;
+                case "LineBursts":
+                    caster.StartCoroutine(LineBursts(caster, ability, slot));
+                    return true;
                 default:
                     Debug.LogWarning("Forma de habilidade desconhecida: " + ability.shape);
                     return false;
             }
         }
 
+        /// <summary>Formas que tiram o campeão do lugar: ficam travadas enquanto ele está preso.</summary>
+        public static bool MovesCaster(AbilityData ability)
+        {
+            return ability.shape == "Dash" || ability.shape == "TeleportBehind" || ability.shape == "LeapStrike";
+        }
 
         /// <summary>Dano da habilidade antes de armadura: base × nível + parte do Dano/Poder mágico, com bônus de itens.</summary>
         public static float DamageOf(Champion caster, AbilityData ability)
@@ -71,13 +86,19 @@ namespace Arena.Game
         private static void ApplyOnHit(Damageable target, AbilityData ability, Vector3 pushDirection)
         {
             if (ability.slow > 0f) target.Status.AddSlow(ability.slow, ability.slowDuration > 0f ? ability.slowDuration : 1f);
-            if (ability.knockback > 0f && target is Champion c) c.Push(pushDirection.normalized * ability.knockback);
+            // Empurrão positivo afasta; negativo puxa para perto de quem usou.
+            if (ability.knockback != 0f && target is Champion c) c.Push(pushDirection.normalized * ability.knockback);
+            // Especiais de Controle prendem ou atordoam no máximo 1,5 s (GDD).
+            if (ability.root > 0f) target.Status.AddRoot(ability.isSpecial ? ControlSpecial.ClampDisable(ability.root) : ability.root);
+            if (ability.stun > 0f) target.Status.AddStun(ability.isSpecial ? ControlSpecial.ClampDisable(ability.stun) : ability.stun);
         }
 
         private static IEnumerator Dash(Champion caster, AbilityData ability, int slot)
         {
             caster.Busy = true;
-            const float duration = 0.2f;
+            // Investida que atravessa (Estouro da Manada) é mais longa e arrasta todos no caminho.
+            float duration = ability.pierce ? 0.45f : 0.2f;
+            HashSet<Damageable> struck = ability.pierce ? new HashSet<Damageable>() : null;
             Vector3 dir = caster.Facing;
             var style = caster.StyleOf(ability);
             Vfx.Cast(caster, style, ability.radius + 1f);
@@ -88,6 +109,21 @@ namespace Arena.Game
                 float step = ability.range / duration * Time.deltaTime;
                 caster.ForcedMove(dir * step);
                 travelled += step;
+                if (struck != null)
+                {
+                    Combat.EnemiesInRadius(caster.transform.position + dir * 0.6f, ability.radius, caster.Team, PierceBuffer);
+                    for (int i = 0; i < PierceBuffer.Count; i++)
+                    {
+                        var enemy = PierceBuffer[i];
+                        if (!struck.Add(enemy)) continue;
+                        Combat.Hit(caster, enemy, Request(caster, ability));
+                        ApplyOnHit(enemy, ability, dir);
+                        Vfx.Impact(enemy.transform.position, style, ability.radius);
+                        hit = true;
+                    }
+                    yield return null;
+                    continue;
+                }
                 var first = Combat.FirstEnemyInRadius(caster.transform.position + dir * 0.6f, ability.radius, caster.Team);
                 if (first != null)
                 {
@@ -103,8 +139,13 @@ namespace Arena.Game
             caster.OnAbilityResolved(slot, hit);
         }
 
+        /// <summary>Lista reutilizada pela investida que atravessa (roda a cada quadro da investida).</summary>
+        private static readonly List<Damageable> PierceBuffer = new List<Damageable>();
+
         private static IEnumerator SelfPulse(Champion caster, AbilityData ability, int slot)
         {
+            // Maré Rubra: a especial custa parte da vida de quem usa (nunca mata).
+            if (ability.selfHealthCost > 0f) caster.PayHealth(caster.MaxHealth * ability.selfHealthCost);
             float elapsed = 0f;
             bool hit = false;
             float interval = ability.tickInterval > 0f ? ability.tickInterval : 0.5f;
@@ -233,6 +274,14 @@ namespace Arena.Game
             Vfx.Cast(caster, style, ability.range);
             // A bola sai da mão quando o braço termina de arremessar, não com o braço ainda para trás.
             yield return new WaitForSeconds(ChampionRig.StrikeDelay);
+            // Tiro carregado (Tiro Silencioso): parado mirando antes de disparar.
+            if (ability.delay > 0f && !caster.IsDead)
+            {
+                caster.Busy = true;
+                if (caster.VisibleToLocal) Vfx.Flash(caster.transform.position + Vector3.up + caster.Facing * 0.6f, 0.6f, style.Accent);
+                yield return new WaitForSeconds(ability.delay);
+                caster.Busy = false;
+            }
             if (caster.IsDead) { caster.OnAbilityResolved(slot, false); yield break; }
             dir = caster.Facing;
             pos = caster.transform.position + Vector3.up + dir * 0.6f;
@@ -255,15 +304,25 @@ namespace Arena.Game
                 var first = Combat.FirstEnemyInRadius(new Vector3(pos.x, 0.5f, pos.z), ability.radius + 0.4f, caster.Team);
                 if (first != null)
                 {
-                    Combat.Hit(caster, first, Request(caster, ability));
-                    ApplyOnHit(first, ability, dir);
+                    // Com explosão, o dano sai todo da explosão (o alvo atingido fica no centro).
+                    if (ability.explodeRadius <= 0f)
+                    {
+                        Combat.Hit(caster, first, Request(caster, ability));
+                        ApplyOnHit(first, ability, dir);
+                    }
                     hit = true;
                     break;
                 }
                 yield return null;
             }
             Object.Destroy(ball);
-            Vfx.Impact(pos, style, ability.radius + 0.6f);
+            if (ability.explodeRadius > 0f)
+            {
+                Vector3 ground = new Vector3(pos.x, 0f, pos.z);
+                Vfx.Impact(ground, style, ability.explodeRadius);
+                hit |= Explode(caster, ability, ground, 1f, ability.explodeRadius);
+            }
+            else Vfx.Impact(pos, style, ability.radius + 0.6f);
             caster.OnAbilityResolved(slot, hit);
         }
 
@@ -275,7 +334,7 @@ namespace Arena.Game
             Vfx.Cast(caster, style, ability.radius);
             if (ability.delay > 0f) yield return new WaitForSeconds(ability.delay);
             Vfx.Impact(point, style, ability.radius);
-            bool hit = Explode(caster, ability, point, multiplier);
+            bool hit = Explode(caster, ability, point, multiplier, ability.radius);
 
             // Olho do Cataclismo: o Círculo Rúnico explode de novo, com metade do dano, 1 s depois.
             if (multiplier >= 1f && ability.id == "art_circulo_runico" && caster.Inventory.HasEffect("circulo_duplo"))
@@ -283,18 +342,18 @@ namespace Arena.Game
                 GroundTelegraph.Show(point, ability.radius, 1f, AbilityColor);
                 yield return new WaitForSeconds(1f);
                 Vfx.Impact(point, style, ability.radius * 0.8f);
-                hit |= Explode(caster, ability, point, 0.5f);
+                hit |= Explode(caster, ability, point, 0.5f, ability.radius);
             }
             caster.OnAbilityResolved(slot, hit);
         }
 
-        private static bool Explode(Champion caster, AbilityData ability, Vector3 point, float multiplier)
+        private static bool Explode(Champion caster, AbilityData ability, Vector3 point, float multiplier, float radius)
         {
             bool hit = false;
-            foreach (var enemy in Combat.EnemiesInRadius(point, ability.radius, caster.Team))
+            foreach (var enemy in Combat.EnemiesInRadius(point, radius, caster.Team))
             {
                 var request = Request(caster, ability, multiplier);
-                request.Falloff = SpecialFalloff.Multiplier(Combat.FlatDistance(enemy.transform.position, point), ability.radius);
+                request.Falloff = SpecialFalloff.Multiplier(Combat.FlatDistance(enemy.transform.position, point), radius);
                 Combat.Hit(caster, enemy, request);
                 ApplyOnHit(enemy, ability, enemy.transform.position - point);
                 hit = true;
@@ -334,6 +393,164 @@ namespace Arena.Game
                 }
             }
             caster.OnAbilityResolved(slot, hit);
+        }
+        /// <summary>
+        /// Especial de Suporte: em volta de si, vale para o próprio campeão e os aliados a até 6 m (cura, redução de dano,
+        /// aceleração). Inimigos perto podem ficar presos e invisíveis na área são revelados. Limites em <see cref="SupportSpecial"/>.
+        /// </summary>
+        private static IEnumerator SupportPulse(Champion caster, AbilityData ability, int slot)
+        {
+            var style = caster.StyleOf(ability);
+            float radius = ability.radius > 0f ? ability.radius : SupportSpecial.AllyRadius;
+            Vfx.Cast(caster, style, radius, 360f);
+            if (ability.delay > 0f) yield return new WaitForSeconds(ability.delay);
+            if (caster.IsDead) { caster.OnAbilityResolved(slot, false); yield break; }
+
+            Vector3 center = caster.transform.position;
+            if (caster.VisibleToLocal)
+            {
+                GroundTelegraph.Show(center, radius, 0.6f, SupportColor);
+                Vfx.Impact(center, style, radius);
+            }
+
+            float heal = SupportSpecial.ClampHeal(ability.allyHeal);
+            float reduction = SupportSpecial.ClampDamageReduction(ability.allyDamageReduction);
+            float attackSpeed = SupportSpecial.ClampAttackSpeed(ability.allyAttackSpeed);
+            float cooldownRate = SupportSpecial.ClampCooldownRate(ability.allyCooldownRate);
+            foreach (var ally in Combat.AlliesInRadius(center, radius, caster.Team))
+            {
+                if (heal > 0f) ally.AddHealOverTime(ally.MaxHealth * heal, SupportSpecial.HealSeconds);
+                // A chave é a especial: a mesma especial não acumula com ela mesma; especiais diferentes somam até 35%.
+                if (reduction > 0f) ally.Status.AddDamageReduction(ability.id, reduction, SupportSpecial.DamageReductionSeconds);
+                if (attackSpeed > 0f) ally.Status.AddAttackSpeedBonus(ability.id, attackSpeed, SupportSpecial.AccelerationSeconds);
+                if (cooldownRate > 0f) ally.Status.AddCooldownRate(ability.id, cooldownRate, SupportSpecial.AccelerationSeconds);
+                if (ally != caster && ally.VisibleToLocal) Vfx.Flash(ally.transform.position + Vector3.up, 0.8f, style.Color);
+            }
+
+            bool hit = false;
+            float inner = ability.innerRadius > 0f ? ability.innerRadius : SupportSpecial.RootRadius;
+            if (ability.root > 0f || ability.baseDamage > 0f)
+            {
+                float root = SupportSpecial.ClampRoot(ability.root);
+                foreach (var enemy in Combat.EnemiesInRadius(center, inner, caster.Team))
+                {
+                    if (ability.baseDamage > 0f)
+                    {
+                        var request = Request(caster, ability);
+                        request.Falloff = SpecialFalloff.Multiplier(Combat.FlatDistance(enemy.transform.position, center), inner);
+                        Combat.Hit(caster, enemy, request);
+                    }
+                    else if (enemy is Champion spotted)
+                    {
+                        // Sem dano não passa pelo Combat.Hit: revela aqui quem foi preso.
+                        VisionSystem.Spot(spotted, caster.Team);
+                        spotted.RevealSelf();
+                    }
+                    if (root > 0f) enemy.Status.AddRoot(root);
+                    hit = true;
+                }
+            }
+
+            // Luz do Farol: revela invisíveis em toda a área e eles não conseguem sumir de novo enquanto durar.
+            if (ability.revealDuration > 0f)
+            {
+                foreach (var enemy in Combat.EnemiesInRadius(center, radius, caster.Team, heroesOnly: true))
+                {
+                    if (!(enemy is Champion c)) continue;
+                    c.RevealFor(ability.revealDuration);
+                    VisionSystem.Spot(c, caster.Team, ability.revealDuration);
+                }
+            }
+            caster.OnAbilityResolved(slot, hit);
+        }
+
+        /// <summary>
+        /// Salta (ou surge, com delay 0) no ponto mirado até o alcance e explode em área na chegada
+        /// (Badalada Final, Colapso Estelar).
+        /// </summary>
+        private static IEnumerator LeapStrike(Champion caster, AbilityData ability, int slot, Vector3 point)
+        {
+            var style = caster.StyleOf(ability);
+            Vector3 start = caster.transform.position;
+            Vector3 to = point - start;
+            to.y = 0f;
+            if (to.magnitude > ability.range) to = to.normalized * ability.range;
+            Vector3 destination = ClampToArena(start + to);
+            to = destination - start;
+            to.y = 0f;
+            bool visible = caster.VisibleToLocal;
+            if (visible) GroundTelegraph.Show(destination, ability.radius, Mathf.Max(0.2f, ability.delay), SpecialColor);
+            Vfx.Cast(caster, style, ability.radius);
+            caster.Busy = true;
+            if (ability.delay <= 0f)
+            {
+                // Surge no ponto. Com rocha ou muro no caminho, vai andando até onde der (respeita colisão).
+                if (visible) Vfx.Impact(start, style, 1f);
+                if (ArenaGround.LineBlocked(start + Vector3.up, destination + Vector3.up)) caster.ForcedMove(to);
+                else caster.Teleport(destination);
+                if (visible && style.Trail) Vfx.AfterimageLine(caster, start, caster.transform.position, style.Color);
+            }
+            else
+            {
+                float t = 0f;
+                while (t < ability.delay && !caster.IsDead)
+                {
+                    float dt = Mathf.Min(Time.deltaTime, ability.delay - t);
+                    caster.ForcedMove(to * (dt / ability.delay));
+                    t += dt;
+                    yield return null;
+                }
+            }
+            caster.Busy = false;
+            if (caster.IsDead) { caster.OnAbilityResolved(slot, false); yield break; }
+            Vector3 landing = caster.transform.position;
+            landing.y = 0f;
+            if (caster.Rig != null && caster.VisibleToLocal) caster.Rig.Play(style.Pose);
+            Vfx.Impact(landing, style, ability.radius);
+            bool hit = Explode(caster, ability, landing, 1f, ability.radius);
+            caster.OnAbilityResolved(slot, hit);
+        }
+
+        /// <summary>Explosões em sequência numa linha à frente (Tempestade de Faíscas). Teto de 85% vale para o lançamento todo.</summary>
+        private static IEnumerator LineBursts(Champion caster, AbilityData ability, int slot)
+        {
+            var style = caster.StyleOf(ability);
+            int bursts = Mathf.Max(1, ability.hits);
+            float interval = ability.tickInterval > 0f ? ability.tickInterval : 0.25f;
+            Vector3 origin = caster.transform.position;
+            origin.y = 0f;
+            Vector3 dir = caster.Facing;
+            Vfx.Cast(caster, style, ability.range);
+            if (caster.VisibleToLocal)
+                for (int i = 0; i < bursts; i++)
+                    GroundTelegraph.Show(origin + dir * (ability.range * (i + 1) / bursts), ability.radius, interval * (i + 1), SpecialColor);
+            var capUsed = new Dictionary<Damageable, float>();
+            bool hit = false;
+            for (int i = 0; i < bursts && !caster.IsDead; i++)
+            {
+                yield return new WaitForSeconds(interval);
+                Vector3 p = origin + dir * (ability.range * (i + 1) / bursts);
+                Vfx.Impact(p, style, ability.radius);
+                foreach (var enemy in Combat.EnemiesInRadius(p, ability.radius, caster.Team))
+                {
+                    var request = Request(caster, ability);
+                    request.Falloff = SpecialFalloff.Multiplier(Combat.FlatDistance(enemy.transform.position, p), ability.radius);
+                    capUsed.TryGetValue(enemy, out float used);
+                    request.SpecialCapUsed = used;
+                    float dealt = Combat.Hit(caster, enemy, request);
+                    if (request.Falloff > 0f) capUsed[enemy] = used + dealt / request.Falloff;
+                    ApplyOnHit(enemy, ability, enemy.transform.position - p);
+                    hit = true;
+                }
+            }
+            caster.OnAbilityResolved(slot, hit);
+        }
+
+        private static Vector3 ClampToArena(Vector3 p)
+        {
+            const float margin = 0.6f;
+            float hx = ArenaLayout.Length * 0.5f - margin, hz = ArenaLayout.Width * 0.5f - margin;
+            return new Vector3(Mathf.Clamp(p.x, -hx, hx), p.y, Mathf.Clamp(p.z, -hz, hz));
         }
     }
 }

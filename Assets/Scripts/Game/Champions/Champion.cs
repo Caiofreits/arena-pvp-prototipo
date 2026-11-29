@@ -54,7 +54,8 @@ namespace Arena.Game
         public bool SpecialUnlocked => Level >= LevelGrowth.SpecialUnlockLevel;
         /// <summary>Dano do ataque básico: base × crescimento por nível + Dano dos itens.</summary>
         public float BasicDamage => Data.basicAttack.damage * LevelGrowth.DamageScaleAt(Level) + _stats.Get(StatType.Damage);
-        public float AttackInterval => Data.basicAttack.interval / (1f + _stats.Get(StatType.AttackSpeed));
+        /// <summary>Itens até +50% de velocidade de ataque; a aceleração das especiais de Suporte soma por cima.</summary>
+        public float AttackInterval => AttackSpeedRules.Interval(Data.basicAttack.interval, _stats.Get(StatType.AttackSpeed), Status.AttackSpeedBonus);
         public float MoveSpeed => Data.moveSpeed * (1f + _stats.Get(StatType.MoveSpeed)) * (1f + Status.SpeedBonus) *
                                   (1f - Mathf.Clamp01(Status.Slow));
         public float BasicRange => Data.basicAttack.range;
@@ -143,9 +144,11 @@ namespace Arena.Game
         /// <summary>Usa a habilidade do espaço (0, 1 ou 2 = especial). A mira é automática no alvo mais próximo.</summary>
         public bool TryCast(int slot)
         {
-            if (IsDead || Busy || slot < 0 || slot > 2) return false;
+            if (IsDead || Busy || slot < 0 || slot > 2 || Status.Stunned) return false;
             var ability = Abilities[slot];
             if (ability == null || CooldownLeft[slot] > 0f) return false;
+            // Preso não sai do lugar: investidas, teleportes e saltos ficam travados; o resto pode.
+            if (Status.Rooted && AbilityRunner.MovesCaster(ability)) return false;
             if (slot == SlotSpecial && !SpecialUnlocked) return false;
 
             float aimRange = Mathf.Max(ability.range, ability.radius) + 1f;
@@ -204,7 +207,11 @@ namespace Arena.Game
             if (IsDead) return;
             float dt = Time.deltaTime;
 
-            for (int i = 0; i < 3; i++) if (CooldownLeft[i] > 0f) CooldownLeft[i] -= dt;
+            // Aceleração do Suporte: só as habilidades 1 e 2 recarregam mais rápido; a especial não.
+            float abilityStep = AttackSpeedRules.CooldownStep(dt, Status.CooldownRateBonus);
+            if (CooldownLeft[SlotAbility1] > 0f) CooldownLeft[SlotAbility1] -= abilityStep;
+            if (CooldownLeft[SlotAbility2] > 0f) CooldownLeft[SlotAbility2] -= abilityStep;
+            if (CooldownLeft[SlotSpecial] > 0f) CooldownLeft[SlotSpecial] -= dt;
             if (BasicCooldownLeft > 0f) BasicCooldownLeft -= dt;
             if (_shieldItemCooldown > 0f) _shieldItemCooldown -= dt;
             if (_eclipseCooldown > 0f) _eclipseCooldown -= dt;
@@ -225,7 +232,7 @@ namespace Arena.Game
 
         private void Move(float dt)
         {
-            Vector3 dir = new Vector3(_moveInput.x, 0f, _moveInput.y);
+            Vector3 dir = Status.Rooted ? Vector3.zero : new Vector3(_moveInput.x, 0f, _moveInput.y);
             Vector3 velocity = dir * MoveSpeed + _push;
             bool moving = dir.sqrMagnitude > 0.01f;
             if (moving)
@@ -261,7 +268,7 @@ namespace Arena.Game
 
         private void TryBasicAttack()
         {
-            if (BasicCooldownLeft > 0f || Busy) return;
+            if (BasicCooldownLeft > 0f || Busy || Status.Stunned) return;
             var target = Combat.NearestEnemy(transform.position, BasicRange + 0.5f, Team);
             if (target == null) return;
             Face(target.transform.position - transform.position);
@@ -392,6 +399,12 @@ namespace Arena.Game
             if (Status.Reveal()) _passives.OnRevealed();
         }
 
+        /// <summary>Revelado por especial: sai da invisibilidade e não consegue sumir de novo por <paramref name="seconds"/>.</summary>
+        public void RevealFor(float seconds)
+        {
+            if (Status.RevealFor(seconds)) _passives.OnRevealed();
+        }
+
         /// <summary>Último campeão inimigo que causou dano nos últimos 10 s.</summary>
         public Champion KillCredit()
         {
@@ -474,6 +487,7 @@ namespace Arena.Game
             ResetHealth(MaxHealth);
             Teleport(SpawnPoint);
             _recentAttackers.Clear();
+            _passives.OnRespawn();
             NextHitBonus = 0f;
             StillTime = 0f;
             _faceLock = 0f;
@@ -501,6 +515,17 @@ namespace Arena.Game
                                   (Status.Invisible || !VisionSystem.IsVisibleTo(MatchManager.LocalTeam, this));
             _hiddenForLocal = hiddenForLocal;
             foreach (var r in _renderers) r.enabled = !hiddenForLocal;
+
+            // Borun: a casca engrossa com a Memória das Eras e com a Casca Milenar (até 12% maior).
+            float growth = _passives.BarkGrowth;
+            if (growth > 0f || _visual.localScale.x != 1f)
+            {
+                float target = 1f + BarkScale * growth;
+                float scale = Mathf.MoveTowards(_visual.localScale.x, target, Time.deltaTime * 0.5f);
+                _visual.localScale = new Vector3(scale, scale, scale);
+            }
         }
+
+        private const float BarkScale = 0.12f;
     }
 }

@@ -24,7 +24,7 @@
       "avanco",
       "eco_arcano"
     ],
-    "special": "esp_rastro_de_fogo",
+    "special": "esp_colapso_estelar",
     "description": "Assassino que caminha entre estrelas e explode ao chegar.",
     "price": 450,
     "model": {
@@ -70,6 +70,23 @@
       "tickInterval": 0.5,
       "description": "Explosão de estrelas em volta de si, raio de 2,5 m.",
       "vfx": {"pose": "raise", "impact": "burst", "color": "#FFD36B", "accent": "#C8C8FF", "particles": 12, "shake": 0.2}
+    },
+    {
+      "id": "esp_colapso_estelar",
+      "name": "Colapso Estelar",
+      "shape": "LeapStrike",
+      "baseDamage": 430,
+      "ratio": 1,
+      "scalesWith": "Hybrid",
+      "damageType": "Magic",
+      "cooldown": 80,
+      "range": 6,
+      "radius": 3.5,
+      "delay": 0,
+      "isSpecial": true,
+      "specialKind": "Damage",
+      "description": "Surge no ponto escolhido, até 6 m, e explode num raio de 3,5 m.",
+      "vfx": {"pose": "raise", "impact": "burst", "color": "#3A3A8A", "accent": "#C0C0FF", "particles": 18, "shake": 0.9, "trail": true}
     }
   ]
 }

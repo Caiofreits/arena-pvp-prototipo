@@ -23,7 +23,7 @@
       "instinto_de_caca",
       "avanco"
     ],
-    "special": "esp_rastro_de_fogo",
+    "special": "esp_sentenca",
     "description": "Executora sem rosto que escolhe um alvo e não o solta.",
     "price": 450,
     "model": {
@@ -70,6 +70,23 @@
       "hits": 1,
       "description": "Golpe preciso em cone curto de 2,5 m.",
       "vfx": {"pose": "slash", "impact": "burst", "color": "#D0D0E0", "accent": "#FFFFFF", "swing": "arc"}
+    },
+    {
+      "id": "esp_sentenca",
+      "name": "Sentença",
+      "shape": "GroundCircle",
+      "baseDamage": 460,
+      "ratio": 1.1,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 80,
+      "range": 8,
+      "radius": 3,
+      "delay": 1,
+      "isSpecial": true,
+      "specialKind": "Damage",
+      "description": "Marca uma área de 3 m sobre o alvo, até 8 m, e corta 1 s depois.",
+      "vfx": {"pose": "slash", "swing": "arc", "impact": "shards", "color": "#3A3A4A", "accent": "#E0E0FF", "particles": 16, "shake": 0.8}
     }
   ]
 }

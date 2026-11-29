@@ -72,6 +72,24 @@
       "bleed": 0.2,
       "description": "Salta 5 m e morde o primeiro inimigo, envenenando.",
       "vfx": {"pose": "crouch", "impact": "burst", "color": "#4A9A4A", "accent": "#D8FF9A", "trail": true}
+    },
+    {
+      "id": "esp_nuvem_corrosiva",
+      "name": "Nuvem Corrosiva",
+      "shape": "GroundRain",
+      "baseDamage": 70,
+      "ratio": 0.15,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 70,
+      "range": 7,
+      "radius": 3,
+      "duration": 3,
+      "hits": 6,
+      "isSpecial": true,
+      "specialKind": "Damage",
+      "description": "Nuvem de 3 m que corrói por 3 s (seis pulsos).",
+      "vfx": {"pose": "throw", "impact": "burst", "color": "#7FBF4A", "accent": "#D8FF9A", "particles": 12, "shake": 0.3}
     }
   ]
 }

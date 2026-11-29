@@ -24,7 +24,7 @@
       "pele_de_ferro",
       "escudo_de_mana"
     ],
-    "special": "esp_explosao_carmesim",
+    "special": "esp_muralha_rubra",
     "description": "Escudeira rúnica: bate com o escudo e queima quem fica perto.",
     "price": 450,
     "model": {
@@ -73,6 +73,24 @@
       "tickInterval": 0.5,
       "description": "A runa do escudo queima em volta por 1,5 s (raio de 3 m).",
       "vfx": {"pose": "raise", "impact": "ring", "color": "#FF6A3A", "accent": "#FFE0A0"}
+    },
+    {
+      "id": "esp_muralha_rubra",
+      "name": "Muralha Rubra",
+      "shape": "SupportPulse",
+      "baseDamage": 0,
+      "ratio": 0,
+      "scalesWith": "Hybrid",
+      "damageType": "Magic",
+      "cooldown": 85,
+      "radius": 6,
+      "innerRadius": 3,
+      "allyDamageReduction": 0.12,
+      "root": 0.5,
+      "isSpecial": true,
+      "specialKind": "Support",
+      "description": "Ela e os aliados a até 6 m recebem 12% menos dano por 4 s, e inimigos a até 3 m ficam presos por 0,5 s.",
+      "vfx": {"pose": "slam", "impact": "pillar", "color": "#A02828", "accent": "#FFC080", "particles": 14, "shake": 0.5}
     }
   ]
 }

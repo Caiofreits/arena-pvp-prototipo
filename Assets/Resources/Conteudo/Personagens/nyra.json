@@ -91,6 +91,7 @@
       "duration": 1.5,
       "hits": 6,
       "isSpecial": true,
+      "specialKind": "Damage",
       "description": "Seis adagas caem numa área de 3 m durante 1,5 s.",
       "vfx": {"pose": "raise", "impact": "shards", "color": "#C9D2E0", "accent": "#9C7CF0", "particles": 10, "shake": 0.3}
     }

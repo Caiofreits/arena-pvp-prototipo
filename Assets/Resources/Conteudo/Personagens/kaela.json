@@ -23,7 +23,7 @@
       "avanco",
       "instinto_de_caca"
     ],
-    "special": "esp_chuva_de_adagas",
+    "special": "esp_ceu_de_flechas",
     "description": "Arqueira que pune quem fica parado e foge antes do troco.",
     "price": 450,
     "model": {
@@ -71,6 +71,24 @@
       "radius": 1,
       "description": "Avança 4 m golpeando quem estiver no caminho.",
       "vfx": {"pose": "lunge", "impact": "shards", "color": "#7FA650", "accent": "#D8E8B0", "trail": true}
+    },
+    {
+      "id": "esp_ceu_de_flechas",
+      "name": "Céu de Flechas",
+      "shape": "GroundRain",
+      "baseDamage": 45,
+      "ratio": 0.1,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 80,
+      "range": 12,
+      "radius": 4,
+      "duration": 2,
+      "hits": 10,
+      "isSpecial": true,
+      "specialKind": "Damage",
+      "description": "10 flechas caem numa área de 4 m em 2 s, até 12 m de distância.",
+      "vfx": {"pose": "raise", "impact": "shards", "color": "#7FA650", "accent": "#F0FFD0", "particles": 12}
     }
   ]
 }

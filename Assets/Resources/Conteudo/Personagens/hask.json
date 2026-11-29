@@ -23,7 +23,7 @@
       "pele_de_ferro",
       "avanco"
     ],
-    "special": "esp_salto_devastador",
+    "special": "esp_badalada_final",
     "description": "Monge do sino que salta no meio dos inimigos e começa a luta.",
     "price": 450,
     "model": {
@@ -76,6 +76,24 @@
       "knockback": 1.2,
       "description": "Badalada única em 3,5 m: empurra e deixa 30% mais lento por 1,5 s.",
       "vfx": {"pose": "slam", "impact": "ring", "color": "#FFD070", "accent": "#B8862E", "shake": 0.3}
+    },
+    {
+      "id": "esp_badalada_final",
+      "name": "Badalada Final",
+      "shape": "LeapStrike",
+      "baseDamage": 220,
+      "ratio": 0.55,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 85,
+      "range": 6,
+      "radius": 4,
+      "delay": 0.35,
+      "stun": 1.2,
+      "isSpecial": true,
+      "specialKind": "Control",
+      "description": "Salta até 6 m e badala o sino na chegada: atordoa por 1,2 s num raio de 4 m.",
+      "vfx": {"pose": "slam", "impact": "ring", "color": "#B8862E", "accent": "#FFE0A0", "particles": 16, "shake": 1, "trail": true}
     }
   ]
 }

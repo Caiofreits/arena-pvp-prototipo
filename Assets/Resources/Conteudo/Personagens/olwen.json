@@ -24,7 +24,7 @@
       "fluxo",
       "pele_de_ferro"
     ],
-    "special": "esp_vortice",
+    "special": "esp_mantra_runico",
     "description": "Monge que grava runas nos punhos e luta corpo a corpo com magia.",
     "price": 450,
     "model": {
@@ -73,6 +73,23 @@
       "slowDuration": 0.6,
       "description": "Três runas explodem em volta em 1,5 s (raio de 3 m); 15% de lentidão.",
       "vfx": {"pose": "spin", "impact": "ring", "color": "#A0F0F0", "accent": "#3A8A8A"}
+    },
+    {
+      "id": "esp_mantra_runico",
+      "name": "Mantra Rúnico",
+      "shape": "SupportPulse",
+      "baseDamage": 0,
+      "ratio": 0,
+      "scalesWith": "Hybrid",
+      "damageType": "Magic",
+      "cooldown": 85,
+      "radius": 6,
+      "allyAttackSpeed": 0.3,
+      "allyCooldownRate": 0.4,
+      "isSpecial": true,
+      "specialKind": "Support",
+      "description": "Ele e os aliados a até 6 m ganham +30% de velocidade de ataque (acima do teto) e recargas das habilidades 1 e 2 40% mais rápidas por 5 s.",
+      "vfx": {"pose": "raise", "impact": "ring", "color": "#3A8A8A", "accent": "#C0FFF0", "particles": 14}
     }
   ]
 }

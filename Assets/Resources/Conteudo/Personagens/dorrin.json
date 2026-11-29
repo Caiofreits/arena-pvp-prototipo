@@ -76,6 +76,23 @@
       "slowDuration": 1.0,
       "description": "Barril que explode 0,7 s depois numa área de 2,5 m e deixa 25% mais lento.",
       "vfx": {"pose": "throw", "impact": "burst", "color": "#8A5A3A", "accent": "#FFD070", "shake": 0.3}
+    },
+    {
+      "id": "esp_rastro_de_fogo",
+      "name": "Rastro de Fogo",
+      "shape": "Cone",
+      "baseDamage": 400,
+      "ratio": 1,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 65,
+      "range": 7,
+      "angle": 35,
+      "hits": 1,
+      "isSpecial": true,
+      "specialKind": "Damage",
+      "description": "Linha de fogo de 7 m à frente.",
+      "vfx": {"pose": "lunge", "impact": "burst", "color": "#FF7A2A", "accent": "#FFE070", "trail": true, "particles": 16, "shake": 0.6}
     }
   ]
 }

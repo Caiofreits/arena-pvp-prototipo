@@ -24,7 +24,7 @@
       "furia",
       "eco_arcano"
     ],
-    "special": "esp_nova_glacial",
+    "special": "esp_mare_rubra",
     "description": "Maga que paga com o próprio sangue para bater mais forte de perto.",
     "price": 450,
     "model": {
@@ -73,6 +73,25 @@
       "delay": 0.7,
       "description": "Círculo de 3 m que explode 0,7 s depois.",
       "vfx": {"pose": "raise", "impact": "pillar", "color": "#8A1A3A", "accent": "#FF8AA0", "shake": 0.2}
+    },
+    {
+      "id": "esp_mare_rubra",
+      "name": "Maré Rubra",
+      "shape": "SelfPulse",
+      "baseDamage": 400,
+      "ratio": 0.9,
+      "scalesWith": "Hybrid",
+      "damageType": "Magic",
+      "cooldown": 70,
+      "radius": 4,
+      "duration": 0.5,
+      "tickInterval": 0.5,
+      "bleed": 0.2,
+      "selfHealthCost": 0.08,
+      "isSpecial": true,
+      "specialKind": "Damage",
+      "description": "Onda de sangue num raio de 4 m que faz sangrar; custa 8% da vida máxima dela.",
+      "vfx": {"pose": "raise", "impact": "ring", "color": "#8A1A3A", "accent": "#FF6080", "particles": 16, "shake": 0.7}
     }
   ]
 }

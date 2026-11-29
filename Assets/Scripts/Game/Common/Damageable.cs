@@ -52,6 +52,14 @@ namespace Arena.Game
         private readonly List<BleedInstance> _bleeds = new List<BleedInstance>();
         private float _shieldTime;
 
+        private readonly List<HealInstance> _heals = new List<HealInstance>();
+
+        private sealed class HealInstance
+        {
+            public float PerSecond;
+            public float TimeLeft;
+        }
+
         private sealed class BleedInstance
         {
             public Damageable Source;
@@ -69,6 +77,34 @@ namespace Arena.Game
                 if (_shieldTime <= 0f) Shield = 0f;
             }
             TickBleeds(dt);
+            TickHeals(dt);
+        }
+
+        private void TickHeals(float dt)
+        {
+            for (int i = _heals.Count - 1; i >= 0 && !IsDead; i--)
+            {
+                var h = _heals[i];
+                float step = Mathf.Min(dt, h.TimeLeft);
+                h.TimeLeft -= step;
+                Heal(h.PerSecond * step);
+                if (h.TimeLeft <= 0f) _heals.RemoveAt(i);
+            }
+        }
+
+        /// <summary>Cura ao longo do tempo (especiais de Suporte). Anti-cura reduz cada parte, como em <see cref="Heal"/>.</summary>
+        public void AddHealOverTime(float total, float duration)
+        {
+            if (total <= 0f || IsDead) return;
+            if (duration <= 0f) { Heal(total); return; }
+            _heals.Add(new HealInstance { PerSecond = total / duration, TimeLeft = duration });
+        }
+
+        /// <summary>Custo de vida de uma habilidade (Maré Rubra). Nunca mata: deixa pelo menos 1 de vida.</summary>
+        public void PayHealth(float amount)
+        {
+            if (IsDead || amount <= 0f) return;
+            Health = Mathf.Max(1f, Health - amount);
         }
 
         private void TickBleeds(float dt)
@@ -143,6 +179,7 @@ namespace Arena.Game
             Health = 0f;
             Shield = 0f;
             _bleeds.Clear();
+            _heals.Clear();
             Died?.Invoke(this, killingBlow);
         }
 
@@ -153,6 +190,7 @@ namespace Arena.Game
             Shield = 0f;
             _shieldTime = 0f;
             _bleeds.Clear();
+            _heals.Clear();
         }
 
         /// <summary>Ajusta a vida máxima e soma a diferença à vida atual.</summary>

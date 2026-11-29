@@ -96,6 +96,7 @@
       "hits": 1,
       "knockback": 1.5,
       "isSpecial": true,
+      "specialKind": "Damage",
       "description": "Cone de 6 m à frente que empurra levemente os atingidos.",
       "vfx": {"pose": "slam", "swing": "none", "impact": "ring", "color": "#B5703A", "accent": "#FFCC66", "particles": 16, "shake": 0.8}
     }
