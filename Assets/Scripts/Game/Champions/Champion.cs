@@ -29,6 +29,8 @@ namespace Arena.Game
         public Inventory Inventory { get; private set; }
         public Vector3 SpawnPoint { get; private set; }
         public bool IsLocalPlayer { get; private set; }
+        /// <summary>Apelido do jogador que controla o campeão (placar).</summary>
+        public string Nickname = "";
 
         public int Kills;
         public int Deaths;

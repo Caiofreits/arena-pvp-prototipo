@@ -59,6 +59,10 @@ namespace Arena.Game
             var money = new GUIStyle(title) { fontSize = Mathf.RoundToInt(20 * s), alignment = TextAnchor.MiddleRight };
             money.normal.textColor = new Color(1f, 0.85f, 0.4f);
             GUI.Label(new Rect(0, 20 * s, Screen.width - 24 * s, 34 * s), ProfileRules.CurrencyName + ": " + profile.Currency, money);
+            // Apelido do jogador (aparece no placar da partida).
+            GUI.Label(new Rect(24 * s, 20 * s, 90 * s, 30 * s), "Apelido", new GUIStyle(small) { alignment = TextAnchor.MiddleLeft });
+            ProfileStore.Nickname = GUI.TextField(new Rect(100 * s, 22 * s, 180 * s, 28 * s), ProfileStore.Nickname, ProfileStore.NicknameMaxLength,
+                new GUIStyle(GUI.skin.textField) { fontSize = Mathf.RoundToInt(16 * s) });
 
             // Cartões: modelo 3D girando, nome, classe e o botão de jogar ou comprar.
             float w = 250 * s, h = 360 * s, gap = 18 * s, top = 100 * s;
@@ -264,6 +268,8 @@ namespace Arena.Game
 
             var player = SpawnChampion(playerChoice, 0, SpawnBlue, true);
             var bot = SpawnChampion(botChoice, 1, SpawnRed, false);
+            player.Nickname = ProfileStore.Nickname;
+            bot.Nickname = "Bot";
             bot.gameObject.AddComponent<SimpleBot>();
             manager.Register(player);
             manager.Register(bot);

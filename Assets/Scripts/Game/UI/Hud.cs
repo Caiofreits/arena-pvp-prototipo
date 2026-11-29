@@ -125,7 +125,10 @@ namespace Arena.Game
             var sb = new System.Text.StringBuilder();
             foreach (var c in _tabOrder)
             {
-                string name = c.Data.name.Split(',')[0] + (c == Player ? " (você)" : "");
+                // Pede o retrato aqui (Update), não no OnGUI: a primeira vez monta o modelo e a câmera.
+                ChampionPortraits.Get(c.Data);
+                string nick = string.IsNullOrEmpty(c.Nickname) ? "" : c.Nickname + (c == Player ? " (você)" : "") + "  ·  ";
+                string name = nick + c.Data.name.Split(',')[0];
                 _tabLine[c] = name + "   nv " + c.Level + "   " + c.Kills + " / " + c.Deaths + " / " + c.AssistCount +
                               "   dano " + Mathf.RoundToInt(c.DamageDealtToHeroes) + (c.IsDead ? "   (morto)" : "");
                 // Atributos vindos dos itens (já com os tetos do GDD aplicados).
@@ -165,10 +168,18 @@ namespace Arena.Game
                 var row = new Rect(rect.x + 8 * S, y, w - 16 * S, rowH - 6 * S);
                 Box(row, c == Player ? new Color(1f, 1f, 1f, 0.10f) : new Color(1f, 1f, 1f, 0.04f));
                 Box(new Rect(row.x, row.y, 5 * S, row.height), ally ? new Color(0.4f, 0.7f, 1f) : new Color(1f, 0.4f, 0.4f));
-                GUI.Label(new Rect(row.x + 14 * S, row.y + 2 * S, row.width - 20 * S, 26 * S), line, _small);
+                // Rosto do campeão (filmado do modelo 3D) com moldura na cor do time.
+                float face = row.height - 8 * S;
+                var faceRect = new Rect(row.x + 12 * S, row.y + 4 * S, face, face);
+                Box(new Rect(faceRect.x - 2 * S, faceRect.y - 2 * S, face + 4 * S, face + 4 * S), ally ? new Color(0.4f, 0.7f, 1f) : new Color(1f, 0.4f, 0.4f));
+                var portrait = ChampionPortraits.Get(c.Data);
+                if (portrait != null) GUI.DrawTexture(faceRect, portrait, ScaleMode.ScaleAndCrop);
+                if (c.IsDead) Box(faceRect, new Color(0f, 0f, 0f, 0.55f));
+                float left = faceRect.xMax + 10 * S;
+                GUI.Label(new Rect(left, row.y + 2 * S, row.xMax - left - 6 * S, 26 * S), line, _small);
 
                 // Itens: ícones na ordem do inventário.
-                float ix = row.x + 14 * S, iy = row.y + 30 * S;
+                float ix = left, iy = row.y + 30 * S;
                 var items = c.Inventory.Items;
                 for (int i = 0; i < items.Count; i++)
                 {
@@ -221,6 +232,7 @@ namespace Arena.Game
         private void Update()
         {
             if (Player == null || Player.Data == null) return;
+            ChampionPortraits.Tick();
             if (_tabOpen && MatchManager.Instance != null) RefreshScoreboard(MatchManager.Instance);
             // A faixa branca atrás da vida mostra o dano que acabou de entrar e desce devagar.
             float hp = Player.MaxHealth > 0f ? Player.Health / Player.MaxHealth : 0f;
