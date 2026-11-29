@@ -212,8 +212,9 @@ namespace Arena.Game
                 RenderSettings.fog = true;
                 RenderSettings.fogMode = FogMode.Linear;
                 RenderSettings.fogColor = _t.Fog;
-                RenderSettings.fogStartDistance = _t.FogStart;
-                RenderSettings.fogEndDistance = _t.FogEnd;
+                // A câmera de jogo fica mais longe que a de quando os números foram escolhidos: empurra a névoa junto.
+                RenderSettings.fogStartDistance = _t.FogStart + FollowCamera.FogDistanceOffset;
+                RenderSettings.fogEndDistance = _t.FogEnd + FollowCamera.FogDistanceOffset;
 
                 Light sun = RenderSettings.sun;
                 if (sun == null)
@@ -285,13 +286,13 @@ namespace Arena.Game
                 foreach (var p in ArenaLayout.CommonShops)
                 {
                     _clear.Add(new ClearPoint(p, 3.2f));
-                    // Guardas nascem em (±2, +1.5) da loja.
-                    _clear.Add(new ClearPoint(p + new Vector3(2f, 0f, 1.5f), 1.5f));
-                    _clear.Add(new ClearPoint(p + new Vector3(-2f, 0f, 1.5f), 1.5f));
+                    // Lugares dos até 5 guardas em volta do baú.
+                    foreach (var slot in ShopStation.GuardSlots) _clear.Add(new ClearPoint(p + slot, 1.5f));
                 }
                 foreach (var m in ArenaLayout.MythicShops) _clear.Add(new ClearPoint(m, 6f));
                 foreach (var c in ArenaLayout.Camps) _clear.Add(new ClearPoint(c.Center, c.Kind == MobKind.Pequeno ? 3f : 3.5f));
-                foreach (var r in ArenaLayout.RoamingGroups) _clear.Add(new ClearPoint(r, 2.5f));
+                // Grupos soltos patrulham em volta do ponto: o miolo da área fica livre.
+                foreach (var r in ArenaLayout.RoamingGroups) _clear.Add(new ClearPoint(r, 4f));
                 _clear.Add(new ClearPoint(ArenaLayout.SpawnBlue, 4.5f));
                 _clear.Add(new ClearPoint(ArenaLayout.SpawnRed, 4.5f));
 

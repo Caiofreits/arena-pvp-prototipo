@@ -73,6 +73,8 @@ namespace Arena.Game
 
     /// <summary>
     /// Mob simples: fica no acampamento, persegue quem o atacou até a coleira e volta curando.
+    /// Agra ao levar dano e leva o grupo junto (<see cref="MobGroup"/>): acampamento, guardas do baú e grupo solto
+    /// sempre atacam juntos. O grupo solto patrulha a área dele e ataca quem entrar.
     /// Cada mapa tem 4 mobs próprios (mobs.json): combatente (corpo a corpo), conjurador (projétil de longe, pode deixar lento),
     /// elite (golpe pesado em área com efeito) e chefe. Acampamento pequeno = 2 combatentes + 1 conjurador;
     /// médio = elite; grande = elite reforçado. Guardas de loja usam o visual do combatente do mapa e o guardião
@@ -98,6 +100,14 @@ namespace Arena.Game
         public ShopStation GuardedShop { get; private set; }
         public Vector3 Home { get; private set; }
         public float RespawnTimeLeft { get; private set; }
+        /// <summary>Grupo do mob (acampamento, guardas do baú ou grupo solto), ou nulo para o chefe.</summary>
+        public MobGroup Group { get; private set; }
+        /// <summary>Lutando ou voltando para casa.</summary>
+        public bool InCombat => !IsDead && (_target != null || _returning);
+        /// <summary>Chegou ao ponto de patrulha atual do grupo (ou não patrulha).</summary>
+        public bool AtPatrolPoint { get; private set; } = true;
+        /// <summary>Desligado até o baú precisar dele (guardas que chegam com o tempo).</summary>
+        public bool Suppressed => !gameObject.activeSelf;
 
         /// <summary>Chamado quando o mob morre (o chefe usa para dar a recompensa ao time). O campeão pode ser nulo.</summary>
         public System.Action<Mob, Champion> Killed;
@@ -200,10 +210,37 @@ namespace Arena.Game
 
         protected override void OnDamaged(DamageInfo info)
         {
-            if (info.Source != null && info.Source != this && info.Source.IsHero && _target == null && !_returning)
-                _target = info.Source;
-            if (_rig != null) _rig.Flinch();
             Wake();
+            if (_rig != null) _rig.Flinch();
+            if (info.Source != null && info.Source != this && info.Source.IsHero && _target == null && !_returning)
+                Acquire(info.Source);
+        }
+
+        public void JoinGroup(MobGroup group) => Group = group;
+
+        /// <summary>Pega o alvo e avisa o grupo, que vem junto sem precisar levar dano.</summary>
+        private void Acquire(Damageable target)
+        {
+            _target = target;
+            if (Group != null) Group.Alert(target, this);
+        }
+
+        /// <summary>Aviso do grupo: vai atrás do alvo se estiver livre (não estando morto, voltando ou já lutando).</summary>
+        public void Alert(Damageable target)
+        {
+            if (IsDead || _returning || _target != null || Suppressed || target == null) return;
+            if (target.IsDead || !target.IsTargetableBy(Team)) return;
+            _target = target;
+            Wake();
+        }
+
+        private bool PatrolMob => Group != null && Group.Patrols;
+
+        /// <summary>O alvo fugiu para longe demais: do baú ou acampamento (coleira de 9 m) ou da área de patrulha.</summary>
+        private bool BeyondLeash(Vector3 targetPosition)
+        {
+            if (!PatrolMob) return Combat.FlatDistance(targetPosition, Home) > Leash;
+            return MobPatrolRules.BeyondLeash(targetPosition.x - Group.Center.x, targetPosition.z - Group.Center.z);
         }
 
         protected override void Die(DamageInfo killingBlow)
@@ -246,10 +283,13 @@ namespace Arena.Game
             }
 
             if (_rig != null) _rig.MoveAmount = 0f;
-            if (_target == null && GuardedShop != null) _target = GuardedShop.CurrentBuyerNearby();
+            if (_target == null && GuardedShop != null)
+            {
+                var buyer = GuardedShop.CurrentBuyerNearby();
+                if (buyer != null) Acquire(buyer);
+            }
 
-            if (_target != null && (_target.IsDead || !_target.IsTargetableBy(Team) ||
-                                    Combat.FlatDistance(_target.transform.position, Home) > Leash))
+            if (_target != null && (_target.IsDead || !_target.IsTargetableBy(Team) || BeyondLeash(_target.transform.position)))
             {
                 _target = null;
                 _returning = true;
@@ -263,7 +303,11 @@ namespace Arena.Game
                 return;
             }
 
-            if (_target == null) return;
+            if (_target == null)
+            {
+                Patrol(dt);
+                return;
+            }
             // Atordoado por especial de Controle: não anda nem ataca.
             if (Status.Stunned) return;
 
@@ -490,18 +534,31 @@ namespace Arena.Game
             transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(to.normalized, Vector3.up), 1f - Mathf.Exp(-12f * Time.deltaTime));
         }
 
-        private void MoveTowards(Vector3 destination, float dt)
+        /// <summary>Grupo solto sem alvo: anda até o ponto de patrulha do grupo, mantendo a posição relativa no grupo.</summary>
+        private void Patrol(float dt)
+        {
+            if (!PatrolMob || Status.Stunned)
+            {
+                AtPatrolPoint = true;
+                return;
+            }
+            Vector3 destination = Home + Group.PatrolPoint;
+            AtPatrolPoint = Combat.FlatDistance(transform.position, destination) < 0.3f;
+            if (!AtPatrolPoint) MoveTowards(destination, dt, MobPatrolRules.SpeedFactor);
+        }
+
+        private void MoveTowards(Vector3 destination, float dt, float speedFactor = 1f)
         {
             Vector3 to = destination - transform.position;
             to.y = 0f;
             if (to.sqrMagnitude < 0.01f || Status.Rooted) return;
-            float speed = Profile.MoveSpeed > 0f ? Profile.MoveSpeed : 4f;
+            float speed = (Profile.MoveSpeed > 0f ? Profile.MoveSpeed : 4f) * speedFactor;
             Vector3 next = transform.position + Vector3.ClampMagnitude(to.normalized * speed * dt, to.magnitude);
             // Acompanha o relevo (platôs e rampas) ao perseguir.
             next.y = ArenaGround.HeightAt(next);
             transform.position = next;
             transform.rotation = Quaternion.LookRotation(to.normalized, Vector3.up);
-            if (_rig != null) _rig.MoveAmount = 1f;
+            if (_rig != null) _rig.MoveAmount = speedFactor;
         }
 
         private void Revive()
@@ -514,6 +571,7 @@ namespace Arena.Game
             _sleepCheck = 0f;
             GetComponent<Collider>().enabled = true;
             _returning = false;
+            AtPatrolPoint = !PatrolMob;
             // Timers zerados: um guardião que morreu com o golpe em área quase pronto não o solta ao renascer.
             _target = null;
             _attackTimer = 0f;

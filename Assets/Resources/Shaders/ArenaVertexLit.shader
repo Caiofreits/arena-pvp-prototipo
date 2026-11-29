@@ -66,6 +66,14 @@ Shader "Arena/VertexLit"
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
+            // Névoa de guerra (globais definidas pelo FogOfWar): textura de 1 pixel por metro, 1 = visto, 0 = névoa.
+            // _ArenaFogRect = (x mínimo, z mínimo, 1 / comprimento, 1 / largura). Desligada (_ArenaFogOn = 0) fora da partida.
+            TEXTURE2D(_ArenaFogTex);
+            SAMPLER(sampler_ArenaFogTex);
+            float4 _ArenaFogRect;
+            half _ArenaFogOn;
+            half4 _ArenaFogTint;
+
             struct Attributes
             {
                 float4 positionOS : POSITION;
@@ -115,6 +123,16 @@ Shader "Arena/VertexLit"
                 half wave = sin(_Time.y * _PulseSpeed + i.positionWS.x * 0.7 + i.positionWS.z * 0.45);
                 half pulse = 1.0 - _PulseAmount * (0.5 - 0.5 * wave); // entre 1 - A e 1: nunca negativo
                 lit += i.color.rgb * i.color.a * _EmissionBoost * pulse;
+
+                // Fora da visão do time: escuro, quase sem cor e puxado para o azul (o cenário ainda se lê).
+                if (_ArenaFogOn > 0.5)
+                {
+                    float2 fogUv = (i.positionWS.xz - _ArenaFogRect.xy) * _ArenaFogRect.zw;
+                    half seen = SAMPLE_TEXTURE2D(_ArenaFogTex, sampler_ArenaFogTex, fogUv).r;
+                    half gray = dot(lit, half3(0.299, 0.587, 0.114));
+                    half3 hidden = lerp(gray.xxx, lit, 0.3) * 0.4 + _ArenaFogTint.rgb * 0.08;
+                    lit = lerp(hidden, lit, seen);
+                }
 
                 lit = MixFog(lit, i.fogFactor);
                 return half4(lit, 1.0);

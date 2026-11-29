@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Arena.Core;
+using Arena.Core.Mobs;
 using UnityEngine;
 
 namespace Arena.Game
@@ -50,16 +51,48 @@ namespace Arena.Game
             ring.GetComponent<Renderer>().material = Prims.TransparentMaterial(new Color(color.r, color.g, color.b, 0.12f));
             shop._marker = ring.GetComponent<Renderer>();
 
-            if (kind == ShopKind.Mitica)
+            // Guardas do baú (Caio, 29/11): todos nascem agora, mas só os da conta de ShopGuardRules ficam ligados;
+            // os outros chegam com o tempo (comum 3 → 4 → 5; mítica 4 → 5). Todos agram juntos.
+            shop._guardGroup = MobGroup.Create("Guardas", go.transform, position, false, 0);
+            for (int i = 0; i < ShopGuardRules.MaxGuards; i++)
             {
-                shop.Guards.Add(Mob.Spawn(MobKind.GuardiaoAvancado, position + new Vector3(2.5f, 0f, 0f), go.transform, shop));
+                MobKind guardKind = kind == ShopKind.Mitica && i == 0 ? MobKind.GuardiaoAvancado : MobKind.GuardaDeLoja;
+                var guard = Mob.Spawn(guardKind, position + GuardSlots[i], go.transform, shop);
+                shop.Guards.Add(guard);
+                shop._guardGroup.Add(guard);
             }
-            else
-            {
-                shop.Guards.Add(Mob.Spawn(MobKind.GuardaDeLoja, position + new Vector3(2f, 0f, 1.5f), go.transform, shop));
-                shop.Guards.Add(Mob.Spawn(MobKind.GuardaDeLoja, position + new Vector3(-2f, 0f, 1.5f), go.transform, shop));
-            }
+            shop.UpdateGuardCount();
             return shop;
+        }
+
+        /// <summary>Lugares dos guardas em volta do baú (os dois primeiros são os de antes; a frente do fecho fica livre).</summary>
+        public static readonly Vector3[] GuardSlots =
+        {
+            new Vector3(2f, 0f, 1.5f),
+            new Vector3(-2f, 0f, 1.5f),
+            new Vector3(0f, 0f, 2.6f),
+            new Vector3(2.6f, 0f, -1.1f),
+            new Vector3(-2.6f, 0f, -1.1f),
+        };
+
+        private MobGroup _guardGroup;
+        private int _activeGuards;
+        private float _guardCheck;
+
+        /// <summary>Liga os guardas que a hora da partida pede (só liga; quem já está ligado continua).</summary>
+        private void UpdateGuardCount()
+        {
+            int wanted = ShopGuardRules.GuardCount(Kind, MatchManager.MatchSeconds);
+            if (wanted == _activeGuards) return;
+            for (int i = 0; i < Guards.Count; i++)
+            {
+                bool on = i < wanted;
+                if (on == !Guards[i].Suppressed) continue;
+                // Novo guarda chega descansado; um guarda nunca é desligado no meio da partida.
+                if (on) Guards[i].SetSuppressed(false);
+                else if (_activeGuards == 0) Guards[i].SetSuppressed(true);
+            }
+            _activeGuards = wanted;
         }
 
         public bool InRange(Champion champion)
@@ -143,6 +176,12 @@ namespace Arena.Game
         private void Update()
         {
             float dt = Time.deltaTime;
+            _guardCheck -= dt;
+            if (_guardCheck <= 0f)
+            {
+                _guardCheck = 1f;
+                UpdateGuardCount();
+            }
             for (int i = Orders.Count - 1; i >= 0; i--)
             {
                 var order = Orders[i];

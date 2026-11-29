@@ -92,14 +92,23 @@ namespace Arena.EditorTools
                         RenderSettings.fogStartDistance = fogStart;
                         RenderSettings.fogEndDistance = fogEnd;
 
-                        Vector3 game = new Vector3(0f, 17f, -10.5f);
-                        Shot(cam, focus + game, focus + Vector3.up, 60f, Path.Combine(folder, "jogo" + suffix + ".jpg"));
+                        // Mesma câmera do jogo (isométrica: lente de 34° a 38 m, 55° de inclinação).
+                        Vector3 game = FollowCamera.DefaultOffset;
+                        float gameFov = FollowCamera.FieldOfView;
+                        Shot(cam, focus + game, focus, gameFov, Path.Combine(folder, "jogo" + suffix + ".jpg"));
                         Vector3 plaza = mythic + new Vector3(0f, 0f, 1f);
-                        Shot(cam, plaza + game, plaza + Vector3.up, 60f, Path.Combine(folder, "centro" + suffix + ".jpg"));
+                        Shot(cam, plaza + game, plaza, gameFov, Path.Combine(folder, "centro" + suffix + ".jpg"));
                         if (size == ArenaSize.Pequena)
                         {
+                            // Névoa de guerra: o boneco azul enxerga 12 m; o resto fica escuro.
+                            var fog = FogOfWar.Create(world, 0);
+                            fog.RevealNow(new[] { focus + new Vector3(-1f, 0f, -1.5f) });
+                            Shot(cam, focus + game, focus, gameFov, Path.Combine(folder, "jogo-nevoa.jpg"));
+                            Object.DestroyImmediate(fog.gameObject);
+                            FogOfWar.TurnOff();
+
                             SetHigh(active, false);
-                            Shot(cam, focus + game, focus + Vector3.up, 60f, Path.Combine(folder, "jogo-leve.jpg"));
+                            Shot(cam, focus + game, focus, gameFov, Path.Combine(folder, "jogo-leve.jpg"));
 
                             // Os 4 mobs do mapa lado a lado (combatente, conjurador, elite, chefe), perto do centro, ao sul.
                             MobCatalog.CurrentMap = theme.Id;

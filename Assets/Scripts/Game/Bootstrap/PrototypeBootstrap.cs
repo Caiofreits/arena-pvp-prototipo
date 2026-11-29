@@ -283,6 +283,8 @@ namespace Arena.Game
 
             manager.MobGoldMultiplier = MobGoldMultiplier(ArenaLayout.Size, PlayersPerTeam);
             manager.Begin(MatchRules.Prototype1v1());
+            // Névoa de guerra na tela: o que o time do jogador não enxerga fica escuro (Caio, 29/11).
+            FogOfWar.Create(_world, player.Team);
         }
 
         /// <summary>Gold por mob ajustado ao tamanho e ao modo (regra no Core), com os números de mobs.json.</summary>
@@ -345,19 +347,21 @@ namespace Arena.Game
                 else { southElite = first; southCamp = camp.Center; }
             }
             // Grupos soltos pelos caminhos: 1 combatente + 1 conjurador (mesma coleira e renascimento do pequeno).
-            foreach (var p in ArenaLayout.RoamingGroups) SpawnRoamingGroup(p);
+            // Patrulham uma área em volta do ponto e atacam quem entrar nela (Caio, 29/11).
+            for (int i = 0; i < ArenaLayout.RoamingGroups.Length; i++) SpawnRoamingGroup(ArenaLayout.RoamingGroups[i], i + 1);
             // Chefe (PROPOSTA): nasce num acampamento grande durante a partida.
             BossDirector.Create(_world, northElite, northCamp, southElite, southCamp);
         }
 
-        private void SpawnRoamingGroup(Vector3 center)
+        private void SpawnRoamingGroup(Vector3 center, int seed)
         {
+            var group = MobGroup.Create("Grupo solto " + seed, _world, center, true, seed);
             // Mesmo giro do resto do mapa: o lado vermelho é o azul girado 180°.
             float side = center.x > 0f || (center.x == 0f && center.z < 0f) ? -1f : 1f;
             var offset = new Vector3(0.9f * side, 0f, 0.5f * side);
             // Vaga 0 = combatente, vaga 2 = conjurador (regra do acampamento pequeno).
-            Mob.Spawn(MobKind.Pequeno, center + offset, _world, null, 0);
-            Mob.Spawn(MobKind.Pequeno, center - offset, _world, null, MobCampRulesSmallCaster);
+            group.Add(Mob.Spawn(MobKind.Pequeno, center + offset, _world, null, 0));
+            group.Add(Mob.Spawn(MobKind.Pequeno, center - offset, _world, null, MobCampRulesSmallCaster));
         }
 
         private const int MobCampRulesSmallCaster = Arena.Core.Mobs.MobCampRules.SmallCampSize - 1;
@@ -365,12 +369,15 @@ namespace Arena.Game
         private Mob SpawnCamp(Vector3 center, MobKind kind, int count)
         {
             Mob first = null;
+            // O acampamento agra junto: bater em um traz os outros (Caio, 29/11).
+            var group = MobGroup.Create("Acampamento", _world, center, false, 0);
             for (int i = 0; i < count; i++)
             {
                 // O lado vermelho é o azul girado 180° (mesma simetria do mapa): o conjurador fica no mesmo lugar relativo.
                 float baseAngle = center.x > 0f || (center.x == 0f && center.z < 0f) ? 180f : 0f;
                 Vector3 offset = count == 1 ? Vector3.zero : Quaternion.Euler(0f, baseAngle + 360f / count * i, 0f) * Vector3.forward * 1.5f;
                 var mob = Mob.Spawn(kind, center + offset, _world, null, i);
+                group.Add(mob);
                 if (first == null) first = mob;
             }
             return first;
