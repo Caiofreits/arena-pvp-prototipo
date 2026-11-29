@@ -91,7 +91,7 @@ namespace Arena.Game
                 GUI.Label(new Rect(x + 8 * s, top + 228 * s, w - 16 * s, 64 * s), classes + "\n" + c.description, small);
 
                 var buttonRect = new Rect(x + 16 * s, top + h - 58 * s, w - 32 * s, 46 * s);
-                if (profile.Owns(c.id, c.price))
+                if (ProfileStore.UnlockAllForTesting || profile.Owns(c.id, c.price))
                 {
                     if (GUI.Button(buttonRect, "Jogar", button)) StartMatch(c);
                 }
@@ -135,6 +135,10 @@ namespace Arena.Game
                 ProfileStore.GiveForTesting(500);
             if (GUI.Button(new Rect(170 * s, Screen.height - 40 * s, 150 * s, 30 * s), "Teste: zerar conta", testStyle))
                 ProfileStore.ResetForTesting();
+            // Libera os 30 para testar sem gastar Essência (não compra nada; desligar volta ao que a conta tem).
+            if (GUI.Button(new Rect(546 * s, Screen.height - 40 * s, 190 * s, 30 * s),
+                    "Teste: todos liberados: " + (ProfileStore.UnlockAllForTesting ? "Sim" : "Não"), testStyle))
+                ProfileStore.ToggleUnlockAllForTesting();
             // Tamanho da arena: o 1x1 usa a pequena; este botão mostra a grande (a dos modos 3x3 a 5x5) para teste.
             string arenaLabel = "Arena: " + ArenaLayout.Length + " x " + ArenaLayout.Width + (ArenaLayout.Size == ArenaSize.Grande ? " (3x3+)" : " (1x1, 2x2)");
             if (GUI.Button(new Rect(328 * s, Screen.height - 40 * s, 210 * s, 30 * s), arenaLabel, testStyle))

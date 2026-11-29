@@ -11,6 +11,7 @@ namespace Arena.Game
     {
         private const string CurrencyKey = "arena.essencia";
         private const string OwnedKey = "arena.personagens";
+        private const string UnlockAllKey = "arena.teste.todos";
 
         private static PlayerProfile _profile;
 
@@ -48,11 +49,27 @@ namespace Arena.Game
             Save();
         }
 
+        /// <summary>
+        /// Só para testes: todos os personagens jogáveis sem gastar Essência. Não compra nada; desligar volta ao que a
+        /// conta realmente tem.
+        /// </summary>
+        public static bool UnlockAllForTesting => _unlockAll ??= PlayerPrefs.GetInt(UnlockAllKey, 0) == 1;
+        private static bool? _unlockAll;
+
+        public static void ToggleUnlockAllForTesting()
+        {
+            _unlockAll = !UnlockAllForTesting;
+            PlayerPrefs.SetInt(UnlockAllKey, _unlockAll.Value ? 1 : 0);
+            PlayerPrefs.Save();
+        }
+
         /// <summary>Só para testes: volta a conta ao começo.</summary>
         public static void ResetForTesting()
         {
             PlayerPrefs.DeleteKey(CurrencyKey);
             PlayerPrefs.DeleteKey(OwnedKey);
+            PlayerPrefs.DeleteKey(UnlockAllKey);
+            _unlockAll = null;
             _profile = null;
             LastReward = 0;
         }
