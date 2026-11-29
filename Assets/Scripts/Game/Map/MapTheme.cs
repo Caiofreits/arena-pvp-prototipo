@@ -1,52 +1,93 @@
 using System;
 using System.Collections.Generic;
+using Arena.Core;
 using UnityEngine;
 
 namespace Arena.Game
 {
     /// <summary>
-    /// Posições que valem para todos os mapas (jogabilidade igual): renascimentos, lojas e acampamentos.
-    /// Cada mapa muda o visual e a posição de obstáculos e arbustos.
+    /// Posições que valem para todos os mapas (jogabilidade igual): renascimentos, lojas, acampamentos e grupos soltos.
+    /// Montadas a partir do tamanho da arena (regra no Core, <see cref="ArenaSizeRules"/>): 120 x 60 m no 1x1 e 2x2,
+    /// 160 x 80 m do 3x3 ao 5x5. Cada mapa muda o visual e a posição de obstáculos e arbustos.
+    /// Trocar de tamanho (<see cref="Configure"/>) vale para o próximo cenário montado.
     /// </summary>
     public static class ArenaLayout
     {
-        public const float Length = 60f;
-        public const float Width = 30f;
-
-        public static readonly Vector3 SpawnBlue = new Vector3(-26f, 0f, 0f);
-        public static readonly Vector3 SpawnRed = new Vector3(26f, 0f, 0f);
-
-        public static readonly Vector3 MythicShop = Vector3.zero;
-
-        public static readonly Vector3[] CommonShops =
-        {
-            new Vector3(-18f, 0f, 9f), new Vector3(-18f, 0f, -9f), new Vector3(-8f, 0f, -11f),
-            new Vector3(18f, 0f, -9f), new Vector3(18f, 0f, 9f), new Vector3(8f, 0f, 11f),
-        };
+        /// <summary>Medidas do mapa antigo: as posições de obstáculos, arbustos e platôs nos JSON estão nessa escala.</summary>
+        public const float ReferenceLength = 60f;
+        public const float ReferenceWidth = 30f;
 
         public struct Camp
         {
             public Vector3 Center;
             public MobKind Kind;
             public int Count;
+            /// <summary>Acampamento grande do eixo central, onde o chefe nasce.</summary>
+            public bool BossCamp;
+        }
 
-            public Camp(float x, float z, MobKind kind, int count)
+        public static ArenaSize Size { get; private set; }
+        public static ArenaLayoutData Data { get; private set; }
+        public static float Length { get; private set; }
+        public static float Width { get; private set; }
+        /// <summary>Quanto o mapa cresceu em relação ao de referência (60 x 30): 2 na pequena, 2,67 na grande.</summary>
+        public static float Scale => Length / ReferenceLength;
+        public static Vector3 SpawnBlue { get; private set; }
+        public static Vector3 SpawnRed { get; private set; }
+        public static Vector3[] MythicShops { get; private set; }
+        public static Vector3[] CommonShops { get; private set; }
+        public static Camp[] Camps { get; private set; }
+        public static Vector3[] RoamingGroups { get; private set; }
+
+        static ArenaLayout()
+        {
+            Configure(ArenaSize.Pequena);
+        }
+
+        public static void Configure(ArenaSize size)
+        {
+            var d = ArenaSizeRules.Build(size);
+            Size = size;
+            Data = d;
+            Length = d.Length;
+            Width = d.Width;
+            SpawnBlue = V(d.SpawnBlue);
+            SpawnRed = V(d.SpawnRed);
+            MythicShops = Vs(d.MythicShops);
+            CommonShops = Vs(d.CommonShops);
+            RoamingGroups = Vs(d.RoamingGroups);
+            Camps = new Camp[d.Camps.Length];
+            for (int i = 0; i < d.Camps.Length; i++)
             {
-                Center = new Vector3(x, 0f, z);
-                Kind = kind;
-                Count = count;
+                var c = d.Camps[i];
+                Camps[i] = new Camp
+                {
+                    Center = V(c.Position),
+                    Kind = c.Kind == CampKind.Pequeno ? MobKind.Pequeno : c.Kind == CampKind.Medio ? MobKind.Medio : MobKind.Grande,
+                    Count = c.Kind == CampKind.Pequeno ? MobCampRulesSmallSize : 1,
+                    BossCamp = c.BossCamp,
+                };
             }
         }
 
-        public static readonly Camp[] Camps =
+        private const int MobCampRulesSmallSize = Arena.Core.Mobs.MobCampRules.SmallCampSize;
+
+        private static Vector3 V(ArenaPoint p) => new Vector3(p.X, 0f, p.Z);
+
+        private static Vector3[] Vs(ArenaPoint[] points)
         {
-            new Camp(-10f, 5f, MobKind.Pequeno, 3),
-            new Camp(10f, -5f, MobKind.Pequeno, 3),
-            new Camp(-4f, -8f, MobKind.Medio, 1),
-            new Camp(4f, 8f, MobKind.Medio, 1),
-            new Camp(0f, -12f, MobKind.Grande, 1),
-            new Camp(0f, 12f, MobKind.Grande, 1),
-        };
+            var result = new Vector3[points.Length];
+            for (int i = 0; i < points.Length; i++) result[i] = V(points[i]);
+            return result;
+        }
+
+        /// <summary>Verdadeiro se o ponto está a menos de <paramref name="radius"/> de uma loja mítica.</summary>
+        public static bool NearMythic(Vector3 p, float radius)
+        {
+            foreach (var m in MythicShops)
+                if ((p.x - m.x) * (p.x - m.x) + (p.z - m.z) * (p.z - m.z) < radius * radius) return true;
+            return false;
+        }
     }
 
     public enum MapStyle
@@ -216,6 +257,12 @@ namespace Arena.Game
         public ObstacleSpec[] Obstacles;
         public BushSpec[] Bushes;
         public PlateauSpec[] Plateaus;
+
+        /// <summary>
+        /// Quantas rochas e arbustos a mais o construtor espalha para preencher os mapas maiores, em proporção à área
+        /// (1 = mesma densidade do mapa de referência). Gerados com a semente do mapa, então saem iguais em todo aparelho.
+        /// </summary>
+        public float FillDensity = 0.6f;
     }
 
     /// <summary>
@@ -328,6 +375,7 @@ namespace Arena.Game
         public ObstacleData[] obstacles;
         public BushData[] bushes;
         public PlateauData[] plateaus;
+        public float fillDensity = 0.6f;
 
         public MapTheme ToTheme()
         {
@@ -365,6 +413,7 @@ namespace Arena.Game
                 TopColor = string.IsNullOrEmpty(topColor) ? Color.white : C(topColor),
                 TopAmount = topAmount,
                 WindStrength = windStrength,
+                FillDensity = fillDensity,
                 HasSky = !string.IsNullOrEmpty(skyTop) && !string.IsNullOrEmpty(skyHorizon),
                 SkyTop = string.IsNullOrEmpty(skyTop) ? Color.black : C(skyTop),
                 SkyHorizon = string.IsNullOrEmpty(skyHorizon) ? Color.black : C(skyHorizon),

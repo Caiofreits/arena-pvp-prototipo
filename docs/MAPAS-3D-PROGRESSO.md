@@ -9,7 +9,7 @@ Quem retomar o trabalho: leia este arquivo primeiro. Nada aqui foi mesclado em o
 1. Abra o projeto no Unity 6000.0.30f1. Na primeira abertura o URP é ligado sozinho (menu **Arena > Configurar URP** faz o mesmo).
 2. Abra `Assets/Scenes/Prototipo1x1.unity` (ou **Arena > Criar cena do protótipo**) e aperte Play.
 3. No menu inicial, o botão **Gráficos: Leve/Alto** (canto inferior direito) troca o perfil. Alto liga a sombra do sol.
-4. Capturas: **Arena > Gerar capturas dos mapas** grava JPGs em `docs/capturas/`.
+4. Capturas: **Arena > Gerar capturas dos mapas** grava JPGs em `docs/renderizacoes/` (ver o README de lá).
 
 ## Etapas
 
@@ -65,7 +65,7 @@ Colisão, visão, arbustos e platôs continuam vindo do JSON (nenhuma posição 
 - Simetria: o lado vermelho é o azul girado 180°, inclusive a posição do conjurador no acampamento.
 - **Chefe (PROPOSTA para o Caio validar)**: um por partida, nasce aos 5 min no acampamento grande do norte (o elite reforçado de lá some enquanto isso), renasce 3 min depois de morrer alternando norte e sul. Recompensa: 250 de gold (com o multiplicador de tempo) para cada campeão do time de quem deu o último golpe, sem bônus de dano (decisão do Caio, 29/11). 6000 de vida, golpe em área a cada 7 s com aviso de 1,2 s. Tudo em `mobs.json` (`boss` e papel `Chefe`).
 - Testes: `MobRulesTests` (16 testes: composição dos acampamentos, 4 mobs com modelo por mapa, espécies diferentes, números de antes mantidos, efeitos válidos, agenda e recompensa do chefe). EditMode: 186/186.
-- Capturas dos mobs: `docs/capturas/<mapa>-mobs.jpg`.
+- Capturas dos mobs: `docs/renderizacoes/mobs/<mapa>.jpg`.
 
 ### 6. Testes finais (29/11, madrugada)
 

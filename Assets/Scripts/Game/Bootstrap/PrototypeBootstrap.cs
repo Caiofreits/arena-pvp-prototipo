@@ -6,14 +6,14 @@ using UnityEngine;
 namespace Arena.Game
 {
     /// <summary>
-    /// Monta o protótipo 1x1 inteiro por código: mapa pequeno (60 x 30 m), 6 lojas comuns, 1 loja mítica
-    /// no centro, acampamentos de mobs, o jogador e um bot. Basta uma cena vazia com este componente
+    /// Monta o protótipo 1x1 inteiro por código: arena do tamanho do modo (120 x 60 m no 1x1; dá para ver a de
+    /// 160 x 80 m pelo botão de teste no menu), lojas, acampamentos, grupos soltos de mobs, o jogador e um bot. Basta uma cena vazia com este componente
     /// (menu Arena > Criar cena do protótipo). O cenário de cada mapa vem de <see cref="ArenaMapBuilder"/>.
     /// </summary>
     public sealed class PrototypeBootstrap : MonoBehaviour
     {
-        public const float MapLength = ArenaLayout.Length;
-        public const float MapWidth = ArenaLayout.Width;
+        /// <summary>Jogadores por time no protótipo (1x1). Decide o tamanho da arena e o gold por mob.</summary>
+        public const int PlayersPerTeam = 1;
 
         [Tooltip("Taxa de quadros alvo. O GDD pede 60 por padrão e 120 como opção.")]
         public int TargetFrameRate = 60;
@@ -22,6 +22,8 @@ namespace Arena.Game
         private bool _started;
         private Transform _world;
         private int _mapIndex;
+        /// <summary>Teste: mostra a arena grande (3x3 a 5x5) mesmo no 1x1.</summary>
+        private bool _largeArena;
         // Com 30 personagens a loja mostra uma página de cartões por vez.
         private const int CardsPerPage = 4;
         private int _page;
@@ -36,6 +38,7 @@ namespace Arena.Game
             RenderProfiles.ApplySaved();
             Time.timeScale = 1f;
             _db = GameData.Load();
+            ArenaLayout.Configure(ArenaSizeRules.ForPlayersPerTeam(PlayersPerTeam));
             BuildWorld();
             BuildPreviews();
         }
@@ -132,6 +135,14 @@ namespace Arena.Game
                 ProfileStore.GiveForTesting(500);
             if (GUI.Button(new Rect(170 * s, Screen.height - 40 * s, 150 * s, 30 * s), "Teste: zerar conta", testStyle))
                 ProfileStore.ResetForTesting();
+            // Tamanho da arena: o 1x1 usa a pequena; este botão mostra a grande (a dos modos 3x3 a 5x5) para teste.
+            string arenaLabel = "Arena: " + ArenaLayout.Length + " x " + ArenaLayout.Width + (ArenaLayout.Size == ArenaSize.Grande ? " (3x3+)" : " (1x1, 2x2)");
+            if (GUI.Button(new Rect(328 * s, Screen.height - 40 * s, 210 * s, 30 * s), arenaLabel, testStyle))
+            {
+                _largeArena = !_largeArena;
+                ArenaLayout.Configure(_largeArena ? ArenaSize.Grande : ArenaSizeRules.ForPlayersPerTeam(PlayersPerTeam));
+                BuildWorld();
+            }
             // Perfil de gráficos do URP (Leve: sem sombra; Alto: sombra do sol e MSAA). Fica salvo no aparelho.
             if (GUI.Button(new Rect(Screen.width - 182 * s, Screen.height - 40 * s, 170 * s, 30 * s),
                     "Gráficos: " + (RenderProfiles.High ? "Alto" : "Leve"), testStyle))
@@ -270,7 +281,20 @@ namespace Arena.Game
             follow.Target = player.transform;
             cam.transform.position = player.transform.position + follow.Offset;
 
+            manager.MobGoldMultiplier = MobGoldMultiplier(ArenaLayout.Size, PlayersPerTeam);
             manager.Begin(MatchRules.Prototype1v1());
+        }
+
+        /// <summary>Gold por mob ajustado ao tamanho e ao modo (regra no Core), com os números de mobs.json.</summary>
+        public static float MobGoldMultiplier(ArenaSize size, int playersPerTeam)
+        {
+            var fighter = MobCatalog.Stats(Arena.Core.Mobs.MobRole.Combatente);
+            var caster = MobCatalog.Stats(Arena.Core.Mobs.MobRole.Conjurador);
+            var elite = MobCatalog.Stats(Arena.Core.Mobs.MobRole.Elite);
+            var reinforced = MobCatalog.Stats(Arena.Core.Mobs.MobRole.EliteReforcado);
+            if (fighter == null || caster == null || elite == null || reinforced == null) return 1f;
+            var rates = CampGoldRates.From(fighter.gold, caster.gold, fighter.respawn, elite.gold, elite.respawn, reinforced.gold, reinforced.respawn);
+            return ArenaSizeRules.MobGoldMultiplier(size, playersPerTeam, rates);
         }
 
         private Champion SpawnChampion(ChampionData data, int team, Vector3 spawn, bool local)
@@ -305,9 +329,10 @@ namespace Arena.Game
             Prims.Create(PrimitiveType.Cylinder, "Renascimento vermelho", SpawnRed + Vector3.up * 0.02f, new Vector3(5f, 0.01f, 5f),
                 new Color(0.8f, 0.25f, 0.25f), _world, false);
 
-            // Lojas: 6 comuns espelhadas e 1 mítica no centro.
+            // Lojas comuns espelhadas (com guardas) e míticas (com guardião avançado): no centro na arena pequena,
+            // no eixo central norte e sul na grande.
             foreach (var p in ArenaLayout.CommonShops) ShopStation.Create(ShopKind.Comum, p, _world);
-            ShopStation.Create(ShopKind.Mitica, ArenaLayout.MythicShop, _world);
+            foreach (var p in ArenaLayout.MythicShops) ShopStation.Create(ShopKind.Mitica, p, _world);
 
             // Acampamentos de mobs (pequeno: 2 combatentes + 1 conjurador; médio: elite; grande: elite reforçado).
             Mob northElite = null, southElite = null;
@@ -315,13 +340,27 @@ namespace Arena.Game
             foreach (var camp in ArenaLayout.Camps)
             {
                 Mob first = SpawnCamp(camp.Center, camp.Kind, camp.Count);
-                if (camp.Kind != MobKind.Grande) continue;
+                if (!camp.BossCamp) continue;
                 if (camp.Center.z >= 0f) { northElite = first; northCamp = camp.Center; }
                 else { southElite = first; southCamp = camp.Center; }
             }
+            // Grupos soltos pelos caminhos: 1 combatente + 1 conjurador (mesma coleira e renascimento do pequeno).
+            foreach (var p in ArenaLayout.RoamingGroups) SpawnRoamingGroup(p);
             // Chefe (PROPOSTA): nasce num acampamento grande durante a partida.
             BossDirector.Create(_world, northElite, northCamp, southElite, southCamp);
         }
+
+        private void SpawnRoamingGroup(Vector3 center)
+        {
+            // Mesmo giro do resto do mapa: o lado vermelho é o azul girado 180°.
+            float side = center.x > 0f || (center.x == 0f && center.z < 0f) ? -1f : 1f;
+            var offset = new Vector3(0.9f * side, 0f, 0.5f * side);
+            // Vaga 0 = combatente, vaga 2 = conjurador (regra do acampamento pequeno).
+            Mob.Spawn(MobKind.Pequeno, center + offset, _world, null, 0);
+            Mob.Spawn(MobKind.Pequeno, center - offset, _world, null, MobCampRulesSmallCaster);
+        }
+
+        private const int MobCampRulesSmallCaster = Arena.Core.Mobs.MobCampRules.SmallCampSize - 1;
 
         private Mob SpawnCamp(Vector3 center, MobKind kind, int count)
         {
