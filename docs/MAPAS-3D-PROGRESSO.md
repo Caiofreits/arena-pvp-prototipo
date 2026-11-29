@@ -19,8 +19,8 @@ Quem retomar o trabalho: leia este arquivo primeiro. Nada aqui foi mesclado em o
 | 2. Templo Gelado (antigo visual da Brasa Fria) | feita: primeira versão (ver capturas) |
 | 3. Bosque do Véu | feita: primeira versão |
 | 4. Cidadela Partida | feita: primeira versão |
-| 5. Mobs dos 3 mapas (4 por mapa; boss como proposta) | feita (ver abaixo); falta partida de teste |
-| 6. Testes EditMode, partidas bot x bot, capturas finais | a fazer |
+| 5. Mobs dos 3 mapas (4 por mapa; boss como proposta) | feita (ver abaixo) |
+| 6. Testes EditMode, partidas bot x bot, capturas finais | feita |
 
 ### 1. URP
 
@@ -66,3 +66,17 @@ Colisão, visão, arbustos e platôs continuam vindo do JSON (nenhuma posição 
 - **Chefe (PROPOSTA para o Caio validar)**: um por partida, nasce aos 5 min no acampamento grande do norte (o elite reforçado de lá some enquanto isso), renasce 3 min depois de morrer alternando norte e sul. Recompensa: 250 de gold (com o multiplicador de tempo) para cada campeão do time de quem deu o último golpe e +10% de dano por 60 s. 6000 de vida, golpe em área a cada 7 s com aviso de 1,2 s. Tudo em `mobs.json` (`boss` e papel `Chefe`).
 - Testes: `MobRulesTests` (16 testes: composição dos acampamentos, 4 mobs com modelo por mapa, espécies diferentes, números de antes mantidos, efeitos válidos, agenda e recompensa do chefe). EditMode: 186/186.
 - Capturas dos mobs: `docs/capturas/<mapa>-mobs.jpg`.
+
+### 6. Testes finais (29/11, madrugada)
+
+- EditMode: 186/186 (`tools/rodar-testes.ps1`).
+- PlayMode temporário (não versionado): uma partida bot contra bot de 10 min em cada mapa, com timeScale 5, sem `-nographics`. 3/3 sem erro nem exceção no log. Nos 3 mapas os mobs certos nasceram (combatente, conjurador, elite) e o chefe apareceu aos 300 s no acampamento norte (Sylvaron, Varkhûn, Aetherion). Na Cidadela um campeão morreu para mobs, então o dano dos mobs funciona.
+- Não testado em partida: a morte do chefe e a recompensa (os bots não chegaram a matá-lo). Essa regra está coberta só pelos testes EditMode da agenda e da recompensa.
+- Canal da Cidadela: nenhuma lajota toca mais o canal; o meio-fio é contínuo.
+
+## Para o Caio decidir
+
+1. Chefe (proposta): horário (5 min), renascimento (3 min, alterna norte/sul), vida (6000), recompensa (250 de gold por campeão do time + 10% de dano por 60 s).
+2. Efeitos dos mobs: lentidão do Esporídeo (25%, 2 s), raízes do Guardião (1 s), atordoar do Guardião Real (0,6 s) e do Aetherion (0,8 s).
+3. Nome do mapa: o id continua `brasa_fria` e o nome "Ruínas da Brasa Fria"; só a frase de apresentação mudou para o templo gelado. Trocar o nome?
+4. Pós-processo (LUT/bloom no perfil Alto) e luz baked: ficaram para uma próxima etapa.

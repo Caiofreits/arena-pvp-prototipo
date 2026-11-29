@@ -528,7 +528,8 @@ namespace Arena.Game
                 {
                     var key = new Vector3(x, 0f, z);
                     Vector3 center = new Vector3(x + cell / 2f, -0.01f, z + cell / 2f);
-                    if (OnCrack(center, 1.6f)) continue;
+                    // Nenhuma lajota pode tocar o canal da fenda (nem o meio-fio): confere o centro e os quatro cantos.
+                    if (TouchesCrack(center, cell * 0.5f, 1.4f)) continue;
                     float occ = Occlusion(center.x, center.z);
                     // Canteiros: lajotas inteiras de grama, com borda definida, no lugar das de pedra.
                     if (IsPlanter(center.x, center.z))
@@ -563,11 +564,19 @@ namespace Arena.Game
                     Vector3 dir = (b - a).normalized;
                     Vector3 side = new Vector3(-dir.z, 0f, dir.x);
                     var look = Quaternion.LookRotation(dir);
-                    float len = Vector3.Distance(a, b) + 0.08f;
+                    float len = Vector3.Distance(a, b) + 0.22f; // sobrepõe o vizinho: meio-fio contínuo nas curvas
                     Vector3 mid = (a + b) * 0.5f;
                     foreach (float s in new[] { -1.05f, 1.05f })
                         _mesh.Box(new Vector3(mid.x, -0.03f, mid.z) + side * s, new Vector3(0.32f, 0.1f, len), look, Solid(_t.RockAlt), curb);
                 }
+            }
+
+            private static bool TouchesCrack(Vector3 c, float half, float clearance)
+            {
+                for (int i = -1; i <= 1; i++)
+                for (int j = -1; j <= 1; j++)
+                    if (OnCrack(c + new Vector3(i * half, 0f, j * half), clearance)) return true;
+                return false;
             }
 
             private static bool OnCrack(Vector3 p, float halfWidth)
