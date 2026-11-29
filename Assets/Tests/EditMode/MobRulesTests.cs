@@ -12,11 +12,16 @@ namespace Arena.Core.Tests
     {
         private static readonly string[] MapIds = { "brasa_fria", "bosque_do_veu", "cidadela_partida" };
 
-        private static MobsFileData LoadFile()
+        private static string ReadFileText()
         {
             string path = Path.Combine(Application.dataPath, "Resources", "Conteudo", "Mobs", "mobs.json");
             Assert.IsTrue(File.Exists(path), "mobs.json não encontrado em " + path);
-            var data = JsonUtility.FromJson<MobsFileData>(File.ReadAllText(path));
+            return File.ReadAllText(path);
+        }
+
+        private static MobsFileData LoadFile()
+        {
+            var data = JsonUtility.FromJson<MobsFileData>(ReadFileText());
             Assert.IsNotNull(data);
             return data;
         }
@@ -192,11 +197,9 @@ namespace Arena.Core.Tests
             Assert.IsNotNull(boss);
             Assert.AreEqual(300f, boss.firstSpawn, "proposta: chefe aos 5 min");
             Assert.AreEqual(180f, boss.respawn, "proposta: renasce 3 min depois");
-            Assert.AreEqual(0.1f, BossRewardRules.DamageBonus(boss), 0.0001f);
-            Assert.AreEqual(60f, BossRewardRules.BonusDuration(boss));
             Assert.Greater(BossRewardRules.GoldPerMember(boss), 0f);
             Assert.AreEqual(0f, BossRewardRules.GoldPerMember(null));
-            Assert.AreEqual(1f, BossRewardRules.DamageBonus(new BossData { damageBonus = 5f }), "bônus nunca passa de 100%");
+            StringAssert.DoesNotContain("damageBonus", ReadFileText(), "o chefe não dá bônus de dano (decisão do Caio, 29/11)");
         }
 
         [Test]

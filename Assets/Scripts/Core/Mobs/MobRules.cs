@@ -148,15 +148,10 @@ namespace Arena.Core.Mobs
         }
     }
 
-    /// <summary>Recompensa do chefe (PROPOSTA): gold para cada campeão do time de quem deu o último golpe e um bônus de dano.</summary>
+    /// <summary>Recompensa do chefe: só gold para cada campeão do time de quem deu o último golpe (sem bônus de dano, decisão do Caio em 29/11).</summary>
     public static class BossRewardRules
     {
         /// <summary>Gold que cada membro do time recebe (antes do multiplicador de tempo da partida).</summary>
         public static float GoldPerMember(BossData boss) => boss == null ? 0f : Math.Max(0f, boss.teamGold);
-
-        /// <summary>Bônus de dano (fração) e duração em segundos.</summary>
-        public static float DamageBonus(BossData boss) => boss == null ? 0f : Math.Max(0f, Math.Min(1f, boss.damageBonus));
-
-        public static float BonusDuration(BossData boss) => boss == null ? 0f : Math.Max(0f, boss.bonusDuration);
     }
 }

@@ -9,7 +9,7 @@
     {"role": "Chefe", "health": 6000, "damage": 110, "interval": 1.5, "range": 3.2, "gold": 0, "xp": 300, "respawn": 0, "scale": 2.0, "moveSpeed": 3.5,
      "specialCooldown": 7, "specialRadius": 4.5, "specialWarning": 1.2, "specialMultiplier": 2.0}
   ],
-  "boss": {"firstSpawn": 300, "respawn": 180, "teamGold": 250, "damageBonus": 0.1, "bonusDuration": 60},
+  "boss": {"firstSpawn": 300, "respawn": 180, "teamGold": 250},
   "maps": [
     {
       "map": "bosque_do_veu",

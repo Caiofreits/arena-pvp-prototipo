@@ -65,8 +65,6 @@ namespace Arena.Core.Data
         public float respawn;
         /// <summary>Gold para cada campeão do time que deu o último golpe.</summary>
         public float teamGold;
-        public float damageBonus;
-        public float bonusDuration;
     }
 
     [Serializable]

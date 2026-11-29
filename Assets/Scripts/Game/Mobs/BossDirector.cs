@@ -9,12 +9,11 @@ namespace Arena.Game
     /// Nasce aos 5 min no acampamento grande do norte; ao morrer, renasce 3 min depois alternando norte e sul
     /// (números em mobs.json, regra em <see cref="BossSchedule"/>). Enquanto o chefe ocupa um acampamento grande,
     /// o elite reforçado daquele acampamento some; o outro acampamento grande continua com o seu.
-    /// Recompensa: gold para cada campeão do time de quem deu o último golpe e +10% de dano por 60 s.
+    /// Recompensa: gold para cada campeão do time de quem deu o último golpe (sem bônus de dano).
     /// Só funciona com a partida rodando (no menu, nada acontece).
     /// </summary>
     public sealed class BossDirector : MonoBehaviour
     {
-        private const string BuffKey = "chefe";
 
         private BossSchedule _schedule;
         private readonly Mob[] _campElites = new Mob[2];
@@ -73,16 +72,13 @@ namespace Arena.Game
 
             var data = MobCatalog.File.boss;
             float gold = BossRewardRules.GoldPerMember(data);
-            float bonus = BossRewardRules.DamageBonus(data);
-            float duration = BossRewardRules.BonusDuration(data);
             foreach (var c in match.Champions)
             {
                 if (c == null || c.Team != killer.Team) continue;
                 c.Wallet.Add(GoldRules.Apply(gold, now));
-                if (bonus > 0f && duration > 0f) c.Status.AddDamageBonus(BuffKey, bonus, duration);
             }
-            match.AddFeed(killer.DisplayName + " derrotou " + boss.DisplayName + ": time " + (killer.Team + 1) + " ganhou gold e +" +
-                          Mathf.RoundToInt(bonus * 100f) + "% de dano por " + Mathf.RoundToInt(duration) + " s.");
+            match.AddFeed(killer.DisplayName + " derrotou " + boss.DisplayName + ": time " + (killer.Team + 1) + " ganhou " +
+                          Mathf.RoundToInt(GoldRules.Apply(gold, now)) + " de gold.");
         }
     }
 }
