@@ -22,7 +22,7 @@ namespace Arena.Game
             switch (ability.shape)
             {
                 case "Dash":
-                    caster.StartCoroutine(Dash(caster, ability, slot));
+                    caster.StartCoroutine(Dash(caster, ability, slot, AimDirection(caster, aimPoint)));
                     return true;
                 case "SelfPulse":
                     caster.StartCoroutine(SelfPulse(caster, ability, slot));
@@ -30,10 +30,10 @@ namespace Arena.Game
                 case "TeleportBehind":
                     return TeleportBehind(caster, ability, slot);
                 case "Cone":
-                    caster.StartCoroutine(Cone(caster, ability, slot));
+                    caster.StartCoroutine(Cone(caster, ability, slot, AimDirection(caster, aimPoint)));
                     return true;
                 case "Projectile":
-                    caster.StartCoroutine(Projectile(caster, ability, slot));
+                    caster.StartCoroutine(Projectile(caster, ability, slot, AimDirection(caster, aimPoint)));
                     return true;
                 case "GroundCircle":
                     caster.StartCoroutine(GroundCircle(caster, ability, slot, aimPoint, 1f));
@@ -48,12 +48,44 @@ namespace Arena.Game
                     caster.StartCoroutine(LeapStrike(caster, ability, slot, aimPoint));
                     return true;
                 case "LineBursts":
-                    caster.StartCoroutine(LineBursts(caster, ability, slot));
+                    caster.StartCoroutine(LineBursts(caster, ability, slot, AimDirection(caster, aimPoint)));
                     return true;
                 default:
                     Debug.LogWarning("Forma de habilidade desconhecida: " + ability.shape);
                     return false;
             }
+        }
+
+        /// <summary>Formas que o jogador pode mirar arrastando o botão: avanços, lançamentos e áreas no chão.</summary>
+        public static bool IsAimable(AbilityData ability)
+        {
+            switch (ability.shape)
+            {
+                case "Dash":
+                case "Cone":
+                case "Projectile":
+                case "LineBursts":
+                case "GroundCircle":
+                case "GroundRain":
+                case "LeapStrike":
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        /// <summary>Formas miradas num ponto do chão (a distância do arraste conta); as outras só usam a direção.</summary>
+        public static bool UsesGroundPoint(AbilityData ability)
+        {
+            return ability.shape == "GroundCircle" || ability.shape == "GroundRain" || ability.shape == "LeapStrike";
+        }
+
+        /// <summary>Direção no chão até o ponto mirado; sem ponto (mesma posição), a frente do campeão.</summary>
+        private static Vector3 AimDirection(Champion caster, Vector3 aimPoint)
+        {
+            Vector3 dir = aimPoint - caster.transform.position;
+            dir.y = 0f;
+            return dir.sqrMagnitude > 0.0001f ? dir.normalized : caster.Facing;
         }
 
         /// <summary>Formas que tiram o campeão do lugar: ficam travadas enquanto ele está preso.</summary>
@@ -93,13 +125,12 @@ namespace Arena.Game
             if (ability.stun > 0f) target.Status.AddStun(ability.isSpecial ? ControlSpecial.ClampDisable(ability.stun) : ability.stun);
         }
 
-        private static IEnumerator Dash(Champion caster, AbilityData ability, int slot)
+        private static IEnumerator Dash(Champion caster, AbilityData ability, int slot, Vector3 dir)
         {
             caster.Busy = true;
             // Investida que atravessa (Estouro da Manada) é mais longa e arrasta todos no caminho.
             float duration = ability.pierce ? 0.45f : 0.2f;
             HashSet<Damageable> struck = ability.pierce ? new HashSet<Damageable>() : null;
-            Vector3 dir = caster.Facing;
             var style = caster.StyleOf(ability);
             Vfx.Cast(caster, style, ability.radius + 1f);
             float travelled = 0f;
@@ -219,7 +250,7 @@ namespace Arena.Game
             return Mathf.Abs(p.x) <= ArenaLayout.Length * 0.5f - margin && Mathf.Abs(p.z) <= ArenaLayout.Width * 0.5f - margin;
         }
 
-        private static IEnumerator Cone(Champion caster, AbilityData ability, int slot)
+        private static IEnumerator Cone(Champion caster, AbilityData ability, int slot, Vector3 forward)
         {
             int hits = Mathf.Max(1, ability.hits);
             float halfAngle = (ability.angle > 0f ? ability.angle : 90f) * 0.5f;
@@ -229,7 +260,7 @@ namespace Arena.Game
             {
                 var style = caster.StyleOf(ability);
                 if (caster.VisibleToLocal)
-                    GroundTelegraph.Show(caster.transform.position + caster.Facing * ability.range * 0.5f, ability.range * 0.5f,
+                    GroundTelegraph.Show(caster.transform.position + forward * ability.range * 0.5f, ability.range * 0.5f,
                         ChampionRig.StrikeDelay + 0.05f, ability.isSpecial ? SpecialColor : AbilityColor);
                 // Os cortes ímpares vão no sentido contrário (Lâminas Cruzadas: dois cortes em X).
                 Vfx.Cast(caster, style, ability.range, halfAngle * 2f, i % 2 == 1);
@@ -237,7 +268,6 @@ namespace Arena.Game
                 yield return new WaitForSeconds(ChampionRig.StrikeDelay);
                 if (caster.IsDead) break;
                 Vector3 origin = caster.transform.position;
-                Vector3 forward = caster.Facing;
                 if (ability.isSpecial) Vfx.Impact(origin + forward * ability.range * 0.5f, style, ability.range * 0.5f);
                 foreach (var enemy in Combat.EnemiesInRadius(origin, ability.range, caster.Team))
                 {
@@ -265,10 +295,9 @@ namespace Arena.Game
             caster.OnAbilityResolved(slot, hitCount.Count > 0);
         }
 
-        private static IEnumerator Projectile(Champion caster, AbilityData ability, int slot)
+        private static IEnumerator Projectile(Champion caster, AbilityData ability, int slot, Vector3 dir)
         {
             const float speed = 18f;
-            Vector3 dir = caster.Facing;
             Vector3 pos = caster.transform.position + Vector3.up + dir * 0.6f;
             var style = caster.StyleOf(ability);
             Vfx.Cast(caster, style, ability.range);
@@ -283,7 +312,7 @@ namespace Arena.Game
                 caster.Busy = false;
             }
             if (caster.IsDead) { caster.OnAbilityResolved(slot, false); yield break; }
-            dir = caster.Facing;
+            // A direção é a da mira no momento do lançamento (manual ou automática), mesmo se o corpo virou andando.
             pos = caster.transform.position + Vector3.up + dir * 0.6f;
             var ball = Prims.Create(PrimitiveType.Sphere, ability.name, pos, Vector3.one * (ability.radius * 2f),
                 style.Color, null, false);            float trailTimer = 0f;
@@ -512,14 +541,13 @@ namespace Arena.Game
         }
 
         /// <summary>Explosões em sequência numa linha à frente (Tempestade de Faíscas). Teto de 85% vale para o lançamento todo.</summary>
-        private static IEnumerator LineBursts(Champion caster, AbilityData ability, int slot)
+        private static IEnumerator LineBursts(Champion caster, AbilityData ability, int slot, Vector3 dir)
         {
             var style = caster.StyleOf(ability);
             int bursts = Mathf.Max(1, ability.hits);
             float interval = ability.tickInterval > 0f ? ability.tickInterval : 0.25f;
             Vector3 origin = caster.transform.position;
             origin.y = 0f;
-            Vector3 dir = caster.Facing;
             Vfx.Cast(caster, style, ability.range);
             if (caster.VisibleToLocal)
                 for (int i = 0; i < bursts; i++)

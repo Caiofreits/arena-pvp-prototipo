@@ -82,7 +82,11 @@ O formato (`shape`) decide como a habilidade funciona. Os números decidem o qua
 `Dash` com `pierce` atravessa todos no caminho (Estouro da Manada). `Projectile` com `delay` carrega antes de disparar
 e, com `explodeRadius`, explode em área (Tiro Silencioso). `SelfPulse` com `selfHealthCost` custa vida (Maré Rubra).
 
-A mira é automática: a habilidade vai na direção do inimigo mais próximo, ou para a frente se não houver ninguém.
+Mira: com um toque rápido, a habilidade vai na direção do inimigo mais próximo, ou para a frente se não houver ninguém.
+Arrastando o botão, o jogador mira em qualquer direção (com indicador no chão) e solta para lançar; arrastar de volta
+para o botão cancela. No teclado, segurar a tecla mira com o mouse. Miram `Dash`, `Cone`, `Projectile`, `LineBursts`
+(só a direção) e `GroundCircle`, `GroundRain`, `LeapStrike` (direção e distância). `SelfPulse`, `SupportPulse` e
+`TeleportBehind` saem na hora.
 
 ### Passivas que já existem
 

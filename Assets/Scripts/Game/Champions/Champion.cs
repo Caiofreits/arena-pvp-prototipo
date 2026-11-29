@@ -142,7 +142,23 @@ namespace Arena.Game
         public void SetAttackHeld(bool held) => _attackHeld = held;
 
         /// <summary>Usa a habilidade do espaço (0, 1 ou 2 = especial). A mira é automática no alvo mais próximo.</summary>
-        public bool TryCast(int slot)
+        public bool TryCast(int slot) => CastInternal(slot, false, Vector3.zero, 0f);
+
+        /// <summary>
+        /// Usa a habilidade mirada pelo jogador: <paramref name="direction"/> no chão, sem depender de para onde o campeão
+        /// está virado. <paramref name="aimLength"/> (0 a 1) decide a distância das habilidades com ponto no chão.
+        /// </summary>
+        public bool TryCastAimed(int slot, Vector3 direction, float aimLength)
+        {
+            direction.y = 0f;
+            if (direction.sqrMagnitude < 0.0001f) return TryCast(slot);
+            return CastInternal(slot, true, direction.normalized, aimLength);
+        }
+
+        /// <summary>A habilidade do espaço pode ser mirada (avanços, lançamentos e áreas no chão).</summary>
+        public bool CanAim(int slot) => slot >= 0 && slot <= 2 && Abilities[slot] != null && AbilityRunner.IsAimable(Abilities[slot]);
+
+        private bool CastInternal(int slot, bool aimed, Vector3 direction, float aimLength)
         {
             if (IsDead || Busy || slot < 0 || slot > 2 || Status.Stunned) return false;
             var ability = Abilities[slot];
@@ -154,7 +170,17 @@ namespace Arena.Game
             float aimRange = Mathf.Max(ability.range, ability.radius) + 1f;
             var target = Combat.NearestEnemy(transform.position, aimRange, Team);
             Vector3 aimPoint;
-            if (target != null)
+            if (aimed && AbilityRunner.IsAimable(ability))
+            {
+                // Mira manual: vira para a direção escolhida e segura o corpo nela durante o golpe.
+                Face(direction);
+                _faceLock = AttackFaceLock;
+                float distance = AbilityRunner.UsesGroundPoint(ability)
+                    ? AimRules.PointDistance(ability.range, aimLength)
+                    : Mathf.Max(ability.range, 0.1f);
+                aimPoint = transform.position + direction * distance;
+            }
+            else if (target != null)
             {
                 Vector3 to = target.transform.position - transform.position;
                 to.y = 0f;
