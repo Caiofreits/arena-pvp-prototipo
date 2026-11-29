@@ -140,8 +140,9 @@ namespace Arena.Game
                 owner.Material = _material;
                 var renderer = go.AddComponent<MeshRenderer>();
                 renderer.sharedMaterial = _material;
-                renderer.shadowCastingMode = ShadowCastingMode.Off;
-                renderer.receiveShadows = false;
+                // Sombra do sol só existe no perfil Alto do URP; no Leve isto não custa nada.
+                renderer.shadowCastingMode = ShadowCastingMode.On;
+                renderer.receiveShadows = true;
                 renderer.lightProbeUsage = LightProbeUsage.Off;
                 renderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
                 return go;
@@ -166,6 +167,8 @@ namespace Arena.Game
                 RenderSettings.ambientSkyColor = _t.AmbientSky;
                 RenderSettings.ambientEquatorColor = _t.AmbientEquator;
                 RenderSettings.ambientGroundColor = _t.AmbientGround;
+                // No URP os personagens leem a luz ambiente da sonda; recalcula com as cores do mapa.
+                DynamicGI.UpdateEnvironment();
                 // Névoa linear é a mais barata e esconde o fim do abismo.
                 RenderSettings.fog = true;
                 RenderSettings.fogMode = FogMode.Linear;
@@ -186,7 +189,9 @@ namespace Arena.Game
                 }
                 sun.color = _t.Sun;
                 sun.intensity = _t.SunIntensity;
-                sun.shadows = LightShadows.None;
+                // Sombra dura e barata; o perfil Leve do URP desliga sombras de vez.
+                sun.shadows = LightShadows.Hard;
+                sun.shadowStrength = 0.7f;
                 sun.transform.rotation = Quaternion.Euler(_t.SunEuler);
 
                 var cam = Camera.main;
@@ -207,6 +212,12 @@ namespace Arena.Game
                 m.SetFloat("_EmissionBoost", _t.EmissionBoost);
                 m.SetFloat("_PulseSpeed", _t.PulseSpeed);
                 m.SetFloat("_PulseAmount", _t.PulseAmount);
+                m.SetColor("_TopColor", _t.TopColor);
+                m.SetFloat("_TopAmount", _t.TopAmount);
+                m.SetFloat("_WindStrength", _t.WindStrength);
+                m.SetColor("_AmbSky", _t.AmbientSky);
+                m.SetColor("_AmbEquator", _t.AmbientEquator);
+                m.SetColor("_AmbGround", _t.AmbientGround);
                 return m;
             }
 

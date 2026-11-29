@@ -33,6 +33,7 @@ namespace Arena.Game
         {
             Application.targetFrameRate = TargetFrameRate;
             QualitySettings.vSyncCount = 0;
+            RenderProfiles.ApplySaved();
             Time.timeScale = 1f;
             _db = GameData.Load();
             BuildWorld();
@@ -131,6 +132,10 @@ namespace Arena.Game
                 ProfileStore.GiveForTesting(500);
             if (GUI.Button(new Rect(170 * s, Screen.height - 40 * s, 150 * s, 30 * s), "Teste: zerar conta", testStyle))
                 ProfileStore.ResetForTesting();
+            // Perfil de gráficos do URP (Leve: sem sombra; Alto: sombra do sol e MSAA). Fica salvo no aparelho.
+            if (GUI.Button(new Rect(Screen.width - 182 * s, Screen.height - 40 * s, 170 * s, 30 * s),
+                    "Gráficos: " + (RenderProfiles.High ? "Alto" : "Leve"), testStyle))
+                RenderProfiles.Toggle();
         }
 
         // ---------- vitrine da loja: cada personagem num pedestal, longe do mapa, filmado numa textura ----------

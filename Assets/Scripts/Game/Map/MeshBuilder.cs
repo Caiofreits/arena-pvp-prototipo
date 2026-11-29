@@ -16,11 +16,30 @@ namespace Arena.Game
         private readonly List<Vector3> _normals = new List<Vector3>(8192);
         private readonly List<Color32> _colors = new List<Color32>(8192);
         private readonly List<int> _triangles = new List<int>(16384);
+        private readonly List<Vector2> _uvs = new List<Vector2>(8192);
 
         public int VertexCount => _vertices.Count;
+        public int TriangleCount => _triangles.Count / 3;
+
+        /// <summary>
+        /// Dados extras gravados em cada vértice criado a partir de agora (canal uv0 do shader Arena/VertexLit):
+        /// x = aceita "topo" automático (neve, musgo) nas faces viradas para cima; y = quanto balança com o vento.
+        /// Use <see cref="TopCover"/> e <see cref="Sway"/> e volte para zero depois.
+        /// </summary>
+        public Vector2 Extra;
+
+        public static readonly Vector2 None = Vector2.zero;
+        public static readonly Vector2 TopCover = new Vector2(1f, 0f);
+        public static Vector2 Sway(float amount) => new Vector2(0f, amount);
 
         /// <summary>Triângulo de face plana, virado para longe de <paramref name="inside"/>.</summary>
         public void Triangle(Vector3 a, Vector3 b, Vector3 c, Color color, Vector3 inside)
+        {
+            Triangle(a, b, c, color, color, color, inside);
+        }
+
+        /// <summary>Triângulo com uma cor em cada vértice (céu em gradiente, chão com sombra suave).</summary>
+        public void Triangle(Vector3 a, Vector3 b, Vector3 c, Color ca, Color cb, Color cc, Vector3 inside)
         {
             Vector3 normal = Vector3.Cross(b - a, c - a);
             if (normal.sqrMagnitude < 1e-10f) return;
@@ -30,6 +49,9 @@ namespace Arena.Game
                 Vector3 t = b;
                 b = c;
                 c = t;
+                Color tc = cb;
+                cb = cc;
+                cc = tc;
                 normal = -normal;
             }
             normal.Normalize();
@@ -37,11 +59,13 @@ namespace Arena.Game
             _vertices.Add(a);
             _vertices.Add(b);
             _vertices.Add(c);
-            Color32 c32 = color;
+            _colors.Add(ca);
+            _colors.Add(cb);
+            _colors.Add(cc);
             for (int k = 0; k < 3; k++)
             {
                 _normals.Add(normal);
-                _colors.Add(c32);
+                _uvs.Add(Extra);
             }
             _triangles.Add(i);
             _triangles.Add(i + 1);
@@ -52,6 +76,38 @@ namespace Arena.Game
         {
             Triangle(a, b, c, color, inside);
             Triangle(a, c, d, color, inside);
+        }
+
+        /// <summary>
+        /// Cúpula de céu centrada em <paramref name="center"/>, com gradiente do horizonte ao topo.
+        /// As faces ficam viradas para fora; o shader Arena/Sky desenha o lado de dentro.
+        /// </summary>
+        public void SkyDome(Vector3 center, float radius, Color top, Color horizon, Color bottom, int segments = 24)
+        {
+            // Anéis de latitude: de -30° (abaixo do horizonte, some na névoa do abismo) até o topo.
+            float[] lat = { -30f, -5f, 8f, 25f, 50f, 90f };
+            Color[] col = { bottom, horizon, horizon, Color.Lerp(horizon, top, 0.45f), Color.Lerp(horizon, top, 0.85f), top };
+            for (int r = 0; r + 1 < lat.Length; r++)
+            {
+                float a0 = lat[r] * Mathf.Deg2Rad, a1 = lat[r + 1] * Mathf.Deg2Rad;
+                for (int s = 0; s < segments; s++)
+                {
+                    float b0 = s * Mathf.PI * 2f / segments, b1 = (s + 1) * Mathf.PI * 2f / segments;
+                    Vector3 p00 = center + radius * new Vector3(Mathf.Cos(a0) * Mathf.Cos(b0), Mathf.Sin(a0), Mathf.Cos(a0) * Mathf.Sin(b0));
+                    Vector3 p01 = center + radius * new Vector3(Mathf.Cos(a0) * Mathf.Cos(b1), Mathf.Sin(a0), Mathf.Cos(a0) * Mathf.Sin(b1));
+                    Vector3 p10 = center + radius * new Vector3(Mathf.Cos(a1) * Mathf.Cos(b0), Mathf.Sin(a1), Mathf.Cos(a1) * Mathf.Sin(b0));
+                    Vector3 p11 = center + radius * new Vector3(Mathf.Cos(a1) * Mathf.Cos(b1), Mathf.Sin(a1), Mathf.Cos(a1) * Mathf.Sin(b1));
+                    Triangle(p00, p01, p11, col[r], col[r], col[r + 1], center);
+                    if (r + 2 < lat.Length) Triangle(p00, p11, p10, col[r], col[r + 1], col[r + 1], center);
+                }
+            }
+        }
+
+        /// <summary>Quadrilátero qualquer com uma cor por canto, virado para longe de <paramref name="inside"/>.</summary>
+        public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Color ca, Color cb, Color cc, Color cd, Vector3 inside)
+        {
+            Triangle(a, b, c, ca, cb, cc, inside);
+            Triangle(a, c, d, ca, cc, cd, inside);
         }
 
         /// <summary>Quadrado horizontal virado para cima, com uma cor em cada canto (chão suave).</summary>
@@ -66,7 +122,11 @@ namespace Arena.Game
             _colors.Add(c01);
             _colors.Add(c11);
             _colors.Add(c10);
-            for (int k = 0; k < 4; k++) _normals.Add(Vector3.up);
+            for (int k = 0; k < 4; k++)
+            {
+                _normals.Add(Vector3.up);
+                _uvs.Add(Extra);
+            }
             // Sentido horário visto de cima = face para cima na Unity.
             _triangles.Add(i);
             _triangles.Add(i + 1);
@@ -285,6 +345,7 @@ namespace Arena.Game
             mesh.SetVertices(_vertices);
             mesh.SetNormals(_normals);
             mesh.SetColors(_colors);
+            mesh.SetUVs(0, _uvs);
             mesh.SetTriangles(_triangles, 0);
             mesh.RecalculateBounds();
             return mesh;
