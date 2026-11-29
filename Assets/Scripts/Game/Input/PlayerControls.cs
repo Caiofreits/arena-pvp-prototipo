@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Arena.Core;
 using UnityEngine;
 #if ARENA_INPUT_SYSTEM
 using UnityEngine.InputSystem;
@@ -11,6 +12,9 @@ namespace Arena.Game
     /// No computador: WASD move, J segura o ataque básico, K e L são as habilidades, Espaço a especial
     /// e Q o Frasco de Seiva. As lojas são baús: perto de um, aparece o botão Abrir (ou E no teclado),
     /// e tocar no próprio baú também abre. O mouse funciona como um toque, para testar o layout no editor.
+    /// Mira (Caio, 29/11): arrastar o botão de uma habilidade mira em qualquer direção, com indicador no chão, e soltar
+    /// lança; toque rápido usa a mira automática; arrastar de volta para o botão cancela. No teclado, segurar K, L ou
+    /// Espaço mira com o mouse e soltar lança.
     /// </summary>
     public sealed class PlayerControls : MonoBehaviour
     {
@@ -47,6 +51,13 @@ namespace Arena.Game
         public float JoystickRadius { get; private set; }
         /// <summary>Bloqueia o toque enquanto o painel da loja está sob o dedo.</summary>
         public static Rect BlockedRect;
+        /// <summary>Área do minimapa na tela (coordenadas do GUI); o Minimap atualiza a cada quadro.</summary>
+        public static Rect MinimapRect;
+        /// <summary>Um dedo (ou o mouse) está segurando o minimapa: mostra a vista daquele ponto.</summary>
+        public static bool MinimapHeld { get; private set; }
+        /// <summary>Onde o dedo está, em coordenadas do GUI (pode sair um pouco da área; o Minimap limita).</summary>
+        public static Vector2 MinimapHoldPosition { get; private set; }
+        private int _minimapPointer = int.MinValue;
 
         /// <summary>Loja aberta pelo jogador. Fecha sozinha ao sair do alcance.</summary>
         public ShopStation OpenShop
@@ -65,9 +76,28 @@ namespace Arena.Game
         private void OnDestroy()
         {
             LocalOpenShop = null;
+            if (_indicator != null) Destroy(_indicator.gameObject);
         }
 
         private int _joystickPointer = int.MinValue;
+
+        // Mira em andamento (um dedo num botão de habilidade, ou uma tecla segurada).
+        private const int NoPointer = int.MinValue;
+        private const int KeyPointer = int.MinValue + 1;
+        private int _aimSlot = -1;
+        private int _aimPointer = NoPointer;
+        private Vector2 _aimButtonCenter;
+        private float _aimMaxDrag;
+        private Vector2 _aimLastPosition;
+        private bool _aiming;
+        private bool _aimEverActive;
+        private float _aimKeyHeld;
+        private Vector3 _aimDirection;
+        private float _aimLength;
+        private AimIndicator _indicator;
+
+        /// <summary>Espaço da habilidade sendo mirada agora (-1 = nenhuma). O HUD pode destacar o botão.</summary>
+        public int AimingSlot => _aiming ? _aimSlot : -1;
         private readonly List<Pointer> _pointers = new List<Pointer>();
 
         private void Update()
@@ -83,14 +113,32 @@ namespace Arena.Game
             bool attack = KeyHeld(KeyAttack);
             var pressed = _pressed;
             System.Array.Clear(pressed, 0, pressed.Length);
-            pressed[(int)Button.Ability1] = KeyDown(KeyAbility1);
-            pressed[(int)Button.Ability2] = KeyDown(KeyAbility2);
-            pressed[(int)Button.Special] = KeyDown(KeySpecial);
+            KeyboardAbility(KeyAbility1, Champion.SlotAbility1, Button.Ability1, pressed);
+            KeyboardAbility(KeyAbility2, Champion.SlotAbility2, Button.Ability2, pressed);
+            KeyboardAbility(KeySpecial, Champion.SlotSpecial, Button.Special, pressed);
             pressed[(int)Button.Flask] = KeyDown(KeyFlask);
 
             bool joystickStillHeld = false;
+            bool aimPointerSeen = false;
+            bool minimapPointerSeen = false;
             foreach (var p in _pointers)
             {
+                // Dedo no minimapa: só serve para espiar o mapa enquanto segura (não anda nem aperta botão).
+                Vector2 gui = new Vector2(p.Position.x, Screen.height - p.Position.y);
+                if (p.Id == _minimapPointer || (p.Began && p.Id != _joystickPointer && p.Id != _aimPointer && MinimapRect.Contains(gui)))
+                {
+                    _minimapPointer = p.Id;
+                    minimapPointerSeen = true;
+                    MinimapHoldPosition = gui;
+                    continue;
+                }
+                // O dedo que está mirando só serve para a mira (não vira analógico nem aperta outro botão).
+                if (p.Id == _aimPointer)
+                {
+                    aimPointerSeen = true;
+                    UpdateDragAim(p.Position);
+                    continue;
+                }
                 Vector2 guiPos = new Vector2(p.Position.x, Screen.height - p.Position.y);
                 // O painel da loja bloqueia só toques novos: o dedo do analógico que passa por cima dele continua valendo.
                 if (p.Id != _joystickPointer && BlockedRect.Contains(guiPos)) continue;
@@ -101,7 +149,8 @@ namespace Arena.Game
                     if (Vector2.Distance(p.Position, b.Center) > b.Radius) continue;
                     onButton = true;
                     if (b.Id == Button.Attack) attack = true;
-                    else if (p.Began) pressed[(int)b.Id] = true;
+                    // Habilidade mirável: começa a mira e lança ao soltar; as outras saem no toque.
+                    else if (p.Began && !(_aimPointer == NoPointer && TryStartDragAim(b, p))) pressed[(int)b.Id] = true;
                 }
                 // Toque no baú só conta fora dos botões (senão apertar K sobre um baú abria a loja junto)
                 // e só no próprio baú (os guardas são filhos da loja e antes também abriam).
@@ -126,6 +175,13 @@ namespace Arena.Game
                 }
             }
 
+            MinimapHeld = minimapPointerSeen;
+            if (!minimapPointerSeen) _minimapPointer = int.MinValue;
+
+            // Dedo da mira saiu da tela: lança (mirado ou toque rápido) ou cancela.
+            if (_aimPointer != NoPointer && _aimPointer != KeyPointer && !aimPointerSeen) ReleaseAim();
+            UpdateIndicator();
+
             if (!joystickStillHeld)
             {
                 JoystickActive = false;
@@ -146,6 +202,116 @@ namespace Arena.Game
             if ((interact || pressed[(int)Button.Interact]) && ShopInReach != null && !Target.IsDead)
                 OpenShop = OpenShop == ShopInReach ? null : ShopInReach;
             if (Target.IsDead) OpenShop = null;
+        }
+
+        private static int SlotOf(Button b)
+        {
+            switch (b)
+            {
+                case Button.Ability1: return Champion.SlotAbility1;
+                case Button.Ability2: return Champion.SlotAbility2;
+                case Button.Special: return Champion.SlotSpecial;
+                default: return -1;
+            }
+        }
+
+        /// <summary>Dedo começou num botão de habilidade mirável: a habilidade sai ao soltar.</summary>
+        private bool TryStartDragAim(ButtonLayout b, Pointer p)
+        {
+            int slot = SlotOf(b.Id);
+            if (slot < 0 || !Target.CanAim(slot) || Target.CooldownLeft[slot] > 0f) return false;
+            _aimSlot = slot;
+            _aimPointer = p.Id;
+            _aimButtonCenter = b.Center;
+            _aimMaxDrag = b.Radius * 2.3f;
+            _aimLastPosition = p.Position;
+            _aiming = false;
+            _aimEverActive = false;
+            return true;
+        }
+
+        private void UpdateDragAim(Vector2 position)
+        {
+            _aimLastPosition = position;
+            Vector2 drag = position - _aimButtonCenter;
+            _aiming = AimRules.DragToAim(drag.x, drag.y, _aimMaxDrag, out float ax, out float ay);
+            if (!_aiming) return;
+            _aimEverActive = true;
+            // O arraste na tela vira direção no chão vista pela câmera (para cima na tela = para longe da câmera).
+            if (_camera == null) _camera = Camera.main;
+            Vector3 right = _camera != null ? _camera.transform.right : Vector3.right;
+            Vector3 forward = _camera != null ? _camera.transform.forward : Vector3.forward;
+            right.y = 0f;
+            forward.y = 0f;
+            Vector3 dir = right.normalized * ax + forward.normalized * ay;
+            _aimLength = Mathf.Clamp01(new Vector2(ax, ay).magnitude);
+            if (dir.sqrMagnitude > 0.0001f) _aimDirection = dir.normalized;
+        }
+
+        /// <summary>Tecla da habilidade: toque rápido lança na hora; segurada, mira com o mouse e lança ao soltar.</summary>
+        private void KeyboardAbility(int key, int slot, Button button, bool[] pressed)
+        {
+            bool canMouseAim = Target.CanAim(slot) && Target.CooldownLeft[slot] <= 0f && MousePosition(out _);
+            if (KeyDown(key))
+            {
+                if (!canMouseAim || _aimPointer != NoPointer) { pressed[(int)button] = true; return; }
+                _aimSlot = slot;
+                _aimPointer = KeyPointer;
+                _aimKeyHeld = 0f;
+                _aiming = false;
+                _aimEverActive = false;
+                return;
+            }
+            if (_aimPointer != KeyPointer || _aimSlot != slot) return;
+            if (KeyHeld(key))
+            {
+                _aimKeyHeld += Time.deltaTime;
+                if (_aimKeyHeld >= AimRules.KeyHoldToAimSeconds) UpdateMouseAim();
+                return;
+            }
+            ReleaseAim();
+        }
+
+        private void UpdateMouseAim()
+        {
+            if (_camera == null) _camera = Camera.main;
+            if (_camera == null || !MousePosition(out Vector2 mouse)) return;
+            Vector3 origin = Target.transform.position;
+            var plane = new Plane(Vector3.up, origin);
+            var ray = _camera.ScreenPointToRay(mouse);
+            if (!plane.Raycast(ray, out float enter)) return;
+            Vector3 to = ray.GetPoint(enter) - origin;
+            to.y = 0f;
+            if (to.sqrMagnitude < 0.01f) return;
+            var ability = Target.Abilities[_aimSlot];
+            _aiming = true;
+            _aimEverActive = true;
+            _aimDirection = to.normalized;
+            _aimLength = Mathf.Clamp01(to.magnitude / Mathf.Max(ability.range, 0.5f));
+        }
+
+        private void ReleaseAim()
+        {
+            int slot = _aimSlot;
+            bool aimed = _aiming, cancelled = !_aiming && _aimEverActive;
+            _aimSlot = -1;
+            _aimPointer = NoPointer;
+            _aiming = false;
+            _aimEverActive = false;
+            if (slot < 0 || Target == null || cancelled) return;
+            if (aimed) Target.TryCastAimed(slot, _aimDirection, _aimLength);
+            else Target.TryCast(slot);
+        }
+
+        private void UpdateIndicator()
+        {
+            if (!_aiming || _aimSlot < 0 || Target.IsDead || Target.Abilities[_aimSlot] == null)
+            {
+                if (_indicator != null) _indicator.Hide();
+                return;
+            }
+            if (_indicator == null) _indicator = AimIndicator.Create();
+            _indicator.Show(Target, Target.Abilities[_aimSlot], _aimDirection, _aimLength);
         }
 
         private void LayoutButtons()
@@ -206,6 +372,13 @@ namespace Arena.Game
             }
         }
 
+        private static bool MousePosition(out Vector2 position)
+        {
+            var mouse = Mouse.current;
+            position = mouse != null ? mouse.position.ReadValue() : Vector2.zero;
+            return mouse != null;
+        }
+
         private static Vector2 KeyboardMove()
         {
             var k = Keyboard.current;
@@ -256,6 +429,12 @@ namespace Arena.Game
             }
             if (Input.touchCount == 0 && Input.GetMouseButton(0))
                 _pointers.Add(new Pointer { Id = -1, Position = Input.mousePosition, Began = Input.GetMouseButtonDown(0) });
+        }
+
+        private static bool MousePosition(out Vector2 position)
+        {
+            position = Input.mousePosition;
+            return Input.mousePresent;
         }
 
         private static Vector2 KeyboardMove()

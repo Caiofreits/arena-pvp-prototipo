@@ -59,6 +59,10 @@ namespace Arena.Game
             var money = new GUIStyle(title) { fontSize = Mathf.RoundToInt(20 * s), alignment = TextAnchor.MiddleRight };
             money.normal.textColor = new Color(1f, 0.85f, 0.4f);
             GUI.Label(new Rect(0, 20 * s, Screen.width - 24 * s, 34 * s), ProfileRules.CurrencyName + ": " + profile.Currency, money);
+            // Apelido do jogador (aparece no placar da partida).
+            GUI.Label(new Rect(24 * s, 20 * s, 90 * s, 30 * s), "Apelido", new GUIStyle(small) { alignment = TextAnchor.MiddleLeft });
+            ProfileStore.Nickname = GUI.TextField(new Rect(100 * s, 22 * s, 180 * s, 28 * s), ProfileStore.Nickname, ProfileStore.NicknameMaxLength,
+                new GUIStyle(GUI.skin.textField) { fontSize = Mathf.RoundToInt(16 * s) });
 
             // Cartões: modelo 3D girando, nome, classe e o botão de jogar ou comprar.
             float w = 250 * s, h = 360 * s, gap = 18 * s, top = 100 * s;
@@ -91,7 +95,7 @@ namespace Arena.Game
                 GUI.Label(new Rect(x + 8 * s, top + 228 * s, w - 16 * s, 64 * s), classes + "\n" + c.description, small);
 
                 var buttonRect = new Rect(x + 16 * s, top + h - 58 * s, w - 32 * s, 46 * s);
-                if (profile.Owns(c.id, c.price))
+                if (ProfileStore.UnlockAllForTesting || profile.Owns(c.id, c.price))
                 {
                     if (GUI.Button(buttonRect, "Jogar", button)) StartMatch(c);
                 }
@@ -110,7 +114,7 @@ namespace Arena.Game
 
             GUI.Label(new Rect(0, 470 * s, Screen.width, 50 * s),
                 "Cada partida terminada dá " + ProfileRules.CurrencyName + " (mais na vitória e para o MVP).\n" +
-                "Teclado: WASD move, J ataca, K e L habilidades, Espaço especial, Q frasco, E abre o baú.",
+                "Teclado: WASD move, J ataca, K e L habilidades, Espaço especial (segure e use o mouse para mirar), Q frasco, E abre o baú.",
                 small);
 
             // Escolha do mapa: o cenário troca na hora, atrás do menu.
@@ -135,6 +139,10 @@ namespace Arena.Game
                 ProfileStore.GiveForTesting(500);
             if (GUI.Button(new Rect(170 * s, Screen.height - 40 * s, 150 * s, 30 * s), "Teste: zerar conta", testStyle))
                 ProfileStore.ResetForTesting();
+            // Libera os 30 para testar sem gastar Essência (não compra nada; desligar volta ao que a conta tem).
+            if (GUI.Button(new Rect(546 * s, Screen.height - 40 * s, 190 * s, 30 * s),
+                    "Teste: todos liberados: " + (ProfileStore.UnlockAllForTesting ? "Sim" : "Não"), testStyle))
+                ProfileStore.ToggleUnlockAllForTesting();
             // Tamanho da arena: o 1x1 usa a pequena; este botão mostra a grande (a dos modos 3x3 a 5x5) para teste.
             string arenaLabel = "Arena: " + ArenaLayout.Length + " x " + ArenaLayout.Width + (ArenaLayout.Size == ArenaSize.Grande ? " (3x3+)" : " (1x1, 2x2)");
             if (GUI.Button(new Rect(328 * s, Screen.height - 40 * s, 210 * s, 30 * s), arenaLabel, testStyle))
@@ -260,6 +268,8 @@ namespace Arena.Game
 
             var player = SpawnChampion(playerChoice, 0, SpawnBlue, true);
             var bot = SpawnChampion(botChoice, 1, SpawnRed, false);
+            player.Nickname = ProfileStore.Nickname;
+            bot.Nickname = "Bot";
             bot.gameObject.AddComponent<SimpleBot>();
             manager.Register(player);
             manager.Register(bot);
@@ -269,6 +279,8 @@ namespace Arena.Game
             var hud = new GameObject("HUD").AddComponent<Hud>();
             hud.Player = player;
             hud.Controls = controls;
+            // Minimapa abaixo do inventário, com a névoa e a visão compartilhada do time (Caio, 29/11).
+            hud.gameObject.AddComponent<Minimap>().Player = player;
 
             var cam = Camera.main;
             if (cam == null)
@@ -283,6 +295,8 @@ namespace Arena.Game
 
             manager.MobGoldMultiplier = MobGoldMultiplier(ArenaLayout.Size, PlayersPerTeam);
             manager.Begin(MatchRules.Prototype1v1());
+            // Névoa de guerra na tela: o que o time do jogador não enxerga fica escuro (Caio, 29/11).
+            FogOfWar.Create(_world, player.Team);
         }
 
         /// <summary>Gold por mob ajustado ao tamanho e ao modo (regra no Core), com os números de mobs.json.</summary>
@@ -345,19 +359,21 @@ namespace Arena.Game
                 else { southElite = first; southCamp = camp.Center; }
             }
             // Grupos soltos pelos caminhos: 1 combatente + 1 conjurador (mesma coleira e renascimento do pequeno).
-            foreach (var p in ArenaLayout.RoamingGroups) SpawnRoamingGroup(p);
+            // Patrulham uma área em volta do ponto e atacam quem entrar nela (Caio, 29/11).
+            for (int i = 0; i < ArenaLayout.RoamingGroups.Length; i++) SpawnRoamingGroup(ArenaLayout.RoamingGroups[i], i + 1);
             // Chefe (PROPOSTA): nasce num acampamento grande durante a partida.
             BossDirector.Create(_world, northElite, northCamp, southElite, southCamp);
         }
 
-        private void SpawnRoamingGroup(Vector3 center)
+        private void SpawnRoamingGroup(Vector3 center, int seed)
         {
+            var group = MobGroup.Create("Grupo solto " + seed, _world, center, true, seed);
             // Mesmo giro do resto do mapa: o lado vermelho é o azul girado 180°.
             float side = center.x > 0f || (center.x == 0f && center.z < 0f) ? -1f : 1f;
             var offset = new Vector3(0.9f * side, 0f, 0.5f * side);
             // Vaga 0 = combatente, vaga 2 = conjurador (regra do acampamento pequeno).
-            Mob.Spawn(MobKind.Pequeno, center + offset, _world, null, 0);
-            Mob.Spawn(MobKind.Pequeno, center - offset, _world, null, MobCampRulesSmallCaster);
+            group.Add(Mob.Spawn(MobKind.Pequeno, center + offset, _world, null, 0));
+            group.Add(Mob.Spawn(MobKind.Pequeno, center - offset, _world, null, MobCampRulesSmallCaster));
         }
 
         private const int MobCampRulesSmallCaster = Arena.Core.Mobs.MobCampRules.SmallCampSize - 1;
@@ -365,12 +381,15 @@ namespace Arena.Game
         private Mob SpawnCamp(Vector3 center, MobKind kind, int count)
         {
             Mob first = null;
+            // O acampamento agra junto: bater em um traz os outros, e chegar perto (4,5 m) também (Caio, 29/11).
+            var group = MobGroup.Create("Acampamento", _world, center, false, 0, Arena.Core.Mobs.MobPatrolRules.CampAggroRadius);
             for (int i = 0; i < count; i++)
             {
                 // O lado vermelho é o azul girado 180° (mesma simetria do mapa): o conjurador fica no mesmo lugar relativo.
                 float baseAngle = center.x > 0f || (center.x == 0f && center.z < 0f) ? 180f : 0f;
                 Vector3 offset = count == 1 ? Vector3.zero : Quaternion.Euler(0f, baseAngle + 360f / count * i, 0f) * Vector3.forward * 1.5f;
                 var mob = Mob.Spawn(kind, center + offset, _world, null, i);
+                group.Add(mob);
                 if (first == null) first = mob;
             }
             return first;

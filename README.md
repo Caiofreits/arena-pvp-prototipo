@@ -26,9 +26,13 @@ Base do protótipo da arena PvP mobile descrita no [GDD (v0.2)](https://claude.a
 2. No Unity Hub, clique em **Add > Add project from disk** e escolha esta pasta. Se o Hub oferecer outra versão 6000.0.x, pode aceitar.
 3. Quando aparecer o aviso do **Input System** perguntando se quer ativar o novo sistema de entrada, responda **Yes**. O editor vai reiniciar.
 4. No menu **Arena > Criar cena do protótipo**, a cena `Assets/Scenes/Prototipo1x1.unity` é criada e colocada no build.
-5. Aperte **Play**, compre ou escolha o personagem na loja e jogue contra o bot. Os botões **Teste** no canto dão Essência ou zeram a conta.
+5. Aperte **Play**, compre ou escolha o personagem na loja e jogue contra o bot. Os botões **Teste** no canto dão Essência, zeram a conta ou liberam todos os personagens.
 
 **Controles no editor:** WASD move, **J** (segurar) ataca, **K** e **L** usam as habilidades, **Espaço** usa a especial, **Q** usa o frasco e **E** abre o baú por perto. O mouse funciona como um dedo, então dá para testar o analógico e os botões da tela.
+
+**Mira:** toque rápido no botão da habilidade usa a mira automática. Arrastar o botão mira em qualquer direção, com um indicador no chão, e soltar lança; arrastar de volta para o botão cancela. No teclado, segure **K**, **L** ou **Espaço** e aponte com o mouse; soltar lança.
+
+**Placar completo:** toque no placar no alto da tela (ou **Tab** no teclado) para ver, de cada jogador, rosto do campeão, apelido, nível, A/M/A (abates, mortes, assistências), dano em heróis, itens e os atributos que os itens dão. O apelido se escolhe no menu.
 
 **No celular:** em **File > Build Profiles**, escolha Android, confira que a cena está na lista e clique em **Build And Run** com o aparelho conectado no modo de desenvolvedor.
 

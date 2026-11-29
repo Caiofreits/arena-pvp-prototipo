@@ -8,22 +8,45 @@ namespace Arena.Game
     /// <summary>
     /// Câmera fixa em três quartos seguindo o jogador (GDD, Requisitos técnicos).
     /// Olha um pouco à frente para onde o jogador anda (mais espaço para ver quem vem) e tem 3 níveis de zoom
-    /// (botão "Zoom" ao lado do placar ou tecla Z). O padrão é o médio, um pouco mais alto que antes.
+    /// (botão "Zoom" ao lado do placar ou tecla Z). O padrão é o médio.
+    /// Visão isométrica (Caio, 29/11): lente fechada (34°) vista de mais longe e inclinação de 55°, então o mapa
+    /// quase não distorce com a perspectiva e a tela mostra além dos 12 m de visão, onde a névoa de guerra aparece.
     /// </summary>
     public sealed class FollowCamera : MonoBehaviour
     {
         public Transform Target;
         /// <summary>Deslocamento atual (muda com o zoom).</summary>
-        public Vector3 Offset = new Vector3(0f, 17f, -10.5f);
+        public Vector3 Offset = DefaultOffset;
         public float Smooth = 8f;
         /// <summary>Quanto a câmera adianta na direção do movimento, em metros.</summary>
         public float LookAhead = 2.2f;
 
+        /// <summary>Lente da câmera de jogo (vertical). Fechada para parecer isométrica.</summary>
+        public const float FieldOfView = 34f;
+        /// <summary>Inclinação da câmera em relação ao chão.</summary>
+        public const float PitchDegrees = 55f;
+        /// <summary>Distância até o jogador em cada zoom (perto, médio, longe).</summary>
+        public static readonly float[] ZoomDistances = { 32f, 38f, 45f };
+        /// <summary>Distância da câmera antiga (60°, a 20 m): a névoa de distância dos mapas foi ajustada para ela.</summary>
+        private const float OldDistance = 20f;
+
+        public static Vector3 OffsetFor(float distance)
+        {
+            float pitch = PitchDegrees * Mathf.Deg2Rad;
+            return new Vector3(0f, Mathf.Sin(pitch) * distance, -Mathf.Cos(pitch) * distance);
+        }
+
+        /// <summary>Deslocamento do zoom médio (o padrão).</summary>
+        public static Vector3 DefaultOffset => OffsetFor(ZoomDistances[1]);
+
+        /// <summary>Quanto empurrar a névoa de distância do mapa para a câmera mais afastada não lavar a cena.</summary>
+        public static float FogDistanceOffset => ZoomDistances[1] - OldDistance;
+
         private static readonly Vector3[] ZoomLevels =
         {
-            new Vector3(0f, 14f, -9f),
-            new Vector3(0f, 17f, -10.5f),
-            new Vector3(0f, 20f, -12f),
+            OffsetFor(ZoomDistances[0]),
+            OffsetFor(ZoomDistances[1]),
+            OffsetFor(ZoomDistances[2]),
         };
 
         private int _zoom = 1;
@@ -79,7 +102,16 @@ namespace Arena.Game
         private GUIStyle _zoomStyle;
         private int _zoomStyleHeight;
 
-        private void OnEnable() => _active = this;
+        private void OnEnable()
+        {
+            _active = this;
+            var cam = GetComponent<Camera>();
+            if (cam != null)
+            {
+                cam.fieldOfView = FieldOfView;
+                cam.farClipPlane = Mathf.Max(cam.farClipPlane, 200f);
+            }
+        }
 
         /// <summary>Leva a câmera direto para o alvo, sem suavizar (renascimento do jogador local).</summary>
         public static void SnapToTarget()
