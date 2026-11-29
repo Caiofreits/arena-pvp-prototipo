@@ -32,6 +32,8 @@ Base do protótipo da arena PvP mobile descrita no [GDD (v0.2)](https://claude.a
 
 **Mira:** toque rápido no botão da habilidade usa a mira automática. Arrastar o botão mira em qualquer direção, com um indicador no chão, e soltar lança; arrastar de volta para o botão cancela. No teclado, segure **K**, **L** ou **Espaço** e aponte com o mouse; soltar lança.
 
+**Placar completo:** toque no placar no alto da tela (ou **Tab** no teclado) para ver, de cada jogador, nível, A/M/A (abates, mortes, assistências), dano em heróis, itens e os atributos que os itens dão.
+
 **No celular:** em **File > Build Profiles**, escolha Android, confira que a cena está na lista e clique em **Build And Run** com o aparelho conectado no modo de desenvolvedor.
 
 ## Testes das regras
