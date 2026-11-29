@@ -54,6 +54,7 @@ namespace Arena.Game
 
             HandleTabKey();
             DrawTop(match);
+            DrawSeatBanner(match);
             DrawPlayerPanel();
             DrawFeed(match);
             if (match.State.Phase == MatchPhase.Ended)
@@ -90,6 +91,19 @@ namespace Arena.Game
                 _tabOpen = !_tabOpen;
         }
 
+        /// <summary>Aviso de queda do jogador deste aparelho: prazo para voltar ou bot jogando no lugar.</summary>
+        private void DrawSeatBanner(MatchManager match)
+        {
+            var seat = match.LocalSeat;
+            if (seat == null || seat.Rule.Control == SeatControl.Jogador) return;
+            string text = seat.Rule.Control == SeatControl.Desconectado
+                ? "Você caiu. Um bot entra no seu lugar em " + Mathf.CeilToInt(seat.Rule.SecondsUntilBot) + " s  (F9 para voltar)"
+                : "Um bot está jogando no seu lugar  (F9 para voltar e assumir o personagem dele)";
+            var r = new Rect(Screen.width / 2f - 260 * S, 72 * S, 520 * S, 30 * S);
+            Box(r, new Color(0.6f, 0.1f, 0.1f, 0.75f));
+            GUI.Label(r, text, new GUIStyle(_small) { alignment = TextAnchor.MiddleCenter });
+        }
+
         // ---------- placar completo (tab) ----------
 
         private bool _tabOpen;
@@ -106,6 +120,18 @@ namespace Arena.Game
             if (e.type == EventType.KeyDown && e.keyCode == KeyCode.Tab)
             {
                 _tabOpen = !_tabOpen;
+                e.Use();
+            }
+            // Teste da regra de queda (sem online ainda): F9 simula cair da partida e voltar.
+            else if (e.type == EventType.KeyDown && e.keyCode == KeyCode.F9 && MatchManager.Instance != null)
+            {
+                var match = MatchManager.Instance;
+                var seat = match.LocalSeat;
+                if (seat != null)
+                {
+                    if (seat.Rule.Control == SeatControl.Jogador) match.Disconnect(seat);
+                    else match.Reconnect(seat);
+                }
                 e.Use();
             }
         }

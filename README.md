@@ -7,16 +7,19 @@ Base do protótipo da arena PvP mobile descrita no [GDD (v0.2)](https://claude.a
 ## O que já tem
 
 - **Modos 1x1, 2x2, 3x3 e personalizada (até 5x5)**, escolhidos no menu. As vagas sem jogador ficam com bots aliados e inimigos, cada um com um personagem diferente, nascendo em volta da base do time. Vence o time que chega primeiro à meta de abates (10 no 1x1, 15 no 2x2, 20 no 3x3, 25 no 4x4, 30 no 5x5) ou que tiver mais abates ao fim dos 10 min; empate vai para a morte súbita de até 2 min. Na personalizada dá para escolher de 1x1 a 5x5, de 5 a 20 min e a meta. Renascimento de 5 a 9 s pelo tempo de partida e 3 s de proteção ao renascer.
-- **Torvak, Nyra e Art** com ataque básico, 2 habilidades e as 3 passivas de cada um, cada um com modelo 3D próprio (feito de blocos, descrito no JSON).
+- **Bots** ocupam as vagas sem jogador: farmam (escolhem o acampamento pelo nível e farmam junto com aliados), usam as habilidades nos mobs, compram itens da lista da classe e saem de perto do baú depois de comprar, procuram o time inimigo, ajudam aliados em luta e só entram numa luta quando os números ou a vida estão a favor.
+- **Quem cai e não volta é trocado por um bot:** o personagem para e, se o jogador não voltar em 20 s, sai da partida e um bot novo entra na base do time. No início da partida (até 2 min) o bot entra com 1 item; do meio ao fim, com a média de itens dos jogadores e 200 de gold. Se o jogador voltar depois, assume o personagem do bot. Os abates já feitos continuam no placar do time. No PC, **F9** simula cair e voltar.
+- **30 personagens** (Berserker, Assassino, Mago e classes mistas) com ataque básico, 2 habilidades, especial e 3 passivas cada, e modelo 3D próprio feito de peças (descrito no JSON).
 - **Animação própria de cada golpe:** pose do corpo, rastro, corte em meia-lua, ondas, colunas, lâminas e tremor de câmera, tudo configurável no JSON do personagem.
-- **Loja de personagens:** no menu, cada personagem gira num pedestal mostrando os movimentos dos golpes. Comprar usa Essência, a moeda ganha ao fim de cada partida (60, mais 40 na vitória e 20 para o MVP). Torvak vem liberado; Nyra e Art custam 450, e a conta começa com 500. Por enquanto a conta fica salva no aparelho.
+- **Loja de personagens:** no menu, cada personagem gira num pedestal mostrando os movimentos dos golpes. Comprar usa Essência, a moeda ganha ao fim de cada partida (60, mais 40 na vitória e 20 para o MVP). Um personagem vem liberado e os outros custam 450; a conta começa com 500. Por enquanto a conta fica salva no aparelho.
 - **Uma especial por classe** a partir do nível 4: Onda Sísmica, Chuva de Adagas e Queda Estelar. Têm queda de dano do centro para a borda e teto de 85% da vida máxima do alvo.
-- **Economia:** mobs pequenos, médios e grandes, gold passivo e gold que cresce com o tempo (1,0x, 1,3x e 1,6x), além de experiência e níveis até o 12, com crescimento gradual.
-- **Lojas em baús:** 6 baús comuns e 1 mítico no centro, todos guardados por mobs. A loja só abre quando você chega perto e toca no baú (ou no botão **Abrir baú**, ou **E** no teclado), e fecha ao sair do alcance. Só a mítica tem o guardião avançado, com golpe em área de 35% e aviso no chão. A compra é com risco: quem morre durante a entrega deixa o item na loja por 20 s para qualquer um resgatar.
-- **Itens:** inventário de 7 espaços (3 normais, 1 de movimentação, 1 de equipamento e 2 de raro/mítico, com no máximo 1 mítico), recompra até o nível 3, tetos de atributos, 10 itens, 3 míticos (1 por classe) e o Frasco de Seiva.
+- **Economia:** acampamentos pequenos, médios e grandes, grupos soltos de mobs que patrulham os caminhos, um chefe (proposta) no meio da partida, gold passivo e gold que cresce com o tempo (1,0x, 1,3x e 1,6x), além de experiência e níveis até o 12, com crescimento gradual.
+- **Lojas em baús:** na arena pequena, 8 baús comuns e 1 mítico; na grande, 12 comuns e 2 míticos, todos guardados por mobs. Os guardas atacam quem compra e quem bate neles. A loja só abre quando você chega perto e toca no baú (ou no botão **Abrir baú**, ou **E** no teclado), e fecha ao sair do alcance. Só a mítica tem o guardião avançado, com golpe em área de 35% e aviso no chão. A compra é com risco: quem morre durante a entrega deixa o item na loja por 20 s para qualquer um resgatar.
+- **Itens:** inventário de 7 espaços (3 normais, 1 de movimentação, 1 de equipamento e 2 de raro/mítico, com no máximo 1 mítico), recompra até o nível 3, tetos de atributos, 15 itens (3 míticos, 1 por classe) e o Frasco de Seiva.
 - **3 mapas ambientados**, escolhidos no menu: **Ruínas da Brasa Fria** (templo em ruínas num vale vulcânico frio, com rachaduras de brasa, colunas quebradas, capim seco e altar com braseiros), **Bosque do Véu** (floresta com neblina, troncos caídos, samambaias, cogumelos que brilham e cristal flutuante) e **Cidadela Partida** (lajotas claras, muralhas, estátuas, canteiros e torre do relógio com orbe dourado). Lojas, acampamentos e renascimentos ficam no mesmo lugar nos três; obstáculos, arbustos e relevo mudam. Cada mapa tem platôs com rampas (escadarias na Cidadela), capim em cima dos platôs para emboscar do alto, marcos gigantes fora da arena para se orientar (colosso, árvore anciã, arco quebrado e outros) e colunas com a cor do time atrás de cada base.
 - **Névoa de guerra:** cada herói enxerga 12 m; rochas e muros cortam a visão; quem está embaixo de um platô só vê quem está em cima a até 3 m; arbustos escondem quem tem o item **Manto de Cinzas** (furtividade), a não ser a até 2,5 m ou para quem está no mesmo arbusto. O time divide a visão. A mira automática e o bot respeitam a névoa; golpes em área acertam quem está escondido.
-- **Câmera** mais alta, que olha um pouco à frente do movimento, com 3 níveis de zoom (botão ao lado do placar ou tecla **Z**).
+- **Minimapa** com a névoa e a visão do time.
+- **Câmera** isométrica, que olha um pouco à frente do movimento, sempre na distância mais afastada (sem troca de zoom).
 - **Ícones e detalhes dos itens:** cada item tem um ícone próprio, gerado por código. Na loja e no inventário, tocar num item mostra ao lado todos os atributos, o efeito, o ganho ao melhorar e o preço. Para usar arte de verdade, basta colocar `Assets/Resources/Conteudo/Itens/Icones/<id do item>.png`.
 - **Fim de partida** com a pontuação de destaque: 3×abates + 1,5×assistências + dano/1000 − mortes.
 
@@ -26,13 +29,13 @@ Base do protótipo da arena PvP mobile descrita no [GDD (v0.2)](https://claude.a
 2. No Unity Hub, clique em **Add > Add project from disk** e escolha esta pasta. Se o Hub oferecer outra versão 6000.0.x, pode aceitar.
 3. Quando aparecer o aviso do **Input System** perguntando se quer ativar o novo sistema de entrada, responda **Yes**. O editor vai reiniciar.
 4. No menu **Arena > Criar cena do protótipo**, a cena `Assets/Scenes/Prototipo1x1.unity` é criada e colocada no build.
-5. Aperte **Play**, compre ou escolha o personagem na loja escolha o modo (1x1, 2x2, 3x3 ou Personalizada) na linha de baixo e jogue contra os bots. Os botões **Teste** no canto dão Essência, zeram a conta ou liberam todos os personagens.
+5. Aperte **Play**, compre ou escolha o personagem na loja, escolha o modo (1x1, 2x2, 3x3 ou Personalizada) na linha de baixo e jogue contra os bots. Os botões **Teste** no canto dão Essência, zeram a conta ou liberam todos os personagens.
 
 **Controles no editor:** WASD move, **J** (segurar) ataca, **K** e **L** usam as habilidades, **Espaço** usa a especial, **Q** usa o frasco e **E** abre o baú por perto. O mouse funciona como um dedo, então dá para testar o analógico e os botões da tela.
 
 **Mira:** toque rápido no botão da habilidade usa a mira automática. Arrastar o botão mira em qualquer direção, com um indicador no chão, e soltar lança; arrastar de volta para o botão cancela. No teclado, segure **K**, **L** ou **Espaço** e aponte com o mouse; soltar lança.
 
-**Placar completo:** toque no placar no alto da tela (ou **Tab** no teclado) para ver, de cada jogador, rosto do campeão, apelido, nível, A/M/A (abates, mortes, assistências), dano em heróis, itens e os atributos que os itens dão. O apelido se escolhe no menu.
+**Placar completo:** toque no placar no alto da tela (ou **Tab** no teclado) para ver cada time com o total de abates e a meta e, de cada jogador, rosto do campeão, apelido, nível, A/M/A (abates, mortes, assistências), dano em heróis, itens e os atributos que os itens dão. O apelido se escolhe no menu.
 
 **No celular:** em **File > Build Profiles**, escolha Android, confira que a cena está na lista e clique em **Build And Run** com o aparelho conectado no modo de desenvolvedor.
 
@@ -67,6 +70,8 @@ O kit não instala hooks, servidores MCP nem nada fora desta pasta.
 | Tetos de atributos | `Assets/Scripts/Core/Stats/StatBlock.cs` (`StatCaps`) |
 | Teto e queda de dano das especiais, crítico, armadura | `Assets/Scripts/Core/Combat/Damage.cs` |
 | Tempo de partida, meta de abates, renascimento | `Assets/Scripts/Core/Match/Match.cs` |
+| Queda de jogador: prazo para voltar e itens/gold do bot substituto | `Assets/Scripts/Core/Match/PlayerSeat.cs` |
+| Comportamento e lista de compras dos bots | `Assets/Scripts/Game/Bot/SimpleBot.cs` |
 | Mobs e guardiões | `Assets/Scripts/Game/Mobs/Mob.cs` |
 | Modos de partida (jogadores por time, tempo, meta de abates) e vagas de nascimento | `Assets/Scripts/Core/Match/MatchSetup.cs` |
 | Tamanho da arena por modo (120 x 60 no 1x1/2x2, 160 x 80 no 3x3 a 5x5), quantidades e posições de lojas, acampamentos, grupos soltos e renascimentos, gold por mob por tamanho | `Assets/Scripts/Core/Match/ArenaSizeRules.cs` (usado por `ArenaLayout` em `Assets/Scripts/Game/Map/MapTheme.cs`) |
@@ -85,11 +90,13 @@ Assets/
   Scripts/Core/        Regras puras do GDD (C#, sem Unity) — servem para cliente e servidor
   Scripts/Game/        Camada Unity: campeão, habilidades, mobs, lojas, partida, controles, HUD, bot
   Scripts/Game/Map/    Gerador de cenário dos 3 mapas (malha única, cor por vértice)
+  Resources/Conteudo/Mobs/  mobs.json: atributos e modelos dos mobs de cada mapa
   Resources/Shaders/   Shader leve do cenário (cor por vértice + brilho que pulsa)
   Scripts/Editor/      Menu "Arena" para criar a cena
   Tests/EditMode/      Testes das regras
 docs/REDE.md           Plano de integração com o Photon Fusion
 docs/CRIAR-PERSONAGENS.md  Como criar personagens e habilidades novos
+docs/renderizacoes/    Capturas de personagens, mapas, mobs, itens e partidas em time
 ```
 
 ## Cenário e desempenho
@@ -106,5 +113,5 @@ As regras de visão estão em `Assets/Scripts/Core/Vision/VisionRules.cs` (alcan
 
 - Ainda é **local contra bots** (um jogador por aparelho; os outros são bots). O online com vários jogadores entra com o Photon Fusion (próximo passo).
 - A interface é IMGUI provisória e os botões são quadrados translúcidos.
-- O pipeline é o padrão (Built-in). URP e a opção de 120fps (`TargetFrameRate` no `PrototypeBootstrap`) serão ajustados quando medirmos num aparelho real.
-- Este código foi escrito sem compilar num editor Unity. Se aparecer algum erro de compilação ao abrir, ele deve ser pequeno; é só colar a mensagem que eu corrijo.
+- O pipeline é o URP, com dois perfis de gráficos (**Leve**, o padrão, e **Alto**, com sombra do sol e MSAA), trocados no menu. A opção de 120 fps (`TargetFrameRate` no `PrototypeBootstrap`) será ajustada quando medirmos num aparelho real.
+- Os bots ainda morrem bastante para mobs e guardas; o equilíbrio deles segue sendo ajustado nas simulações.

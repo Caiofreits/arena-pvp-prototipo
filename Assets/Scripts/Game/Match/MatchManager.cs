@@ -27,6 +27,111 @@ namespace Arena.Game
 
         private readonly Dictionary<Champion, float> _respawnAt = new Dictionary<Champion, float>();
 
+        // ---------- vagas de jogadores: quem cai e não volta é trocado por um bot (Caio, 29/11) ----------
+
+        /// <summary>Vaga de um jogador humano: a regra de queda e quem está nela agora (ele ou o bot que entrou).</summary>
+        public sealed class Seat
+        {
+            public readonly PlayerSeat Rule = new PlayerSeat();
+            public Champion Current;
+            public string Nickname;
+            public bool Local;
+        }
+
+        public readonly List<Seat> Seats = new List<Seat>();
+
+        /// <summary>Cria o bot substituto (personagem que ninguém usa, com <see cref="SimpleBot"/>) no time e no ponto dados.</summary>
+        public System.Func<int, Vector3, Champion> SpawnReplacementBot;
+
+        /// <summary>Avisa a cena que o personagem de uma vaga mudou (antigo, novo) ou que o jogador voltou (null, atual).</summary>
+        public event System.Action<Seat, Champion, Champion> SeatChanged;
+
+        public Seat AddSeat(Champion human, bool local)
+        {
+            var seat = new Seat { Current = human, Nickname = human.Nickname, Local = local };
+            Seats.Add(seat);
+            return seat;
+        }
+
+        public Seat SeatOf(Champion c)
+        {
+            foreach (var seat in Seats) if (seat.Current == c) return seat;
+            return null;
+        }
+
+        public Seat LocalSeat
+        {
+            get
+            {
+                foreach (var seat in Seats) if (seat.Local) return seat;
+                return null;
+            }
+        }
+
+        /// <summary>O jogador caiu: o personagem para e, se ele não voltar no prazo, um bot entra no lugar.</summary>
+        public void Disconnect(Seat seat)
+        {
+            if (seat == null || seat.Rule.Control != SeatControl.Jogador) return;
+            seat.Rule.Disconnect();
+            SetHumanControl(seat.Current, false);
+            seat.Current.SetMoveInput(Vector2.zero);
+            seat.Current.SetAttackHeld(false);
+            AddFeed(seat.Nickname + " caiu da partida (volta em até " + Mathf.RoundToInt(PlayerSeat.ReplaceAfterSeconds) + " s ou um bot entra)");
+        }
+
+        /// <summary>O jogador voltou: retoma a vaga; se um bot já tinha entrado, assume o personagem do bot.</summary>
+        public void Reconnect(Seat seat)
+        {
+            if (seat == null || seat.Rule.Control == SeatControl.Jogador) return;
+            bool hadBot = seat.Rule.Control == SeatControl.Bot;
+            seat.Rule.Reconnect();
+            var bot = seat.Current.GetComponent<SimpleBot>();
+            if (bot != null) Destroy(bot);
+            seat.Current.Nickname = seat.Nickname;
+            SetHumanControl(seat.Current, true);
+            AddFeed(seat.Nickname + " voltou" + (hadBot ? " e assumiu " + seat.Current.DisplayName.Split(',')[0] : ""));
+            SeatChanged?.Invoke(seat, null, seat.Current);
+        }
+
+        private static void SetHumanControl(Champion c, bool on)
+        {
+            var controls = c.GetComponent<PlayerControls>();
+            if (controls != null) controls.enabled = on;
+        }
+
+        private void TickSeats(float dt)
+        {
+            foreach (var seat in Seats)
+                if (seat.Rule.Tick(dt)) ReplaceWithBot(seat);
+        }
+
+        /// <summary>
+        /// Tira da partida o personagem de quem caiu e põe um bot novo na base do time, com itens e gold pelo andamento
+        /// da partida (<see cref="ReplacementBotRules"/>). Os abates do time continuam no placar.
+        /// </summary>
+        private void ReplaceWithBot(Seat seat)
+        {
+            var old = seat.Current;
+            if (SpawnReplacementBot == null || old == null) return;
+            var counts = new List<int>();
+            foreach (var c in Champions) if (c != old) counts.Add(c.Inventory.Items.Count);
+            var bot = SpawnReplacementBot(old.Team, old.SpawnPoint);
+            int items = ReplacementBotRules.ItemCount(State.Elapsed, counts.ToArray(), SimpleBot.MaxBuildItems);
+            SimpleBot.GiveLoadout(bot, items, State.Elapsed);
+            int extra = bot.Wallet.Gold - ReplacementBotRules.Gold(State.Elapsed);
+            if (extra > 0) bot.Wallet.TrySpend(extra);
+            else if (extra < 0) bot.Wallet.Add(-extra);
+
+            Champions.Remove(old);
+            old.Died -= OnChampionDied;
+            _respawnAt.Remove(old);
+            Register(bot);
+            seat.Current = bot;
+            AddFeed(seat.Nickname + " não voltou: " + bot.DisplayName.Split(',')[0] + " (bot) entrou no time");
+            SeatChanged?.Invoke(seat, old, bot);
+            Destroy(old.gameObject);
+        }
+
         private void Awake()
         {
             Instance = this;
@@ -67,6 +172,7 @@ namespace Arena.Game
             if (State == null || State.Phase == MatchPhase.Ended) return;
             float dt = Time.deltaTime;
             State.Tick(dt);
+            TickSeats(dt);
 
             float multiplier = GoldRules.Multiplier(State.Elapsed);
             foreach (var c in Champions)

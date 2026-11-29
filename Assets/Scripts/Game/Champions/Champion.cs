@@ -140,6 +140,9 @@ namespace Arena.Game
 
         // ---------- Comandos (jogador ou bot) ----------
 
+        /// <summary>Troca quem é o jogador deste aparelho (quem volta após cair assume o personagem do bot).</summary>
+        public void SetLocalPlayer(bool local) => IsLocalPlayer = local;
+
         public void SetMoveInput(Vector2 input) => _moveInput = Vector2.ClampMagnitude(input, 1f);
         public void SetAttackHeld(bool held) => _attackHeld = held;
 

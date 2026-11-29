@@ -100,5 +100,52 @@ namespace Arena.Core.Tests
             Assert.Greater(blue[0].X, layout.SpawnBlue.X);
             Assert.Less(red[0].X, layout.SpawnRed.X);
         }
+    
+        [Test]
+        public void JogadorQueCaiENaoVoltaViraBot()
+        {
+            var seat = new PlayerSeat();
+            seat.Disconnect();
+            Assert.AreEqual(SeatControl.Desconectado, seat.Control);
+            Assert.IsFalse(seat.Tick(PlayerSeat.ReplaceAfterSeconds - 1f), "ainda no prazo de voltar");
+            Assert.AreEqual(1f, seat.SecondsUntilBot, 0.001f);
+            Assert.IsTrue(seat.Tick(1f), "passou do prazo: o bot assume");
+            Assert.AreEqual(SeatControl.Bot, seat.Control);
+            Assert.IsFalse(seat.Tick(5f), "assume uma vez só");
+        }
+
+        [Test]
+        public void JogadorQueVoltaRetomaAVaga()
+        {
+            var seat = new PlayerSeat();
+            seat.Disconnect();
+            seat.Tick(5f);
+            seat.Reconnect();
+            Assert.AreEqual(SeatControl.Jogador, seat.Control);
+            Assert.IsFalse(seat.Tick(100f), "conectado não vira bot");
+
+            seat.Disconnect();
+            seat.Tick(PlayerSeat.ReplaceAfterSeconds);
+            Assert.AreEqual(SeatControl.Bot, seat.Control);
+            seat.Reconnect();
+            Assert.AreEqual(SeatControl.Jogador, seat.Control, "voltou depois do bot: tira o bot e joga de novo");
+        }
+    
+        [Test]
+        public void BotSubstitutoNoInicioEntraComUmItem()
+        {
+            Assert.AreEqual(1, ReplacementBotRules.ItemCount(60f, new[] { 3, 2, 2 }, 7));
+            Assert.AreEqual(GoldRules.StartingGold, ReplacementBotRules.Gold(60f));
+        }
+
+        [Test]
+        public void BotSubstitutoNoMeioEFimEntraComAMediaDeItensE200DeGold()
+        {
+            Assert.AreEqual(3, ReplacementBotRules.ItemCount(300f, new[] { 2, 3, 4, 3 }, 7));
+            Assert.AreEqual(3, ReplacementBotRules.ItemCount(300f, new[] { 2, 3 }, 7), "2,5 arredonda para 3");
+            Assert.AreEqual(7, ReplacementBotRules.ItemCount(590f, new[] { 7, 7, 8 }, 7), "não passa do inventário");
+            Assert.AreEqual(200, ReplacementBotRules.Gold(300f));
+            Assert.AreEqual(200, ReplacementBotRules.Gold(590f));
+        }
     }
 }

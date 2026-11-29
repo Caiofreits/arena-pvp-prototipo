@@ -324,6 +324,7 @@ namespace Arena.Game
             // Os bots pegam personagens diferentes do jogador e entre si (30 personagens dão para 10 vagas).
             var options = new List<ChampionData>(_db.ChampionOrder);
             options.Remove(playerChoice);
+            _unusedChampions = options;
 
             Champion player = null;
             for (int team = 0; team < MatchSetup.TeamCount; team++)
@@ -336,9 +337,7 @@ namespace Arena.Game
                     if (local) data = playerChoice;
                     else
                     {
-                        int pick = Random.Range(0, options.Count);
-                        data = options[pick];
-                        options.RemoveAt(pick);
+                        data = TakeUnusedChampion();
                     }
                     var c = SpawnChampion(data, team, new Vector3(slots[i].X, 0f, slots[i].Z), local);
                     if (local)
@@ -361,8 +360,16 @@ namespace Arena.Game
             var hud = new GameObject("HUD").AddComponent<Hud>();
             hud.Player = player;
             hud.Controls = controls;
+            _hud = hud;
             // Minimapa abaixo do inventário, com a névoa e a visão compartilhada do time (Caio, 29/11).
-            hud.gameObject.AddComponent<Minimap>().Player = player;
+            _minimap = hud.gameObject.AddComponent<Minimap>();
+            _minimap.Player = player;
+
+            // Quem cai e não volta é trocado por um bot (Caio, 29/11). Por enquanto só a vaga deste aparelho; no
+            // online cada jogador terá a sua (o servidor chama Disconnect/Reconnect).
+            manager.AddSeat(player, true);
+            manager.SpawnReplacementBot = SpawnReplacementBot;
+            manager.SeatChanged += OnSeatChanged;
 
             var cam = Camera.main;
             if (cam == null)
@@ -380,6 +387,55 @@ namespace Arena.Game
             // Névoa de guerra na tela: o que o time do jogador não enxerga fica escuro (Caio, 29/11).
             FogOfWar.Create(_world, player.Team);
             return player;
+        }
+
+        private List<ChampionData> _unusedChampions;
+        private Hud _hud;
+        private Minimap _minimap;
+        private int _replacements;
+
+        private ChampionData TakeUnusedChampion()
+        {
+            int pick = Random.Range(0, _unusedChampions.Count);
+            var data = _unusedChampions[pick];
+            _unusedChampions.RemoveAt(pick);
+            return data;
+        }
+
+        private Champion SpawnReplacementBot(int team, Vector3 spawn)
+        {
+            var bot = SpawnChampion(TakeUnusedChampion(), team, spawn, false);
+            bot.Nickname = "Bot substituto " + (++_replacements);
+            bot.gameObject.AddComponent<SimpleBot>();
+            return bot;
+        }
+
+        /// <summary>
+        /// A vaga deste aparelho mudou de personagem (o bot entrou no lugar) ou o jogador voltou: a tela passa a seguir
+        /// o personagem da vaga, e os controles vão para ele quando o jogador está de volta.
+        /// </summary>
+        private void OnSeatChanged(MatchManager.Seat seat, Champion old, Champion current)
+        {
+            if (!seat.Local || current == null) return;
+            bool playing = seat.Rule.Control == SeatControl.Jogador;
+            if (old != null) old.SetLocalPlayer(false);
+            current.SetLocalPlayer(playing);
+            var controls = current.GetComponent<PlayerControls>();
+            if (playing && controls == null) controls = current.gameObject.AddComponent<PlayerControls>();
+            if (controls != null)
+            {
+                controls.Target = current;
+                controls.enabled = playing;
+            }
+            if (_hud != null)
+            {
+                _hud.Player = current;
+                _hud.Controls = controls;
+            }
+            if (_minimap != null) _minimap.Player = current;
+            var follow = Camera.main != null ? Camera.main.GetComponent<FollowCamera>() : null;
+            if (follow != null) follow.Target = current.transform;
+            FollowCamera.SnapToTarget();
         }
 
         /// <summary>Gold por mob ajustado ao tamanho e ao modo (regra no Core), com os números de mobs.json.</summary>
