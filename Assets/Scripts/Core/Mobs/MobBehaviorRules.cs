@@ -38,22 +38,31 @@ namespace Arena.Core.Mobs
         /// <summary>Quanto o mob persegue além da área antes de desistir e voltar.</summary>
         public const float LeashMargin = 4f;
         /// <summary>Velocidade ao patrulhar, em fração da velocidade de perseguição.</summary>
-        public const float SpeedFactor = 0.4f;
+        public const float SpeedFactor = 0.5f;
         /// <summary>Pontos de patrulha ficam entre esta fração e 85% do raio (nem colados no centro, nem na borda).</summary>
         public const float MinWaypointFraction = 0.25f;
         public const float MaxWaypointFraction = 0.85f;
         /// <summary>Pausa em cada ponto antes de seguir para o próximo, em segundos.</summary>
-        public const float MinPause = 1.5f;
-        public const float MaxPause = 3.5f;
+        public const float MinPause = 1f;
+        public const float MaxPause = 2.5f;
         /// <summary>Diferença de altura acima da qual o jogador não conta como "dentro" da área (em cima de um platô).</summary>
         public const float MaxHeightDifference = 1.5f;
+
+        /// <summary>
+        /// Acampamentos também agram sozinhos quando um jogador chega a esta distância do centro (Caio, 29/11:
+        /// mobs juntos agram juntos sem precisar levar dano). Menor que a área dos soltos, para dar para passar perto.
+        /// </summary>
+        public const float CampAggroRadius = 4.5f;
 
         public static float LeashRadius => AreaRadius + LeashMargin;
 
         /// <summary>O ponto (deslocamento dx, dz em relação ao centro) está dentro da área de patrulha?</summary>
-        public static bool IsInsideArea(float dx, float dz, float heightDifference)
+        public static bool IsInsideArea(float dx, float dz, float heightDifference) => IsInside(dx, dz, heightDifference, AreaRadius);
+
+        /// <summary>O ponto está a até <paramref name="radius"/> do centro, no mesmo nível?</summary>
+        public static bool IsInside(float dx, float dz, float heightDifference, float radius)
         {
-            return dx * dx + dz * dz <= AreaRadius * AreaRadius && Math.Abs(heightDifference) <= MaxHeightDifference;
+            return dx * dx + dz * dz <= radius * radius && Math.Abs(heightDifference) <= MaxHeightDifference;
         }
 
         /// <summary>Desistiu da perseguição: o alvo saiu da área mais a margem.</summary>

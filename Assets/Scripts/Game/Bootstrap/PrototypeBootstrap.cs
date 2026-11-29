@@ -381,8 +381,8 @@ namespace Arena.Game
         private Mob SpawnCamp(Vector3 center, MobKind kind, int count)
         {
             Mob first = null;
-            // O acampamento agra junto: bater em um traz os outros (Caio, 29/11).
-            var group = MobGroup.Create("Acampamento", _world, center, false, 0);
+            // O acampamento agra junto: bater em um traz os outros, e chegar perto (4,5 m) também (Caio, 29/11).
+            var group = MobGroup.Create("Acampamento", _world, center, false, 0, Arena.Core.Mobs.MobPatrolRules.CampAggroRadius);
             for (int i = 0; i < count; i++)
             {
                 // O lado vermelho é o azul girado 180° (mesma simetria do mapa): o conjurador fica no mesmo lugar relativo.

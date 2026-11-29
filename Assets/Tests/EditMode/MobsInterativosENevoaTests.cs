@@ -94,6 +94,16 @@ namespace Arena.Core.Tests
             Assert.IsTrue(MobPatrolRules.BeyondLeash(MobPatrolRules.LeashRadius + 0.1f, 0f));
         }
 
+        [Test]
+        public void AcampamentoAtacaQuemChegaPertoMasDaParaPassarAoLado()
+        {
+            float r = MobPatrolRules.CampAggroRadius;
+            Assert.Less(r, MobPatrolRules.AreaRadius, "acampamento reage mais perto que o grupo solto");
+            Assert.IsTrue(MobPatrolRules.IsInside(r - 0.1f, 0f, 0f, r));
+            Assert.IsFalse(MobPatrolRules.IsInside(r + 0.1f, 0f, 0f, r));
+            Assert.IsFalse(MobPatrolRules.IsInside(0f, 0f, 2f, r), "em outro nível não conta");
+        }
+
         // ---------- Névoa de guerra ----------
 
         private static FogOfWarGrid Arena120x60() => new FogOfWarGrid(-60f, -30f, 120f, 60f);

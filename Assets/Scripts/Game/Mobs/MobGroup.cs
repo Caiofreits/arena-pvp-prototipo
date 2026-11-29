@@ -14,6 +14,8 @@ namespace Arena.Game
     public sealed class MobGroup : MonoBehaviour
     {
         private const float DetectInterval = 0.25f;
+        /// <summary>Diferença de altura do chão aceita para um ponto de patrulha (rampas suaves passam; platôs não).</summary>
+        private const float MaxStep = 0.6f;
 
         public readonly List<Mob> Members = new List<Mob>(5);
         /// <summary>Grupo solto que patrulha a área em volta de <see cref="Center"/>.</summary>
@@ -27,7 +29,12 @@ namespace Arena.Game
         private float _pause;
         private float _detect;
 
-        public static MobGroup Create(string name, Transform parent, Vector3 center, bool patrols, int seed)
+        /// <summary>Distância do centro em que o grupo ataca sozinho quem chega (0 = só agra ao levar dano ou pelo baú).</summary>
+        public float AggroRadius { get; private set; }
+
+        /// <param name="aggroRadius">Grupo solto usa a área de patrulha; acampamento, <see cref="MobPatrolRules.CampAggroRadius"/>;
+        /// guardas do baú, 0 (só atacam quem compra ou quem bate neles).</param>
+        public static MobGroup Create(string name, Transform parent, Vector3 center, bool patrols, int seed, float aggroRadius = 0f)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -39,7 +46,8 @@ namespace Arena.Game
             group._pause = MobPatrolRules.Pause(seed, 0);
             // Espalha a detecção dos grupos entre os quadros.
             group._detect = DetectInterval * (Mathf.Abs(seed) % 4) / 4f;
-            group.enabled = patrols;
+            group.AggroRadius = patrols ? MobPatrolRules.AreaRadius : aggroRadius;
+            group.enabled = patrols || group.AggroRadius > 0f;
             if (patrols) group.ShowArea();
             return group;
         }
@@ -80,8 +88,22 @@ namespace Arena.Game
             return true;
         }
 
+        private bool _grounded;
+        private Transform _ring;
+
         private void Update()
         {
+            // O ponto do grupo vem do layout com altura 0, mas o chão do mapa nem sempre está em 0 (relevo, platôs).
+            // Sem isso, todo ponto de patrulha parecia "em outro nível" e era recusado (mobs parados), e quem entrava
+            // na área parecia estar num platô e não era atacado. Feito no primeiro quadro, com a física já pronta.
+            if (!_grounded)
+            {
+                _grounded = true;
+                var c = Center;
+                c.y = ArenaGround.HeightAt(c);
+                Center = c;
+                if (_ring != null) _ring.position = Center + Vector3.up * 0.03f;
+            }
             if (!AnyAwakeAlive()) return;
             float dt = Time.deltaTime;
 
@@ -96,7 +118,7 @@ namespace Arena.Game
                 }
             }
 
-            if (Busy()) return;
+            if (Busy() || !Patrols) return;
             // Todos chegaram ao ponto: espera um pouco e escolhe o próximo.
             if (!AllArrived()) return;
             _pause -= dt;
@@ -118,7 +140,7 @@ namespace Arena.Game
                 MobPatrolRules.Waypoint(_seed, _waypoint, out float dx, out float dz);
                 var point = new Vector3(Center.x + dx, Center.y, Center.z + dz);
                 point.y = ArenaGround.HeightAt(point);
-                if (Mathf.Abs(point.y - Center.y) > 0.3f) continue;
+                if (Mathf.Abs(point.y - Center.y) > MaxStep) continue;
                 if (ArenaGround.LineBlocked(Center + eye, point + eye)) continue;
                 PatrolPoint = new Vector3(dx, 0f, dz);
                 _pause = MobPatrolRules.Pause(_seed, _waypoint);
@@ -128,7 +150,7 @@ namespace Arena.Game
             _pause = MobPatrolRules.Pause(_seed, _waypoint);
         }
 
-        /// <summary>Campeão vivo mais perto do centro que está dentro da área de patrulha.</summary>
+        /// <summary>Campeão vivo mais perto do centro que está dentro da área de ataque do grupo.</summary>
         private Champion NearestIntruder()
         {
             var match = MatchManager.Instance;
@@ -142,7 +164,7 @@ namespace Arena.Game
                 if (c == null || c.IsDead || !c.IsTargetableBy(-1)) continue;
                 Vector3 p = c.transform.position;
                 float dx = p.x - Center.x, dz = p.z - Center.z;
-                if (!MobPatrolRules.IsInsideArea(dx, dz, p.y - Center.y)) continue;
+                if (!MobPatrolRules.IsInside(dx, dz, p.y - Center.y, AggroRadius)) continue;
                 float d = dx * dx + dz * dz;
                 if (d < bestDistance)
                 {
@@ -160,6 +182,7 @@ namespace Arena.Game
             var ring = Prims.Create(PrimitiveType.Cylinder, "Área de patrulha", Center + Vector3.up * 0.03f,
                 new Vector3(d, 0.005f, d), new Color(1f, 0.4f, 0.3f), transform, false);
             ring.GetComponent<Renderer>().material = Prims.TransparentMaterial(new Color(1f, 0.4f, 0.3f, 0.06f));
+            _ring = ring.transform;
         }
     }
 }

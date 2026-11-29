@@ -257,10 +257,21 @@ namespace Arena.Game
             GetComponent<Collider>().enabled = false;
         }
 
+        private bool _grounded;
+
         protected override void Update()
         {
             base.Update();
             float dt = Time.deltaTime;
+            // Nasce com altura 0 (layout); no primeiro quadro assenta no chão real (relevo e platôs), casa inclusive.
+            if (!_grounded)
+            {
+                _grounded = true;
+                var home = Home;
+                home.y = ArenaGround.HeightAt(home);
+                Home = home;
+                if (!IsDead) transform.position = new Vector3(transform.position.x, ArenaGround.HeightAt(transform.position), transform.position.z);
+            }
             if (IsDead)
             {
                 // O chefe não renasce sozinho: quem decide é o BossDirector.
