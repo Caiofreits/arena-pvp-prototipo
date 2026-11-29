@@ -71,15 +71,29 @@ namespace Arena.Game
         {
             /// <summary>Camada "Ignore Raycast": colide com personagens, mas não atrapalha o toque nos baús.</summary>
             private const int IgnoreRaycastLayer = 2;
-            private const float HalfLength = ArenaLayout.Length / 2f;
-            private const float HalfWidth = ArenaLayout.Width / 2f;
+            private readonly float HalfLength = ArenaLayout.Length / 2f;
+            private readonly float HalfWidth = ArenaLayout.Width / 2f;
+            /// <summary>Quanto o mapa cresceu em relação ao de referência (60 x 30), em cada eixo.</summary>
+            private readonly float _scaleX = ArenaLayout.Length / ArenaLayout.ReferenceLength;
+            private readonly float _scaleZ = ArenaLayout.Width / ArenaLayout.ReferenceWidth;
+            /// <summary>Área em relação ao mapa de referência (4 na pequena, 7,1 na grande).</summary>
+            private readonly float _areaRatio = ArenaLayout.Length * ArenaLayout.Width / (ArenaLayout.ReferenceLength * ArenaLayout.ReferenceWidth);
+            /// <summary>
+            /// Densidade dos detalhes soltos (montes de neve, tufos, pedrinhas) em relação ao mapa de referência.
+            /// Menor que 1 para o cenário do mapa grande caber em 100 mil triângulos.
+            /// </summary>
+            private const float DetailDensity = 0.55f;
+            /// <summary>Quanto o cenário de fora (montanhas, floresta, ilhas) é empurrado para longe, em x e em z.</summary>
+            private readonly float _pushX = ArenaLayout.Length / 2f - ArenaLayout.ReferenceLength / 2f;
+            private readonly float _pushZ = ArenaLayout.Width / 2f - ArenaLayout.ReferenceWidth / 2f;
             private const float LedgeSize = 4f;
             private const float AbyssDepth = 12f;
             /// <summary>Altura máxima de cenário dentro da arena (a câmera não pode perder o personagem).</summary>
             private const float InteriorMax = 2.5f;
             /// <summary>Altura máxima de algo na borda sul, para não tampar o jogador visto pela câmera.</summary>
             private const float SouthMaxHeight = 1.6f;
-            private const float GroundStep = 0.5f;
+            /// <summary>Lado de cada quadrado da malha do chão: cresce com o mapa para manter ~12 mil quadrados.</summary>
+            private readonly float GroundStep = Mathf.Max(0.5f, Mathf.Sqrt((ArenaLayout.Length + 8f) * (ArenaLayout.Width + 8f) / 12000f));
 
             private readonly MapTheme _t;
             private readonly Transform _parent;
@@ -117,7 +131,7 @@ namespace Arena.Game
                 foreach (var pl in _plateaus) BuildPlateau(pl);
                 foreach (var b in _bushes) BuildBush(b);
                 BuildShopBases();
-                BuildLandmark();
+                BuildLandmarks();
                 BuildScatter();
                 BuildOuterLandmarks();
                 BuildTeamBeacons();
@@ -222,7 +236,9 @@ namespace Arena.Game
                 {
                     cam.clearFlags = CameraClearFlags.SolidColor;
                     cam.backgroundColor = _t.Fog;
-                    if (cam.farClipPlane < 260f) cam.farClipPlane = 260f;
+                    // O céu fica em volta do centro: de um canto do mapa até o lado oposto do céu.
+                    float far = SkyRadius + HalfLength + 30f;
+                    if (cam.farClipPlane < far) cam.farClipPlane = far;
                 }
             }
 
@@ -245,6 +261,8 @@ namespace Arena.Game
                 return m;
             }
 
+            private float SkyRadius => 230f + _pushX;
+
             /// <summary>Cúpula de céu em gradiente (sem luz e sem névoa), uma chamada de desenho a mais.</summary>
             private void BuildSky()
             {
@@ -253,7 +271,7 @@ namespace Arena.Game
                 if (shader == null) shader = Shader.Find("Arena/Sky");
                 if (shader == null || !shader.isSupported) return;
                 var sky = new MeshBuilder();
-                sky.SkyDome(Vector3.zero, 230f, _t.SkyTop, _t.SkyHorizon, _t.Fog);
+                sky.SkyDome(Vector3.zero, SkyRadius, _t.SkyTop, _t.SkyHorizon, _t.Fog);
                 var m = new Material(shader) { name = "Céu " + _t.Name };
                 CreateMeshObject("Céu", sky, Vector3.zero, m, false);
             }
@@ -269,34 +287,121 @@ namespace Arena.Game
                     _clear.Add(new ClearPoint(p + new Vector3(2f, 0f, 1.5f), 1.5f));
                     _clear.Add(new ClearPoint(p + new Vector3(-2f, 0f, 1.5f), 1.5f));
                 }
-                _clear.Add(new ClearPoint(ArenaLayout.MythicShop, 6f));
-                foreach (var c in ArenaLayout.Camps) _clear.Add(new ClearPoint(c.Center, 3f));
+                foreach (var m in ArenaLayout.MythicShops) _clear.Add(new ClearPoint(m, 6f));
+                foreach (var c in ArenaLayout.Camps) _clear.Add(new ClearPoint(c.Center, c.Kind == MobKind.Pequeno ? 3f : 3.5f));
+                foreach (var r in ArenaLayout.RoamingGroups) _clear.Add(new ClearPoint(r, 2.5f));
                 _clear.Add(new ClearPoint(ArenaLayout.SpawnBlue, 4.5f));
                 _clear.Add(new ClearPoint(ArenaLayout.SpawnRed, 4.5f));
 
-                // Simetria central: o lado vermelho é o azul girado 180°.
+                // Posições do JSON estão na escala do mapa de referência (60 x 30): só a posição cresce, o tamanho não.
+                // Simetria central: o lado vermelho é o azul girado 180°. O que cair em cima de loja, acampamento ou
+                // renascimento é pulado (com aviso no log), para nunca bloquear um lugar de jogo.
                 if (_t.Plateaus != null)
                 {
-                    foreach (var pl in _t.Plateaus)
+                    foreach (var pl0 in _t.Plateaus)
                     {
+                        var pl = pl0;
+                        pl.Center = new Vector2(pl.Center.x * _scaleX, pl.Center.y * _scaleZ);
+                        if (PlateauBlocksPlay(pl))
+                        {
+                            Debug.Log("Mapa " + _t.Name + ": platô em " + pl.Center + " pulado (em cima de loja/acampamento).");
+                            continue;
+                        }
                         _plateaus.Add(pl);
                         _plateaus.Add(pl.Mirrored());
                     }
                 }
-                foreach (var o in _t.Obstacles)
+                foreach (var o0 in _t.Obstacles)
                 {
+                    var o = new ObstacleSpec(o0.Center.x * _scaleX, o0.Center.y * _scaleZ, o0.Size.x, o0.Size.y, o0.Yaw);
+                    if (BlocksPlay(new Vector3(o.Center.x, 0f, o.Center.y), Mathf.Max(o.Size.x, o.Size.y) * 0.5f + 0.8f))
+                    {
+                        Debug.Log("Mapa " + _t.Name + ": obstáculo em " + o.Center + " pulado (em cima de loja/acampamento).");
+                        continue;
+                    }
                     _obstacles.Add(o);
                     _obstacles.Add(new ObstacleSpec(-o.Center.x, -o.Center.y, o.Size.x, o.Size.y, o.Yaw));
                 }
-                foreach (var b in _t.Bushes)
+                foreach (var b0 in _t.Bushes)
                 {
+                    var b = new BushSpec(b0.Center.x * _scaleX, b0.Center.y * _scaleZ, b0.Radius);
+                    if (BlocksPlay(new Vector3(b.Center.x, 0f, b.Center.y), b.Radius))
+                    {
+                        Debug.Log("Mapa " + _t.Name + ": arbusto em " + b.Center + " pulado (em cima de loja/acampamento).");
+                        continue;
+                    }
                     _bushes.Add(b);
                     _bushes.Add(new BushSpec(-b.Center.x, -b.Center.y, b.Radius));
                 }
+                FillExtraCover();
 
                 if (_t.Style == MapStyle.BrasaFria)
-                    foreach (float deg in BrazierAngles)
-                        _warm.Add(ArenaLayout.MythicShop + Polar(deg, 3.6f));
+                    foreach (var m in ArenaLayout.MythicShops)
+                        foreach (float deg in BrazierAngles)
+                            _warm.Add(m + Polar(deg, 3.6f));
+            }
+
+            private bool BlocksPlay(Vector3 p, float radius)
+            {
+                foreach (var c in _clear)
+                    if (Combat.FlatDistance(p, c.Position) < c.Radius + radius) return true;
+                return false;
+            }
+
+            private bool PlateauBlocksPlay(PlateauSpec pl)
+            {
+                foreach (var c in _clear)
+                    if (InsidePlateau(c.Position, pl, c.Radius + 2.5f)) return true;
+                return false;
+            }
+
+            /// <summary>
+            /// Rochas e arbustos a mais para preencher o mapa maior, na mesma proporção por área do mapa de referência
+            /// (vezes a densidade do JSON, "fillDensity"). Formatos copiados dos do próprio mapa (só posição e giro mudam),
+            /// posições sorteadas com semente fixa (o mapa sai igual em todo aparelho), longe de lojas, acampamentos,
+            /// grupos soltos e renascimentos, e com pelo menos 4 m de passagem entre obstáculos. Espelhados como o resto.
+            /// </summary>
+            private void FillExtraCover()
+            {
+                if (_t.Obstacles.Length == 0 || _t.Bushes.Length == 0) return;
+                var rng = new System.Random(_t.Seed * 7 + (int)ArenaLayout.Size * 101 + 17);
+                float extra = Mathf.Max(0f, _areaRatio - 1f) * _t.FillDensity;
+                int obstacles = Mathf.RoundToInt(_t.Obstacles.Length * extra);
+                int bushes = Mathf.RoundToInt(_t.Bushes.Length * extra);
+                int placedObstacles = 0, placedBushes = 0;
+                for (int attempt = 0; attempt < 800 && (placedObstacles < obstacles || placedBushes < bushes); attempt++)
+                {
+                    bool obstacle = placedObstacles < obstacles && (placedBushes >= bushes || rng.NextDouble() < 0.5);
+                    // Só o lado azul (x < -2); o espelho cuida do vermelho.
+                    var p = new Vector3(-2f - (float)rng.NextDouble() * (HalfLength - 3.5f), 0f, ((float)rng.NextDouble() * 2f - 1f) * (HalfWidth - 2.5f));
+                    if (obstacle)
+                    {
+                        var shape = _t.Obstacles[rng.Next(_t.Obstacles.Length)];
+                        var o = new ObstacleSpec(p.x, p.z, shape.Size.x, shape.Size.y, (float)rng.NextDouble() * 180f);
+                        float reach = Mathf.Max(o.Size.x, o.Size.y) * 0.5f;
+                        if (!IsFree(p, reach + 1.5f) || TooCloseToObstacle(p, reach + 4f)) continue;
+                        _obstacles.Add(o);
+                        _obstacles.Add(new ObstacleSpec(-p.x, -p.z, o.Size.x, o.Size.y, o.Yaw));
+                        placedObstacles++;
+                    }
+                    else
+                    {
+                        float radius = _t.Bushes[rng.Next(_t.Bushes.Length)].Radius;
+                        if (!IsFree(p, radius + 1f)) continue;
+                        _bushes.Add(new BushSpec(p.x, p.z, radius));
+                        _bushes.Add(new BushSpec(-p.x, -p.z, radius));
+                        placedBushes++;
+                    }
+                }
+                Debug.Log("Mapa " + _t.Name + " (" + ArenaLayout.Length + " x " + ArenaLayout.Width + "): +" + placedObstacles * 2 + " obstáculos e +" +
+                          placedBushes * 2 + " arbustos de preenchimento (total " + _obstacles.Count + " obstáculos, " + _bushes.Count + " arbustos).");
+            }
+
+            private bool TooCloseToObstacle(Vector3 p, float distance)
+            {
+                foreach (var o in _obstacles)
+                    if (ObstacleDistance(p, o) < distance) return true;
+                return false;
             }
 
             private static readonly float[] BrazierAngles = { 30f, 150f, 210f, 330f };
@@ -405,9 +510,11 @@ namespace Arena.Game
                 float wobble = (Noise(x, 0f, 0.08f, 7f) - 0.5f) * 4f;
                 float width = 2f + Noise(x, 0f, 0.2f, 3f) * 1.4f;
                 float lane = 1f - Mathf.SmoothStep(0f, 1f, (Mathf.Abs(z - wobble) - width + 1f) / 1.6f);
-                float plaza = 1f - Mathf.SmoothStep(0f, 1f, (new Vector2(x, z).magnitude - 4.5f) / 2f);
-                float blue = 1f - Mathf.SmoothStep(0f, 1f, (Vector2.Distance(new Vector2(x, z), new Vector2(-26f, 0f)) - 3.5f) / 2f);
-                float red = 1f - Mathf.SmoothStep(0f, 1f, (Vector2.Distance(new Vector2(x, z), new Vector2(26f, 0f)) - 3.5f) / 2f);
+                float plaza = 0f;
+                foreach (var shop in ArenaLayout.MythicShops)
+                    plaza = Mathf.Max(plaza, 1f - Mathf.SmoothStep(0f, 1f, (Vector2.Distance(new Vector2(x, z), new Vector2(shop.x, shop.z)) - 4.5f) / 2f));
+                float blue = 1f - Mathf.SmoothStep(0f, 1f, (Vector2.Distance(new Vector2(x, z), new Vector2(ArenaLayout.SpawnBlue.x, 0f)) - 3.5f) / 2f);
+                float red = 1f - Mathf.SmoothStep(0f, 1f, (Vector2.Distance(new Vector2(x, z), new Vector2(ArenaLayout.SpawnRed.x, 0f)) - 3.5f) / 2f);
                 float m = Mathf.Max(Mathf.Max(lane, plaza), Mathf.Max(blue, red));
                 return Mathf.Clamp01(m * (0.7f + 0.3f * Noise(x, z, 0.6f, 19f)));
             }
@@ -498,17 +605,19 @@ namespace Arena.Game
             {
                 float ex = HalfLength + LedgeSize, ez = HalfWidth + LedgeSize;
                 int nx = Mathf.RoundToInt(2f * ex / GroundStep), nz = Mathf.RoundToInt(2f * ez / GroundStep);
+                // Passo exato em cada eixo, para a malha fechar certinho na beira do penhasco.
+                float stepX = 2f * ex / nx, stepZ = 2f * ez / nz;
                 var colors = new Color[(nx + 1) * (nz + 1)];
                 for (int i = 0; i <= nx; i++)
                 for (int j = 0; j <= nz; j++)
-                    colors[i * (nz + 1) + j] = GroundColor(-ex + i * GroundStep, -ez + j * GroundStep);
+                    colors[i * (nz + 1) + j] = GroundColor(-ex + i * stepX, -ez + j * stepZ);
 
                 float y = _t.Style == MapStyle.CidadelaPartida ? -0.08f : 0f;
                 for (int i = 0; i < nx; i++)
                 for (int j = 0; j < nz; j++)
                 {
-                    float x0 = -ex + i * GroundStep, z0 = -ez + j * GroundStep;
-                    _mesh.GroundQuad(x0, z0, x0 + GroundStep, z0 + GroundStep, y,
+                    float x0 = -ex + i * stepX, z0 = -ez + j * stepZ;
+                    _mesh.GroundQuad(x0, z0, x0 + stepX, z0 + stepZ, y,
                         colors[i * (nz + 1) + j], colors[i * (nz + 1) + j + 1], colors[(i + 1) * (nz + 1) + j + 1], colors[(i + 1) * (nz + 1) + j]);
                 }
 
@@ -522,7 +631,8 @@ namespace Arena.Game
             /// <summary>Lajotas grandes e lisas da Cidadela, sem desenho miúdo; canteiros de grama onde faltam lajotas.</summary>
             private void BuildPavement()
             {
-                const float cell = 2f;
+                // Lajotas maiores no mapa grande (o número de lajotas é boa parte dos triângulos da Cidadela).
+                float cell = ArenaLayout.Length > 140f ? 3.2f : 2.5f;
                 for (float x = -HalfLength; x < HalfLength; x += cell)
                 for (float z = -HalfWidth; z < HalfWidth; z += cell)
                 {
@@ -547,7 +657,7 @@ namespace Arena.Game
             }
 
             /// <summary>A rachadura que parte a Cidadela: corre de norte a sul, longe da praça central.</summary>
-            private bool IsPlanter(float x, float z) => Noise(x, z, 0.16f, 51f) > 0.64f && !OnCrack(new Vector3(x, 0f, z), 1.6f) && new Vector2(x, z).magnitude > 7f;
+            private bool IsPlanter(float x, float z) => Noise(x, z, 0.16f, 51f) > 0.64f && !OnCrack(new Vector3(x, 0f, z), 1.6f) && !ArenaLayout.NearMythic(new Vector3(x, 0f, z), 7f);
 
             private void CrackChannel(float z0, float z1)
             {
@@ -582,7 +692,39 @@ namespace Arena.Game
             private static bool OnCrack(Vector3 p, float halfWidth)
             {
                 float crackX = Mathf.Sin(p.z * 0.35f) * 2.5f;
-                return Mathf.Abs(p.x - crackX) < halfWidth && Mathf.Abs(p.z) > 6.5f;
+                return Mathf.Abs(p.x - crackX) < halfWidth && !InPlaza(p.z);
+            }
+
+            /// <summary>A rachadura passa pelo eixo central e para nas praças das lojas míticas (todas em x = 0).</summary>
+            private static bool InPlaza(float z)
+            {
+                foreach (var m in ArenaLayout.MythicShops)
+                    if (Mathf.Abs(z - m.z) < PlazaHalf) return true;
+                return false;
+            }
+
+            private const float PlazaHalf = 6.5f;
+
+            /// <summary>Trechos da rachadura de borda a borda, cortados nas praças das lojas míticas.</summary>
+            private void CrackChannels()
+            {
+                float start = -HalfWidth;
+                bool open = true;
+                for (float z = -HalfWidth; z <= HalfWidth + 0.01f; z += 0.5f)
+                {
+                    bool plaza = InPlaza(z);
+                    if (open && plaza)
+                    {
+                        if (z - 0.5f > start) CrackChannel(start, z - 0.5f);
+                        open = false;
+                    }
+                    else if (!open && !plaza)
+                    {
+                        start = z;
+                        open = true;
+                    }
+                }
+                if (open && HalfWidth > start) CrackChannel(start, HalfWidth);
             }
 
             /// <summary>Lajes de pedra do templo aparecendo onde a neve foi pisada (trilhas e praça).</summary>
@@ -629,7 +771,7 @@ namespace Arena.Game
                 }
                 Still();
 
-                float big = 240f;
+                float big = 240f + _pushX;
                 _mesh.Quad(new Vector3(-big, d, -big), new Vector3(-big, d, big), new Vector3(big, d, big), new Vector3(big, d, -big),
                     _t.Abyss, new Vector3(0f, d - 1f, 0f));
 
@@ -640,6 +782,15 @@ namespace Arena.Game
                     case MapStyle.CidadelaPartida: FloatingIslands(); break;
                 }
             }
+
+            /// <summary>Empurra um ponto do cenário de fora para longe, o quanto o mapa cresceu (mantém a distância até a borda).</summary>
+            private Vector3 Push(Vector3 p)
+            {
+                return new Vector3(p.x + Mathf.Sign(p.x) * _pushX, p.y, p.z + Mathf.Sign(p.z) * _pushZ);
+            }
+
+            /// <summary>Quantidade de detalhes soltos proporcional à área, com a densidade reduzida dos mapas grandes.</summary>
+            private int Detail(int referenceCount) => Mathf.RoundToInt(referenceCount * Mathf.Max(1f, _areaRatio * DetailDensity));
 
             private void CliffRock(Vector3 edgePoint, bool south)
             {
@@ -657,8 +808,9 @@ namespace Arena.Game
                 {
                     float a = (i / 14f) * Mathf.PI * 2f + Range(-0.1f, 0.1f);
                     float dist = Range(90f, 140f);
-                    var p = new Vector3(Mathf.Cos(a) * dist * 1.3f, -AbyssDepth, Mathf.Sin(a) * dist);
-                    if (p.z < -40f) p.z = -40f - Range(60f, 90f); // ao sul ficam longe e baixas (atrás da câmera)
+                    var p = Push(new Vector3(Mathf.Cos(a) * dist * 1.3f, -AbyssDepth, Mathf.Sin(a) * dist));
+                    float south = -40f - _pushZ;
+                    if (p.z < south) p.z = south - Range(60f, 90f); // ao sul ficam longe e baixas (atrás da câmera)
                     float h = p.z > 0f ? Range(45f, 70f) : Range(25f, 40f);
                     float r = h * Range(0.55f, 0.75f);
                     int seed = NextSeed();
@@ -667,10 +819,11 @@ namespace Arena.Game
                     Still();
                 }
                 // Encosta nevada logo abaixo da beira (o "chão" lá embaixo).
-                for (int i = 0; i < 26; i++)
+                int slopes = Mathf.RoundToInt(26f * (HalfLength + HalfWidth) / 45f);
+                for (int i = 0; i < slopes; i++)
                 {
-                    float a = (i / 26f) * Mathf.PI * 2f;
-                    var p = new Vector3(Mathf.Cos(a) * 52f, -AbyssDepth - 2f, Mathf.Sin(a) * 34f);
+                    float a = (i / (float)slopes) * Mathf.PI * 2f;
+                    var p = new Vector3(Mathf.Cos(a) * (HalfLength + 22f), -AbyssDepth - 2f, Mathf.Sin(a) * (HalfWidth + 19f));
                     Covered(true);
                     _mesh.Rock(p, new Vector3(Range(14f, 22f), Range(6f, 9f), Range(12f, 18f)), Yaw(Range(0f, 360f)), Solid(_t.Ledge), NextSeed(), 1, 0.2f);
                     Still();
@@ -684,7 +837,7 @@ namespace Arena.Game
                 {
                     float a = Range(0f, Mathf.PI * 2f);
                     float dist = Range(46f, 110f);
-                    var p = new Vector3(Mathf.Cos(a) * dist * 1.25f, -AbyssDepth, Mathf.Sin(a) * dist);
+                    var p = Push(new Vector3(Mathf.Cos(a) * dist * 1.25f, -AbyssDepth, Mathf.Sin(a) * dist));
                     if (Mathf.Abs(p.x) < HalfLength + 10f && Mathf.Abs(p.z) < HalfWidth + 10f) continue;
                     Pine(p, Range(12f, 22f), 0.8f);
                 }
@@ -698,14 +851,14 @@ namespace Arena.Game
                     new Vector3(-55f, -4f, 48f), new Vector3(-10f, 6f, 70f), new Vector3(40f, -2f, 55f), new Vector3(78f, 8f, 30f),
                     new Vector3(-85f, 4f, 12f), new Vector3(70f, -8f, -30f), new Vector3(-70f, -10f, -35f), new Vector3(15f, 14f, 105f),
                 };
-                foreach (var s in spots) FloatingIsland(s, Range(7f, 13f));
+                foreach (var s in spots) FloatingIsland(Push(s), Range(7f, 13f));
 
                 // Nuvens fofas abaixo da ilha principal.
                 var cloud = new Color(1f, 0.95f, 0.93f, 0.1f);
                 for (int i = 0; i < 40; i++)
                 {
                     float a = Range(0f, Mathf.PI * 2f), dist = Range(42f, 120f);
-                    var p = new Vector3(Mathf.Cos(a) * dist * 1.3f, -AbyssDepth + Range(-2f, 3f), Mathf.Sin(a) * dist);
+                    var p = Push(new Vector3(Mathf.Cos(a) * dist * 1.3f, -AbyssDepth + Range(-2f, 3f), Mathf.Sin(a) * dist));
                     _mesh.Rock(p, new Vector3(Range(10f, 20f), Range(3f, 5f), Range(8f, 14f)), Yaw(Range(0f, 360f)), cloud, NextSeed(), 1, 0.15f);
                 }
             }
@@ -739,7 +892,8 @@ namespace Arena.Game
                     case MapStyle.BrasaFria:
                     {
                         // Montes de neve soprada (claros, com o lado da sombra mais azul) e sulcos de pegadas (mais escuros).
-                        for (int i = 0; i < 130; i++)
+                        int mounds = Detail(130);
+                        for (int i = 0; i < mounds; i++)
                         {
                             var p = new Vector3(Range(-HalfLength + 1f, HalfLength - 1f), 0f, Range(-HalfWidth + 1f, HalfWidth - 1f));
                             if (!IsFree(p, 0f) || PathMask(p.x, p.z) > 0.4f) continue;
@@ -748,7 +902,8 @@ namespace Arena.Game
                                 Solid(MeshBuilder.Shade(_t.GroundB, 1.1f + big * 0.06f)), NextSeed(), 1, 0.1f);
                         }
                         Color furrow = Solid(MeshBuilder.Shade(Color.Lerp(_t.GroundA, _t.Path, 0.3f), 0.82f));
-                        for (int i = 0; i < 26; i++)
+                        int furrows = Detail(26);
+                        for (int i = 0; i < furrows; i++)
                         {
                             var start = new Vector3(Range(-HalfLength + 2f, HalfLength - 2f), 0.006f, Range(-HalfWidth + 2f, HalfWidth - 2f));
                             float heading = Range(0f, Mathf.PI * 2f);
@@ -765,17 +920,21 @@ namespace Arena.Game
                             _mesh.Strip(pts, Range(0.18f, 0.35f), furrow);
                         }
                         Color rune = Glow(new Color(1f, 0.62f, 0.25f), 0.9f);
-                        _mesh.Ring(new Vector3(0f, 0.02f, 0f), 5.6f, 5.8f, 32, rune);
-                        for (int i = 0; i < 12; i++)
+                        foreach (var m in ArenaLayout.MythicShops)
                         {
-                            Vector3 p = Polar(i * 30f + 15f, 5.1f) + Vector3.up * 0.02f;
-                            _mesh.Box(p, new Vector3(0.12f, 0.01f, 0.4f), Yaw(-i * 30f), rune);
+                            _mesh.Ring(m + new Vector3(0f, 0.02f, 0f), 5.6f, 5.8f, 32, rune);
+                            for (int i = 0; i < 12; i++)
+                            {
+                                Vector3 p = m + Polar(i * 30f + 15f, 5.1f) + Vector3.up * 0.02f;
+                                _mesh.Box(p, new Vector3(0.12f, 0.01f, 0.4f), Yaw(-i * 30f), rune);
+                            }
                         }
                         break;
                     }
                     case MapStyle.BosqueDoVeu:
                         // Folhas e terra solta.
-                        for (int i = 0; i < 14; i++)
+                        int leaves = Detail(14);
+                        for (int i = 0; i < leaves; i++)
                         {
                             var p = new Vector3(Range(-HalfLength + 1f, HalfLength - 1f), 0.006f, Range(-HalfWidth + 1f, HalfWidth - 1f));
                             Color leaf = Mix(_t.Path, _t.GroundA, Range(0.6f, 0.85f));
@@ -786,20 +945,23 @@ namespace Arena.Game
                     {
                         // Runas douradas: anel da praça central e linha até cada lado.
                         Color gold = Glow(_t.Accent, 0.45f);
-                        _mesh.Ring(new Vector3(0f, 0.04f, 0f), 5.7f, 5.95f, 32, gold);
-                        for (int i = 0; i < 8; i++)
+                        foreach (var m in ArenaLayout.MythicShops)
                         {
-                            float a = i * Mathf.PI / 4f + Mathf.PI / 8f;
-                            var dir = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
-                            _mesh.Strip(new[] { dir * 3.2f + Vector3.up * 0.04f, dir * 5.7f + Vector3.up * 0.04f }, 0.12f, gold);
+                            Vector3 up = m + Vector3.up * 0.04f;
+                            _mesh.Ring(up, 5.7f, 5.95f, 32, gold);
+                            for (int i = 0; i < 8; i++)
+                            {
+                                float a = i * Mathf.PI / 4f + Mathf.PI / 8f;
+                                var dir = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                                _mesh.Strip(new[] { up + dir * 3.2f, up + dir * 5.7f }, 0.12f, gold);
+                            }
+                            _mesh.Strip(new[] { up + new Vector3(6.2f, 0f, 0f), up + new Vector3(11.5f, 0f, 0f) }, 0.14f, gold);
+                            _mesh.Strip(new[] { up + new Vector3(-6.2f, 0f, 0f), up + new Vector3(-11.5f, 0f, 0f) }, 0.14f, gold);
                         }
-                        _mesh.Strip(new[] { new Vector3(6.2f, 0.04f, 0f), new Vector3(11.5f, 0.04f, 0f) }, 0.14f, gold);
-                        _mesh.Strip(new[] { new Vector3(-6.2f, 0.04f, 0f), new Vector3(-11.5f, 0.04f, 0f) }, 0.14f, gold);
 
                         // A rachadura: canal com meio-fio de pedra clara, um degrau escuro e água azul no fundo
                         // (só visual; o chão continua andável).
-                        CrackChannel(-HalfWidth, -6.5f);
-                        CrackChannel(6.5f, HalfWidth);
+                        CrackChannels();
                         break;
                     }
                 }
@@ -1245,10 +1407,14 @@ namespace Arena.Game
                 _mesh.Prism(p + Vector3.up * (0.16f * scale), 0.15f * scale, 0f, 0.11f * scale, 6, Quaternion.identity, Glow(_t.Accent, 0.9f), Glow(_t.Accent, 0.9f));
             }
 
-            /// <summary>Marco da loja mítica no centro, diferente em cada mapa.</summary>
-            private void BuildLandmark()
+            /// <summary>Marco de cada loja mítica (no centro na arena pequena; norte e sul na grande), diferente em cada mapa.</summary>
+            private void BuildLandmarks()
             {
-                Vector3 c = ArenaLayout.MythicShop;
+                foreach (var m in ArenaLayout.MythicShops) BuildLandmark(m);
+            }
+
+            private void BuildLandmark(Vector3 c)
+            {
                 switch (_t.Style)
                 {
                     case MapStyle.BrasaFria:
@@ -1453,19 +1619,21 @@ namespace Arena.Game
             private void BuildOuterLandmarks()
             {
                 float north = HalfWidth + 2.6f, side = HalfLength + 2.4f;
+                // Os marcos acompanham o tamanho: no lado norte a ±25% do comprimento, nas laterais a ±30% da largura.
+                float nx = HalfLength * 0.5f, sz = HalfWidth * 0.6f;
                 switch (_t.Style)
                 {
                     case MapStyle.BrasaFria:
                         TempleGate(new Vector3(0f, 0f, north + 1.5f));
-                        foreach (var p in new[] { new Vector3(-side, 0f, -9f), new Vector3(side, 0f, 9f) }) Obelisk(p);
+                        foreach (var p in new[] { new Vector3(-side, 0f, -sz), new Vector3(side, 0f, sz) }) Obelisk(p);
                         break;
                     case MapStyle.BosqueDoVeu:
-                        foreach (var p in new[] { new Vector3(-15f, 0f, north + 0.6f), new Vector3(15f, 0f, north + 0.6f) }) AncientTree(p);
-                        foreach (var p in new[] { new Vector3(-side, 0f, -9f), new Vector3(side, 0f, 9f) }) CrystalCluster(p);
+                        foreach (var p in new[] { new Vector3(-nx, 0f, north + 0.6f), new Vector3(nx, 0f, north + 0.6f) }) AncientTree(p);
+                        foreach (var p in new[] { new Vector3(-side, 0f, -sz), new Vector3(side, 0f, sz) }) CrystalCluster(p);
                         break;
                     case MapStyle.CidadelaPartida:
-                        foreach (var p in new[] { new Vector3(-15f, 0f, north + 1f), new Vector3(15f, 0f, north + 1f) }) GothicArch(p);
-                        foreach (var p in new[] { new Vector3(-side - 0.5f, 0f, -9f), new Vector3(side + 0.5f, 0f, 9f) }) BellTower(p);
+                        foreach (var p in new[] { new Vector3(-nx, 0f, north + 1f), new Vector3(nx, 0f, north + 1f) }) GothicArch(p);
+                        foreach (var p in new[] { new Vector3(-side - 0.5f, 0f, -sz), new Vector3(side + 0.5f, 0f, sz) }) BellTower(p);
                         // Cascatas onde a rachadura encontra a borda.
                         CrackFall(new Vector3(Mathf.Sin(HalfWidth * 0.35f) * 2.5f, 0f, HalfWidth + LedgeSize));
                         CrackFall(new Vector3(Mathf.Sin(-HalfWidth * 0.35f) * 2.5f, 0f, -HalfWidth - LedgeSize));
@@ -1664,8 +1832,8 @@ namespace Arena.Game
             private void BuildScatter()
             {
                 int placed = 0;
-                int wanted = _t.Style == MapStyle.BosqueDoVeu ? 60 : 38;
-                for (int attempt = 0; attempt < 400 && placed < wanted; attempt++)
+                int wanted = Detail(_t.Style == MapStyle.BosqueDoVeu ? 60 : 38);
+                for (int attempt = 0; attempt < wanted * 10 && placed < wanted; attempt++)
                 {
                     var p = new Vector3(Range(-HalfLength + 1.2f, HalfLength - 1.2f), 0f, Range(-HalfWidth + 1.2f, HalfWidth - 1.2f));
                     if (!IsFree(p, 0.3f)) continue;

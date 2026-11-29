@@ -8,9 +8,42 @@ namespace Arena.Game
     /// Monta o modelo 3D de um mob a partir das peças do JSON (mesmo formato do "model" dos campeões).
     /// Ossos: raiz (parado), corpo (respira e avança no golpe), cabeca (olha em volta), ataque (garra, mandíbula, arma)
     /// e flutua (sobe e desce: espectros, constructos, fragmentos). Peças com nome começando em "brilho" brilham.
+    ///
+    /// Desempenho (40 a 60 mobs no mapa grande): as peças de cada osso viram UMA malha com cor por vértice
+    /// (o brilho vai no alfa da cor), desenhada com um único material compartilhado por todos os mobs
+    /// (shader Arena/VertexLit, o mesmo do cenário). Cada mob custa no máximo 5 chamadas de desenho (uma por osso
+    /// com peças) em vez de 20 a 30, e as malhas são feitas uma vez por espécie e reaproveitadas.
     /// </summary>
     public static class MobModel
     {
+        /// <summary>Malhas combinadas por espécie (uma por osso, nula se o osso não tem peças).</summary>
+        private static readonly Dictionary<MobSpeciesData, Mesh[]> CombinedCache = new Dictionary<MobSpeciesData, Mesh[]>();
+        private static readonly Dictionary<PrimitiveType, Mesh> PrimitiveMeshes = new Dictionary<PrimitiveType, Mesh>();
+        private static Material _material;
+
+        /// <summary>Material único dos mobs, com a luz ambiente do mapa atual.</summary>
+        public static Material SharedMaterial
+        {
+            get
+            {
+                if (_material == null)
+                {
+                    Shader shader = Resources.Load<Shader>("Shaders/ArenaVertexLit");
+                    if (shader == null) shader = Shader.Find("Arena/VertexLit");
+                    if (shader == null || !shader.isSupported) shader = Shader.Find("Sprites/Default");
+                    _material = new Material(shader) { name = "Mobs (cor por vértice)", enableInstancing = true };
+                    _material.SetFloat("_EmissionBoost", 2f);
+                    _material.SetFloat("_PulseAmount", 0f);
+                    _material.SetFloat("_TopAmount", 0f);
+                    _material.SetFloat("_WindStrength", 0f);
+                }
+                // Luz ambiente do mapa atual (o cenário troca as cores ao ser montado).
+                _material.SetColor("_AmbSky", RenderSettings.ambientSkyColor);
+                _material.SetColor("_AmbEquator", RenderSettings.ambientEquatorColor);
+                _material.SetColor("_AmbGround", RenderSettings.ambientGroundColor);
+                return _material;
+            }
+        }
         private static readonly string[] BoneNames = { "raiz", "corpo", "cabeca", "ataque", "flutua" };
 
         public static MobRig Build(MobSpeciesData species, Transform parent, float scale)
@@ -51,17 +84,88 @@ namespace Arena.Game
             rig.Attack = Bone("ataque", rig.Body, pivots["ataque"], pivots["corpo"]);
             rig.Float = Bone("flutua", rig.Root, pivots["flutua"], Vector3.zero);
 
-            foreach (var p in model.parts)
+            if (!CombinedCache.TryGetValue(species, out var meshes))
             {
-                string bone = BoneOf(p.bone);
-                Transform t = bone == "corpo" ? rig.Body : bone == "cabeca" ? rig.Head : bone == "ataque" ? rig.Attack : bone == "flutua" ? rig.Float : rig.Root;
-                Color color = Prims.Hex(p.color, Color.gray);
-                bool glow = !string.IsNullOrEmpty(p.name) && p.name.StartsWith("brilho", System.StringComparison.Ordinal);
-                Part(ShapeOf(p.shape), string.IsNullOrEmpty(p.name) ? p.shape : p.name, Vec(p.pos, Vector3.zero) - pivots[bone],
-                    Vec(p.scale, Vector3.one * 0.3f), Vec(p.rot, Vector3.zero), glow ? Prims.GlowMaterial(color) : Prims.OpaqueMaterial(color), t);
+                meshes = Combine(species, model, pivots);
+                CombinedCache[species] = meshes;
+            }
+            var material = SharedMaterial;
+            var bones = new[] { rig.Root, rig.Body, rig.Head, rig.Attack, rig.Float };
+            for (int b = 0; b < BoneNames.Length; b++)
+            {
+                if (meshes[b] == null) continue;
+                var go = new GameObject("Peças " + BoneNames[b]);
+                go.transform.SetParent(bones[b], false);
+                go.AddComponent<MeshFilter>().sharedMesh = meshes[b];
+                var renderer = go.AddComponent<MeshRenderer>();
+                renderer.sharedMaterial = material;
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+                renderer.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+                renderer.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
             }
             rig.CaptureBase();
             return rig;
+        }
+
+        /// <summary>Junta as peças de cada osso numa malha só (posições relativas ao pivô do osso, cor no vértice).</summary>
+        private static Mesh[] Combine(MobSpeciesData species, ModelData model, Dictionary<string, Vector3> pivots)
+        {
+            var result = new Mesh[BoneNames.Length];
+            var vertices = new List<Vector3>();
+            var normals = new List<Vector3>();
+            var colors = new List<Color>();
+            var triangles = new List<int>();
+            for (int b = 0; b < BoneNames.Length; b++)
+            {
+                vertices.Clear();
+                normals.Clear();
+                colors.Clear();
+                triangles.Clear();
+                foreach (var p in model.parts)
+                {
+                    if (BoneOf(p.bone) != BoneNames[b]) continue;
+                    Color color = Prims.Hex(p.color, Color.gray);
+                    bool glow = !string.IsNullOrEmpty(p.name) && p.name.StartsWith("brilho", System.StringComparison.Ordinal);
+                    // Alfa = brilho: 0,7 × força 2 do material dá o mesmo 1,4 × cor do material de brilho de antes.
+                    color.a = glow ? 0.7f : 0f;
+                    var matrix = Matrix4x4.TRS(Vec(p.pos, Vector3.zero) - pivots[BoneNames[b]], Quaternion.Euler(Vec(p.rot, Vector3.zero)),
+                        Vec(p.scale, Vector3.one * 0.3f));
+                    var normalMatrix = matrix.inverse.transpose;
+                    var source = PrimitiveMesh(ShapeOf(p.shape));
+                    var sv = source.vertices;
+                    var sn = source.normals;
+                    var st = source.triangles;
+                    int start = vertices.Count;
+                    for (int i = 0; i < sv.Length; i++)
+                    {
+                        vertices.Add(matrix.MultiplyPoint3x4(sv[i]));
+                        normals.Add(normalMatrix.MultiplyVector(sn[i]).normalized);
+                        colors.Add(color);
+                    }
+                    for (int i = 0; i < st.Length; i++) triangles.Add(start + st[i]);
+                }
+                if (vertices.Count == 0) continue;
+                var mesh = new Mesh { name = species.name + " " + BoneNames[b] };
+                if (vertices.Count > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+                mesh.SetVertices(vertices);
+                mesh.SetNormals(normals);
+                mesh.SetColors(colors);
+                mesh.SetUVs(0, new Vector2[vertices.Count]);
+                mesh.SetTriangles(triangles, 0);
+                mesh.RecalculateBounds();
+                result[b] = mesh;
+            }
+            return result;
+        }
+
+        private static Mesh PrimitiveMesh(PrimitiveType type)
+        {
+            if (PrimitiveMeshes.TryGetValue(type, out var mesh) && mesh != null) return mesh;
+            var go = GameObject.CreatePrimitive(type);
+            mesh = go.GetComponent<MeshFilter>().sharedMesh;
+            Prims.DestroySafe(go);
+            PrimitiveMeshes[type] = mesh;
+            return mesh;
         }
 
         private static string BoneOf(string bone)
@@ -84,20 +188,6 @@ namespace Arena.Game
             t.SetParent(parent, false);
             t.localPosition = pivot - parentPivot;
             return t;
-        }
-
-        private static void Part(PrimitiveType type, string name, Vector3 localPos, Vector3 scale, Vector3 rot, Material material, Transform bone)
-        {
-            var go = GameObject.CreatePrimitive(type);
-            go.name = name;
-            Prims.DestroySafe(go.GetComponent<Collider>());
-            var renderer = go.GetComponent<Renderer>();
-            renderer.sharedMaterial = material;
-            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
-            go.transform.SetParent(bone, false);
-            go.transform.localPosition = localPos;
-            go.transform.localRotation = Quaternion.Euler(rot);
-            go.transform.localScale = scale;
         }
 
         private static PrimitiveType ShapeOf(string shape)

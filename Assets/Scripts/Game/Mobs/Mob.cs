@@ -85,6 +85,11 @@ namespace Arena.Game
         private const float Leash = 9f;
         private const float AdvancedAoeRadius = 4f;
         private const float AdvancedAoeFraction = 0.35f;
+        /// <summary>Sem campeão a menos disto, o mob dorme: sem IA e sem animação (desempenho com 40 a 60 mobs).</summary>
+        public const float SleepDistance = 25f;
+        /// <summary>Dormindo e sem campeão a menos disto, o modelo some (fora da câmera e dentro da névoa).</summary>
+        public const float HideDistance = 50f;
+        private const float SleepCheckInterval = 0.5f;
 
         public MobKind Kind { get; private set; }
         public MobRole Role { get; private set; }
@@ -109,6 +114,9 @@ namespace Arena.Game
         private bool _returning;
         private GameObject _body;
         private MobRig _rig;
+        private bool _asleep;
+        private bool _hidden;
+        private float _sleepCheck;
         private MobRoleData _roleData;
         private MobEffect _effect;
         private Color _effectColor;
@@ -186,6 +194,8 @@ namespace Arena.Game
             ResetHealth(Profile.Health);
             _aoeTimer = Random.Range(6f, 8f);
             _specialTimer = HasSpecial ? _roleData.specialCooldown * 0.5f : 0f;
+            // Espalha a conferência de sono entre os quadros.
+            _sleepCheck = Random.Range(0f, SleepCheckInterval);
         }
 
         protected override void OnDamaged(DamageInfo info)
@@ -193,6 +203,7 @@ namespace Arena.Game
             if (info.Source != null && info.Source != this && info.Source.IsHero && _target == null && !_returning)
                 _target = info.Source;
             if (_rig != null) _rig.Flinch();
+            Wake();
         }
 
         protected override void Die(DamageInfo killingBlow)
@@ -220,6 +231,18 @@ namespace Arena.Game
                 RespawnTimeLeft -= dt;
                 if (RespawnTimeLeft <= 0f) Revive();
                 return;
+            }
+
+            // Dorme longe de todos os campeões (só fora de combate); confere a cada 0,5 s, não a cada quadro.
+            if (_target == null && !_returning)
+            {
+                _sleepCheck -= dt;
+                if (_sleepCheck <= 0f)
+                {
+                    _sleepCheck = SleepCheckInterval;
+                    UpdateSleep();
+                }
+                if (_asleep) return;
             }
 
             if (_rig != null) _rig.MoveAmount = 0f;
@@ -276,6 +299,62 @@ namespace Arena.Game
                 else BasicHit(_target);
             }
         }
+
+        /// <summary>Distância (no plano) até o campeão mais próximo, vivo ou não; infinita fora de partida.</summary>
+        private float NearestChampionDistance()
+        {
+            var match = MatchManager.Instance;
+            if (match == null) return -1f;
+            float best = float.MaxValue;
+            var champions = match.Champions;
+            for (int i = 0; i < champions.Count; i++)
+            {
+                var c = champions[i];
+                if (c == null) continue;
+                float d = Combat.FlatDistance(c.transform.position, transform.position);
+                if (d < best) best = d;
+            }
+            return best;
+        }
+
+        private void UpdateSleep()
+        {
+            float d = NearestChampionDistance();
+            // Fora de partida (menu, capturas) ninguém dorme.
+            if (d < 0f || d < SleepDistance)
+            {
+                Wake();
+                return;
+            }
+            if (!_asleep)
+            {
+                _asleep = true;
+                if (_rig != null) _rig.enabled = false;
+            }
+            bool hide = d > HideDistance;
+            if (hide != _hidden)
+            {
+                _hidden = hide;
+                if (_body != null) _body.SetActive(!hide);
+            }
+        }
+
+        private void Wake()
+        {
+            if (_asleep)
+            {
+                _asleep = false;
+                if (_rig != null) _rig.enabled = true;
+            }
+            if (_hidden)
+            {
+                _hidden = false;
+                if (_body != null && !IsDead) _body.SetActive(true);
+            }
+        }
+
+        /// <summary>Verdadeiro se o mob está dormindo (longe de todos os campeões).</summary>
+        public bool Asleep => _asleep;
 
         private float ArmoredDamage(float amount, Damageable target, DamageType type) =>
             amount * (1f - DamageCalculator.EffectiveArmor(_stats, target.Stats, type));
@@ -431,6 +510,8 @@ namespace Arena.Game
             ResetHealth(Profile.Health);
             Status.Clear();
             _body.SetActive(true);
+            _hidden = false;
+            _sleepCheck = 0f;
             GetComponent<Collider>().enabled = true;
             _returning = false;
             // Timers zerados: um guardião que morreu com o golpe em área quase pronto não o solta ao renascer.

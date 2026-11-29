@@ -64,7 +64,7 @@ O kit não instala hooks, servidores MCP nem nada fora desta pasta.
 | Teto e queda de dano das especiais, crítico, armadura | `Assets/Scripts/Core/Combat/Damage.cs` |
 | Tempo de partida, meta de abates, renascimento | `Assets/Scripts/Core/Match/Match.cs` |
 | Mobs e guardiões | `Assets/Scripts/Game/Mobs/Mob.cs` |
-| Lojas, acampamentos e renascimentos (iguais em todos os mapas) | `Assets/Scripts/Game/Map/MapTheme.cs` (`ArenaLayout`) |
+| Tamanho da arena por modo (120 x 60 no 1x1/2x2, 160 x 80 no 3x3 a 5x5), quantidades e posições de lojas, acampamentos, grupos soltos e renascimentos, gold por mob por tamanho | `Assets/Scripts/Core/Match/ArenaSizeRules.cs` (usado por `ArenaLayout` em `Assets/Scripts/Game/Map/MapTheme.cs`) |
 | Cores, luz, névoa, obstáculos, arbustos e platôs de cada mapa (um arquivo por mapa) | `Assets/Resources/Conteudo/Mapas/` |
 | Alcance da visão, arbusto e terreno alto | `Assets/Scripts/Core/Vision/VisionRules.cs` |
 | Como o cenário é montado (formas de rochas, muros, marcos) | `Assets/Scripts/Game/Map/ArenaMapBuilder.cs` |

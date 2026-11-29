@@ -7,6 +7,8 @@ namespace Arena.Game
     /// <summary>
     /// Bot simples para testar o 1x1 sem um segundo jogador: caça mobs, compra itens da sua lista,
     /// luta quando vê o inimigo e foge com pouca vida. Não é para ser forte, só para dar ritmo ao teste.
+    /// No mapa maior: persegue por alguns segundos o último lugar onde viu o inimigo e, se ficar preso numa rocha,
+    /// dá um passo de lado.
     /// </summary>
     public sealed class SimpleBot : MonoBehaviour
     {
@@ -22,6 +24,15 @@ namespace Arena.Game
         private Vector3 _destination;
         private bool _hasDestination;
         private bool _retreating;
+        /// <summary>Segundos que ainda persegue o último lugar onde viu o inimigo.</summary>
+        private const float ChaseMemory = 4f;
+        private Vector3 _lastSeenEnemy;
+        private float _chaseLeft;
+        // Preso em obstáculo: quanto tempo quase sem andar, e o passo de lado.
+        private Vector3 _lastPosition;
+        private float _stuckTime;
+        private float _sidestepLeft;
+        private float _sidestepSign = 1f;
 
         private void Awake()
         {
@@ -35,6 +46,7 @@ namespace Arena.Game
             if (_thinkTimer <= 0f)
             {
                 _thinkTimer = 0.2f;
+                CheckStuck(0.2f);
                 Think();
             }
             Steer();
@@ -63,7 +75,18 @@ namespace Arena.Game
 
             if (enemy != null)
             {
+                _lastSeenEnemy = enemy.transform.position;
+                _chaseLeft = ChaseMemory;
                 Fight(enemy);
+                return;
+            }
+
+            // Perdeu de vista (arbusto, rocha, saiu da visão): vai até onde viu por último, por pouco tempo.
+            _chaseLeft -= 0.2f;
+            if (_chaseLeft > 0f && Combat.FlatDistance(transform.position, _lastSeenEnemy) > 1.5f)
+            {
+                _self.SetAttackHeld(false);
+                GoTo(_lastSeenEnemy);
                 return;
             }
 
@@ -159,6 +182,26 @@ namespace Arena.Game
             return best;
         }
 
+        private void CheckStuck(float dt)
+        {
+            Vector3 p = transform.position;
+            float moved = Combat.FlatDistance(p, _lastPosition);
+            _lastPosition = p;
+            if (_sidestepLeft > 0f)
+            {
+                _sidestepLeft -= dt;
+                return;
+            }
+            bool wantsToMove = _hasDestination && Combat.FlatDistance(p, _destination) > 1f && !_self.Status.Rooted && !_self.Status.Stunned;
+            _stuckTime = wantsToMove && moved < 0.15f ? _stuckTime + dt : 0f;
+            if (_stuckTime >= 0.6f)
+            {
+                _stuckTime = 0f;
+                _sidestepLeft = 0.7f;
+                _sidestepSign = -_sidestepSign;
+            }
+        }
+
         private void GoTo(Vector3 point)
         {
             _destination = point;
@@ -181,6 +224,8 @@ namespace Arena.Game
                 return;
             }
             Vector3 dir = to.normalized;
+            // Preso: anda de lado (e um pouco para trás) para contornar a rocha.
+            if (_sidestepLeft > 0f) dir = (new Vector3(-dir.z, 0f, dir.x) * _sidestepSign - dir * 0.3f).normalized;
             _self.SetMoveInput(new Vector2(dir.x, dir.z));
         }
     }
