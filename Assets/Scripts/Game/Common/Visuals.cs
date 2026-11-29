@@ -28,8 +28,30 @@ namespace Arena.Game
             if (Opaque.TryGetValue(color, out var m) && m != null) return m;
             var baseMat = GameObject.CreatePrimitive(PrimitiveType.Cube);
             m = new Material(baseMat.GetComponent<Renderer>().sharedMaterial) { color = color };
-            Object.Destroy(baseMat);
+            DestroySafe(baseMat);
             Opaque[color] = m;
+            return m;
+        }
+
+        /// <summary>Destroy no jogo, DestroyImmediate no editor (a ferramenta de capturas monta mobs fora do Play).</summary>
+        public static void DestroySafe(Object o)
+        {
+            if (o == null) return;
+            if (Application.isPlaying) Object.Destroy(o);
+            else Object.DestroyImmediate(o);
+        }
+
+        private static readonly Dictionary<Color, Material> Glowing = new Dictionary<Color, Material>();
+
+        /// <summary>Material opaco que brilha na própria cor (olhos, núcleos, chamas dos mobs). Um por cor, reaproveitado.</summary>
+        public static Material GlowMaterial(Color color)
+        {
+            if (Glowing.TryGetValue(color, out var m) && m != null) return m;
+            m = new Material(OpaqueMaterial(color)) { name = "Brilho " + ColorUtility.ToHtmlStringRGB(color) };
+            m.EnableKeyword("_EMISSION");
+            m.SetColor("_EmissionColor", color * 1.4f);
+            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            Glowing[color] = m;
             return m;
         }
 

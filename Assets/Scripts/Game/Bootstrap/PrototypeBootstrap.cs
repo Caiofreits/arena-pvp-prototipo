@@ -33,6 +33,7 @@ namespace Arena.Game
         {
             Application.targetFrameRate = TargetFrameRate;
             QualitySettings.vSyncCount = 0;
+            RenderProfiles.ApplySaved();
             Time.timeScale = 1f;
             _db = GameData.Load();
             BuildWorld();
@@ -131,6 +132,10 @@ namespace Arena.Game
                 ProfileStore.GiveForTesting(500);
             if (GUI.Button(new Rect(170 * s, Screen.height - 40 * s, 150 * s, 30 * s), "Teste: zerar conta", testStyle))
                 ProfileStore.ResetForTesting();
+            // Perfil de gráficos do URP (Leve: sem sombra; Alto: sombra do sol e MSAA). Fica salvo no aparelho.
+            if (GUI.Button(new Rect(Screen.width - 182 * s, Screen.height - 40 * s, 170 * s, 30 * s),
+                    "Gráficos: " + (RenderProfiles.High ? "Alto" : "Leve"), testStyle))
+                RenderProfiles.Toggle();
         }
 
         // ---------- vitrine da loja: cada personagem num pedestal, longe do mapa, filmado numa textura ----------
@@ -290,8 +295,9 @@ namespace Arena.Game
                 cam.transform.LookAt(Vector3.zero);
             }
 
-            // Chão, bordas, obstáculos, arbustos, luz e névoa do mapa escolhido.
+            // Chão, bordas, obstáculos, arbustos, luz e névoa do mapa escolhido; os mobs seguem o mesmo mapa.
             ArenaMapBuilder.Build(MapThemes.All[_mapIndex], _world);
+            MobCatalog.CurrentMap = MapThemes.All[_mapIndex].Id;
 
             // Áreas de renascimento (sem loja e sem cura, como no GDD).
             Prims.Create(PrimitiveType.Cylinder, "Renascimento azul", SpawnBlue + Vector3.up * 0.02f, new Vector3(5f, 0.01f, 5f),
@@ -303,17 +309,32 @@ namespace Arena.Game
             foreach (var p in ArenaLayout.CommonShops) ShopStation.Create(ShopKind.Comum, p, _world);
             ShopStation.Create(ShopKind.Mitica, ArenaLayout.MythicShop, _world);
 
-            // Acampamentos de mobs.
-            foreach (var camp in ArenaLayout.Camps) SpawnCamp(camp.Center, camp.Kind, camp.Count);
+            // Acampamentos de mobs (pequeno: 2 combatentes + 1 conjurador; médio: elite; grande: elite reforçado).
+            Mob northElite = null, southElite = null;
+            Vector3 northCamp = Vector3.zero, southCamp = Vector3.zero;
+            foreach (var camp in ArenaLayout.Camps)
+            {
+                Mob first = SpawnCamp(camp.Center, camp.Kind, camp.Count);
+                if (camp.Kind != MobKind.Grande) continue;
+                if (camp.Center.z >= 0f) { northElite = first; northCamp = camp.Center; }
+                else { southElite = first; southCamp = camp.Center; }
+            }
+            // Chefe (PROPOSTA): nasce num acampamento grande durante a partida.
+            BossDirector.Create(_world, northElite, northCamp, southElite, southCamp);
         }
 
-        private void SpawnCamp(Vector3 center, MobKind kind, int count)
+        private Mob SpawnCamp(Vector3 center, MobKind kind, int count)
         {
+            Mob first = null;
             for (int i = 0; i < count; i++)
             {
-                Vector3 offset = count == 1 ? Vector3.zero : Quaternion.Euler(0f, 360f / count * i, 0f) * Vector3.forward * 1.5f;
-                Mob.Spawn(kind, center + offset, _world);
+                // O lado vermelho é o azul girado 180° (mesma simetria do mapa): o conjurador fica no mesmo lugar relativo.
+                float baseAngle = center.x > 0f || (center.x == 0f && center.z < 0f) ? 180f : 0f;
+                Vector3 offset = count == 1 ? Vector3.zero : Quaternion.Euler(0f, baseAngle + 360f / count * i, 0f) * Vector3.forward * 1.5f;
+                var mob = Mob.Spawn(kind, center + offset, _world, null, i);
+                if (first == null) first = mob;
             }
+            return first;
         }
     }
 }
