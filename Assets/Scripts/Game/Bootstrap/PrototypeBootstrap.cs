@@ -110,7 +110,7 @@ namespace Arena.Game
 
             GUI.Label(new Rect(0, 470 * s, Screen.width, 50 * s),
                 "Cada partida terminada dá " + ProfileRules.CurrencyName + " (mais na vitória e para o MVP).\n" +
-                "Teclado: WASD move, J ataca, K e L habilidades, Espaço especial, Q frasco, E abre o baú.",
+                "Teclado: WASD move, J ataca, K e L habilidades, Espaço especial (segure e use o mouse para mirar), Q frasco, E abre o baú.",
                 small);
 
             // Escolha do mapa: o cenário troca na hora, atrás do menu.
