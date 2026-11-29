@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using Arena.Core;
 using UnityEngine;
 
@@ -8,7 +8,8 @@ namespace Arena.Game
     /// Bot simples para testar o 1x1 sem um segundo jogador: caça mobs, compra itens da sua lista,
     /// luta quando vê o inimigo e foge com pouca vida. Não é para ser forte, só para dar ritmo ao teste.
     /// No mapa maior: persegue por alguns segundos o último lugar onde viu o inimigo e, se ficar preso numa rocha,
-    /// dá um passo de lado.
+    /// dá um passo de lado. Sem ver o inimigo por 40 s e com mais de 40% de vida, vai caçá-lo na loja mítica da vez (a mesma
+    /// para os dois bots, troca a cada 2 min), porque no mapa grande os dois quase não se cruzavam farmando.
     /// </summary>
     public sealed class SimpleBot : MonoBehaviour
     {
@@ -28,6 +29,8 @@ namespace Arena.Game
         private const float ChaseMemory = 4f;
         private Vector3 _lastSeenEnemy;
         private float _chaseLeft;
+        private const float HuntAfter = 40f;
+        private float _quietTime;
         // Preso em obstáculo: quanto tempo quase sem andar, e o passo de lado.
         private Vector3 _lastPosition;
         private float _stuckTime;
@@ -77,6 +80,7 @@ namespace Arena.Game
             {
                 _lastSeenEnemy = enemy.transform.position;
                 _chaseLeft = ChaseMemory;
+                _quietTime = 0f;
                 Fight(enemy);
                 return;
             }
@@ -88,6 +92,20 @@ namespace Arena.Game
                 _self.SetAttackHeld(false);
                 GoTo(_lastSeenEnemy);
                 return;
+            }
+
+            _quietTime += 0.2f;
+            if (_quietTime > HuntAfter && hp > 0.4f && ArenaLayout.MythicShops.Length > 0)
+            {
+                int index = Mathf.FloorToInt(MatchManager.MatchSeconds / 120f) % ArenaLayout.MythicShops.Length;
+                Vector3 meet = ArenaLayout.MythicShops[index] + Vector3.back * 5f;
+                if (Combat.FlatDistance(transform.position, meet) > 3f)
+                {
+                    _self.SetAttackHeld(false);
+                    GoTo(meet);
+                    return;
+                }
+                _quietTime = HuntAfter * 0.5f; // chegou e não viu ninguém: farma um pouco e volta a procurar
             }
 
             if (TryShop()) return;

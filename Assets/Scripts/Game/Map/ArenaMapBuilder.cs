@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -82,7 +82,7 @@ namespace Arena.Game
             /// Densidade dos detalhes soltos (montes de neve, tufos, pedrinhas) em relação ao mapa de referência.
             /// Menor que 1 para o cenário do mapa grande caber em 100 mil triângulos.
             /// </summary>
-            private const float DetailDensity = 0.55f;
+            private const float DetailDensity = 0.45f;
             /// <summary>Quanto o cenário de fora (montanhas, floresta, ilhas) é empurrado para longe, em x e em z.</summary>
             private readonly float _pushX = ArenaLayout.Length / 2f - ArenaLayout.ReferenceLength / 2f;
             private readonly float _pushZ = ArenaLayout.Width / 2f - ArenaLayout.ReferenceWidth / 2f;
@@ -103,6 +103,8 @@ namespace Arena.Game
             private readonly List<ObstacleSpec> _obstacles = new List<ObstacleSpec>();
             private readonly List<BushSpec> _bushes = new List<BushSpec>();
             private readonly List<PlateauSpec> _plateaus = new List<PlateauSpec>();
+            /// <summary>Platôs do JSON (na posição escalada) e quanto cada um foi empurrado para sair de cima de um lugar de jogo.</summary>
+            private readonly List<KeyValuePair<PlateauSpec, Vector2>> _plateauShifts = new List<KeyValuePair<PlateauSpec, Vector2>>();
             /// <summary>Pontos quentes (braseiros) que tingem o chão de laranja no Templo Gelado.</summary>
             private readonly List<Vector3> _warm = new List<Vector3>();
             private readonly float _noiseOffset;
@@ -295,26 +297,33 @@ namespace Arena.Game
 
                 // Posições do JSON estão na escala do mapa de referência (60 x 30): só a posição cresce, o tamanho não.
                 // Simetria central: o lado vermelho é o azul girado 180°. O que cair em cima de loja, acampamento ou
-                // renascimento é pulado (com aviso no log), para nunca bloquear um lugar de jogo.
+                // renascimento é empurrado para o lugar livre mais perto (até 9 m); se não achar, é pulado (aviso no log).
                 if (_t.Plateaus != null)
                 {
                     foreach (var pl0 in _t.Plateaus)
                     {
                         var pl = pl0;
                         pl.Center = new Vector2(pl.Center.x * _scaleX, pl.Center.y * _scaleZ);
-                        if (PlateauBlocksPlay(pl))
+                        Vector2 before = pl.Center;
+                        if (PlateauBlocksPlay(pl) && Nudge(ref pl.Center, c => { var t = pl; t.Center = c; return PlateauBlocksPlay(t); }))
                         {
                             Debug.Log("Mapa " + _t.Name + ": platô em " + pl.Center + " pulado (em cima de loja/acampamento).");
                             continue;
                         }
                         _plateaus.Add(pl);
                         _plateaus.Add(pl.Mirrored());
+                        // Arbustos em cima do platô (capim para emboscar do alto) andam junto com ele.
+                        var moved = pl;
+                        moved.Center = before;
+                        _plateauShifts.Add(new KeyValuePair<PlateauSpec, Vector2>(moved, pl.Center - before));
                     }
                 }
                 foreach (var o0 in _t.Obstacles)
                 {
                     var o = new ObstacleSpec(o0.Center.x * _scaleX, o0.Center.y * _scaleZ, o0.Size.x, o0.Size.y, o0.Yaw);
-                    if (BlocksPlay(new Vector3(o.Center.x, 0f, o.Center.y), Mathf.Max(o.Size.x, o.Size.y) * 0.5f + 0.8f))
+                    float reach = Mathf.Max(o.Size.x, o.Size.y) * 0.5f + 0.8f;
+                    if (BlocksPlay(new Vector3(o.Center.x, 0f, o.Center.y), reach) &&
+                        Nudge(ref o.Center, c => BlocksPlay(new Vector3(c.x, 0f, c.y), reach) || OverlapsPlateau(c, reach)))
                     {
                         Debug.Log("Mapa " + _t.Name + ": obstáculo em " + o.Center + " pulado (em cima de loja/acampamento).");
                         continue;
@@ -325,7 +334,10 @@ namespace Arena.Game
                 foreach (var b0 in _t.Bushes)
                 {
                     var b = new BushSpec(b0.Center.x * _scaleX, b0.Center.y * _scaleZ, b0.Radius);
-                    if (BlocksPlay(new Vector3(b.Center.x, 0f, b.Center.y), b.Radius))
+                    foreach (var shift in _plateauShifts)
+                        if (InsidePlateau(new Vector3(b.Center.x, 0f, b.Center.y), shift.Key, 0f)) b.Center += shift.Value;
+                    if (BlocksPlay(new Vector3(b.Center.x, 0f, b.Center.y), b.Radius) &&
+                        Nudge(ref b.Center, c => BlocksPlay(new Vector3(c.x, 0f, c.y), b.Radius)))
                     {
                         Debug.Log("Mapa " + _t.Name + ": arbusto em " + b.Center + " pulado (em cima de loja/acampamento).");
                         continue;
@@ -339,6 +351,32 @@ namespace Arena.Game
                     foreach (var m in ArenaLayout.MythicShops)
                         foreach (float deg in BrazierAngles)
                             _warm.Add(m + Polar(deg, 3.6f));
+            }
+
+            /// <summary>
+            /// Procura, em anéis de 1,5 m até 9 m, o ponto mais perto que não está bloqueado (sempre do lado azul).
+            /// Devolve verdadeiro se NÃO achou (e o item deve ser pulado).
+            /// </summary>
+            private static bool Nudge(ref Vector2 center, System.Func<Vector2, bool> blocked)
+            {
+                for (float r = 1.5f; r <= 9f; r += 1.5f)
+                for (int i = 0; i < 16; i++)
+                {
+                    float a = i * Mathf.PI / 8f;
+                    var c = center + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r;
+                    if (c.x > -1.5f) continue;
+                    if (blocked(c)) continue;
+                    center = c;
+                    return false;
+                }
+                return true;
+            }
+
+            private bool OverlapsPlateau(Vector2 c, float reach)
+            {
+                foreach (var pl in _plateaus)
+                    if (InsidePlateau(new Vector3(c.x, 0f, c.y), pl, reach + 1f)) return true;
+                return false;
             }
 
             private bool BlocksPlay(Vector3 p, float radius)
@@ -695,11 +733,14 @@ namespace Arena.Game
                 return Mathf.Abs(p.x - crackX) < halfWidth && !InPlaza(p.z);
             }
 
-            /// <summary>A rachadura passa pelo eixo central e para nas praças das lojas míticas (todas em x = 0).</summary>
+            /// <summary>A rachadura passa pelo eixo central e para nas praças das lojas míticas e nos acampamentos do chefe (todos em x = 0).</summary>
             private static bool InPlaza(float z)
             {
                 foreach (var m in ArenaLayout.MythicShops)
                     if (Mathf.Abs(z - m.z) < PlazaHalf) return true;
+                // Os acampamentos do chefe também ficam no eixo central: a fenda contorna por baixo deles.
+                foreach (var c in ArenaLayout.Camps)
+                    if (c.BossCamp && Mathf.Abs(z - c.Center.z) < 4.5f) return true;
                 return false;
             }
 
