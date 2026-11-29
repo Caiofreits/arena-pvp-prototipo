@@ -218,6 +218,15 @@ namespace Arena.Game
 
         public void JoinGroup(MobGroup group) => Group = group;
 
+        /// <summary>Quem atacar depois de perder o alvo: o comprador do baú (guardas) ou quem está na área do grupo.</summary>
+        private Damageable NextTarget()
+        {
+            if (GuardedShop != null) return GuardedShop.CurrentBuyerNearby();
+            if (Group == null || Group.AggroRadius <= 0f) return null;
+            var next = Group.NearestIntruder();
+            return next != null && !BeyondLeash(next.transform.position) ? next : null;
+        }
+
         /// <summary>Pega o alvo e avisa o grupo, que vem junto sem precisar levar dano.</summary>
         private void Acquire(Damageable target)
         {
@@ -302,8 +311,12 @@ namespace Arena.Game
 
             if (_target != null && (_target.IsDead || !_target.IsTargetableBy(Team) || BeyondLeash(_target.transform.position)))
             {
+                // Perdeu o alvo (morreu, sumiu ou fugiu): pega o próximo que estiver na área em vez de voltar
+                // para casa ignorando quem ficou ali (Caio, 29/11). Sem ninguém, volta curando.
                 _target = null;
-                _returning = true;
+                var next = NextTarget();
+                if (next != null) Acquire(next);
+                else _returning = true;
             }
 
             if (_returning)

@@ -151,7 +151,7 @@ namespace Arena.Game
         }
 
         /// <summary>Campeão vivo mais perto do centro que está dentro da área de ataque do grupo.</summary>
-        private Champion NearestIntruder()
+        public Champion NearestIntruder()
         {
             var match = MatchManager.Instance;
             if (match == null) return null;
