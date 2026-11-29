@@ -109,6 +109,76 @@ namespace Arena.Core.Tests
         }
 
         [Test]
+        public void AbasDaLojaSeparamPorTipo()
+        {
+            var lamina = Item("lamina", SlotType.Normal, Rarity.Comum);
+            lamina.Stats.Add(new StatEntry(StatType.Damage, 16f));
+            var orbe = Item("orbe", SlotType.Normal, Rarity.Incomum);
+            orbe.Stats.Add(new StatEntry(StatType.MagicPower, 30f));
+            var colete = Item("colete", SlotType.Normal, Rarity.Comum);
+            colete.Stats.Add(new StatEntry(StatType.PhysicalArmor, 0.05f));
+            var cinto = Item("cinto", SlotType.Movimentacao, Rarity.Comum);
+            cinto.Stats.Add(new StatEntry(StatType.MoveSpeed, 0.03f));
+            cinto.Stats.Add(new StatEntry(StatType.PhysicalArmor, 0.015f));
+            var mitico = Item("mitico", SlotType.Raro, Rarity.Mitico);
+            mitico.Stats.Add(new StatEntry(StatType.Damage, 40f));
+            var frasco = Item("frasco", SlotType.Consumivel, Rarity.Comum, 50);
+
+            foreach (var i in new[] { lamina, orbe, colete, cinto, mitico, frasco })
+                Assert.IsTrue(ShopTabs.Contains(ShopTab.Geral, i), "Geral mostra tudo: " + i.Id);
+
+            Assert.IsTrue(ShopTabs.Contains(ShopTab.Fisico, lamina));
+            Assert.IsFalse(ShopTabs.Contains(ShopTab.Magico, lamina));
+            Assert.IsTrue(ShopTabs.Contains(ShopTab.Magico, orbe));
+            Assert.IsTrue(ShopTabs.Contains(ShopTab.Defesa, colete));
+            Assert.IsTrue(ShopTabs.Contains(ShopTab.Movimento, cinto));
+            Assert.IsFalse(ShopTabs.Contains(ShopTab.Defesa, cinto), "Movimento fica só na aba dele");
+            Assert.IsTrue(ShopTabs.Contains(ShopTab.Fisico, mitico));
+            Assert.IsTrue(ShopTabs.Contains(ShopTab.RarosEMiticos, mitico));
+            Assert.IsTrue(ShopTabs.Contains(ShopTab.Consumiveis, frasco));
+            Assert.IsFalse(ShopTabs.Contains(ShopTab.Fisico, frasco));
+            Assert.AreEqual(ShopTab.Geral, ShopTabs.All[0], "A aba principal é a Geral");
+        }
+
+        [Test]
+        public void PreviaDeCompraMostraOGanhoComTetos()
+        {
+            var inv = new Inventory(ChampionClass.Berserker);
+            var lamina = Item("lamina", SlotType.Normal, Rarity.Comum);
+            lamina.Stats.Add(new StatEntry(StatType.Damage, 16f));
+            var colete = Item("colete", SlotType.Normal, Rarity.Comum);
+            colete.Stats.Add(new StatEntry(StatType.PhysicalArmor, 0.2f));
+
+            var novo = ItemPreview.Changes(inv, lamina, 2000f);
+            Assert.AreEqual(1, novo.Count);
+            Assert.AreEqual(0f, novo[0].Before, 0.01f);
+            Assert.AreEqual(16f, novo[0].After, 0.01f);
+
+            inv.Add(lamina, 1000);
+            var recompra = ItemPreview.Changes(inv, lamina, 2000f);
+            Assert.AreEqual(16f, recompra[0].Before, 0.01f);
+            Assert.AreEqual(20f, recompra[0].After, 0.01f, "Recompra soma 25% do valor base");
+
+            inv.Add(colete, 1000);
+            var segundo = Item("colete2", SlotType.Normal, Rarity.Comum);
+            segundo.Stats.Add(new StatEntry(StatType.PhysicalArmor, 0.2f));
+            var teto = ItemPreview.Changes(inv, segundo, 2000f);
+            Assert.AreEqual(0.2f, teto[0].Before, 0.001f);
+            Assert.AreEqual(StatCaps.Armor, teto[0].After, 0.001f, "Armadura para no teto de 30%");
+            Assert.IsTrue(teto[0].HitCap);
+        }
+
+        [Test]
+        public void PreviaVaziaQuandoNaoDaParaComprar()
+        {
+            var inv = new Inventory(ChampionClass.Berserker);
+            var lamina = Item("lamina", SlotType.Normal, Rarity.Comum);
+            lamina.Stats.Add(new StatEntry(StatType.Damage, 16f));
+            inv.Add(lamina, 0); inv.Add(lamina, 0); inv.Add(lamina, 0);
+            Assert.IsEmpty(ItemPreview.Changes(inv, lamina, 2000f), "Já no nível 3");
+        }
+
+        [Test]
         public void GolpeRevelaPorDoisSegundos()
         {
             Assert.AreEqual(2f, VisionRules.HitRevealSeconds, 0.001f);
