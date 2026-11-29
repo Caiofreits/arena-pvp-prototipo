@@ -213,6 +213,7 @@ namespace Arena.Game
             Wake();
             if (_rig != null) _rig.Flinch();
             if (info.Source == null || info.Source == this || !info.Source.IsHero) return;
+            if (IsGuard && Group != null) Group.Provoked = true;
             // Levou dano: volta a lutar mesmo se já estava voltando para casa (dá para puxar o mob de novo).
             if (_target == null)
             {
@@ -255,7 +256,7 @@ namespace Arena.Game
         /// <summary>Quem atacar depois de perder o alvo: o comprador do baú (guardas) ou quem está na área do grupo.</summary>
         private Damageable NextTarget()
         {
-            if (IsGuard) return GuardedShop != null ? GuardedShop.CurrentBuyerNearby() : null;
+            if (IsGuard && !Provoked) return GuardedShop != null ? GuardedShop.CurrentBuyerNearby() : null;
             var fighter = NearestFighter(out _);
             if (fighter != null) return fighter;
             if (GuardedShop != null) return GuardedShop.CurrentBuyerNearby();
@@ -282,6 +283,7 @@ namespace Arena.Game
         }
 
         private bool PatrolMob => Group != null && Group.Patrols;
+        private bool Provoked => Group != null && Group.Provoked;
 
 
         protected override void Die(DamageInfo killingBlow)
@@ -358,8 +360,9 @@ namespace Arena.Game
                 }
             }
 
-            // Guardas do baú ficam fora: atacam só o comprador e quem bate neles (GDD, Lojas).
-            if (_target != null && !IsGuard)
+            // Guardas do baú: atacam só o comprador e quem bate neles (GDD, Lojas); depois que alguém bate num guarda,
+            // atacam também quem estiver por perto (Caio, 29/11).
+            if (_target != null && (!IsGuard || Provoked))
             {
                 // Ataca os dois: durante a luta, vai no jogador mais perto (bater no mob o manda atrás de quem foge).
                 _retargetTimer -= dt;
@@ -380,7 +383,12 @@ namespace Arena.Game
             {
                 MoveTowards(Home, dt);
                 Heal(MaxHealth * 0.25f * dt);
-                if (Combat.FlatDistance(transform.position, Home) < 0.3f) _returning = false;
+                if (Combat.FlatDistance(transform.position, Home) < 0.3f)
+                {
+                    _returning = false;
+                    // Todos os guardas voltaram: deixam de estar provocados.
+                    if (IsGuard && Group != null && Group.Calm()) Group.Provoked = false;
+                }
                 return;
             }
 
