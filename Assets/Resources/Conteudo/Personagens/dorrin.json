@@ -1,0 +1,81 @@
+{
+  "order": 14,
+  "champion": {
+    "id": "dorrin",
+    "name": "Dorrin Pólvora-Seca",
+    "championClass": "Assassino",
+    "healthLevel1": 1650,
+    "moveSpeed": 5.0,
+    "color": "#8A5A3A",
+    "basicAttack": {
+      "name": "Tiro de Bacamarte",
+      "damage": 72,
+      "interval": 1.0,
+      "range": 4.5,
+      "damageType": "Physical",
+      "vfx": {"pose": "throw", "impact": "burst", "color": "#FFD070", "accent": "#FFFFFF", "particles": 5}
+    },
+    "abilities": [
+      "dorrin_estouro",
+      "dorrin_polvora_no_chao"
+    ],
+    "passives": [
+      "instinto_de_caca",
+      "pele_de_ferro"
+    ],
+    "special": "esp_rastro_de_fogo",
+    "description": "Pistoleiro de pólvora que resolve tudo de perto e com barulho.",
+    "price": 450,
+    "model": {
+      "height": 1.85,
+      "parts": [
+        {"name": "pernaE", "shape": "cube", "pos": [-0.17, 0.38, 0], "scale": [0.22, 0.76, 0.24], "color": "#3A2818", "bone": "raiz"},
+        {"name": "pernaD", "shape": "cube", "pos": [0.17, 0.38, 0], "scale": [0.22, 0.76, 0.24], "color": "#3A2818", "bone": "raiz"},
+        {"name": "tronco", "shape": "cube", "pos": [0, 1.05, 0], "scale": [0.62, 0.62, 0.36], "color": "#8A5A3A", "bone": "tronco"},
+        {"name": "cabeca", "shape": "sphere", "pos": [0, 1.56, 0], "scale": [0.36, 0.38, 0.36], "color": "#D9A57A", "bone": "cabeca"},
+        {"name": "bracoE", "shape": "cube", "pos": [-0.44, 0.98, 0], "scale": [0.16, 0.56, 0.18], "color": "#8A5A3A", "bone": "bracoE"},
+        {"name": "bracoD", "shape": "cube", "pos": [0.44, 0.98, 0], "scale": [0.16, 0.56, 0.18], "color": "#8A5A3A", "bone": "bracoD"},
+        {"name": "aba", "shape": "cylinder", "pos": [0, 1.74, 0], "scale": [0.6, 0.02, 0.6], "color": "#2E2420", "bone": "cabeca"},
+        {"name": "copa", "shape": "cylinder", "pos": [0, 1.86, 0], "scale": [0.3, 0.12, 0.3], "color": "#2E2420", "bone": "cabeca"},
+        {"name": "cano", "shape": "cylinder", "pos": [0.48, 0.78, 0.5], "scale": [0.1, 0.35, 0.1], "rot": [90, 0, 0], "color": "#6A6A70", "bone": "arma"},
+        {"name": "coronha", "shape": "cube", "pos": [0.48, 0.73, 0.1], "scale": [0.1, 0.16, 0.3], "color": "#5A3E2B", "bone": "arma"},
+        {"name": "boca", "shape": "cylinder", "pos": [0.48, 0.78, 0.86], "scale": [0.17, 0.04, 0.17], "rot": [90, 0, 0], "color": "#5A3E2B", "bone": "arma"}
+      ]
+    }
+  },
+  "abilities": [
+    {
+      "id": "dorrin_estouro",
+      "name": "Estouro",
+      "shape": "Cone",
+      "baseDamage": 170,
+      "ratio": 0.7,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 8,
+      "range": 4,
+      "angle": 50,
+      "hits": 1,
+      "knockback": 1.5,
+      "description": "Disparo em cone de 4 m que empurra os atingidos.",
+      "vfx": {"pose": "thrust", "impact": "burst", "color": "#FF9A3A", "accent": "#FFE070", "shake": 0.3}
+    },
+    {
+      "id": "dorrin_polvora_no_chao",
+      "name": "Pólvora no Chão",
+      "shape": "GroundCircle",
+      "baseDamage": 130,
+      "ratio": 0.5,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 11,
+      "range": 6,
+      "radius": 2.5,
+      "delay": 0.7,
+      "slow": 0.25,
+      "slowDuration": 1.0,
+      "description": "Barril que explode 0,7 s depois numa área de 2,5 m e deixa 25% mais lento.",
+      "vfx": {"pose": "throw", "impact": "burst", "color": "#8A5A3A", "accent": "#FFD070", "shake": 0.3}
+    }
+  ]
+}

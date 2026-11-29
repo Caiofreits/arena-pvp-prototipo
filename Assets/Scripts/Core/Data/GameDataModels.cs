@@ -42,7 +42,7 @@ namespace Arena.Core.Data
         public string shape;
         public float baseDamage;
         public float ratio;
-        /// <summary>Damage ou MagicPower.</summary>
+        /// <summary>Damage, MagicPower ou Hybrid (metade de cada, para campeões mistos).</summary>
         public string scalesWith;
         public string damageType;
         public float cooldown;
@@ -133,6 +133,8 @@ namespace Arena.Core.Data
         public string id;
         public string name;
         public string championClass;
+        /// <summary>Classe secundária dos campeões mistos (vazio = classe única).</summary>
+        public string secondaryClass;
         public float healthLevel1;
         public float moveSpeed;
         public string color;

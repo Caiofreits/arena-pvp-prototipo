@@ -22,6 +22,9 @@ namespace Arena.Game
         private bool _started;
         private Transform _world;
         private int _mapIndex;
+        // Com 30 personagens a loja mostra uma página de cartões por vez.
+        private const int CardsPerPage = 4;
+        private int _page;
 
         private static Vector3 SpawnBlue => ArenaLayout.SpawnBlue;
         private static Vector3 SpawnRed => ArenaLayout.SpawnRed;
@@ -47,7 +50,8 @@ namespace Arena.Game
             var profile = ProfileStore.Current;
 
             GUI.Label(new Rect(0, 20 * s, Screen.width, 44 * s), "Arena PvP: protótipo 1x1", title);
-            GUI.Label(new Rect(0, 62 * s, Screen.width, 30 * s), "Loja de personagens", new GUIStyle(title) { fontSize = Mathf.RoundToInt(20 * s) });
+            string shopTitle = PageCount > 1 ? "Loja de personagens  ·  página " + (_page + 1) + " de " + PageCount : "Loja de personagens";
+            GUI.Label(new Rect(0, 62 * s, Screen.width, 30 * s), shopTitle, new GUIStyle(title) { fontSize = Mathf.RoundToInt(20 * s) });
             var money = new GUIStyle(title) { fontSize = Mathf.RoundToInt(20 * s), alignment = TextAnchor.MiddleRight };
             money.normal.textColor = new Color(1f, 0.85f, 0.4f);
             GUI.Label(new Rect(0, 20 * s, Screen.width - 24 * s, 34 * s), ProfileRules.CurrencyName + ": " + profile.Currency, money);
@@ -55,9 +59,23 @@ namespace Arena.Game
             // Cartões: modelo 3D girando, nome, classe e o botão de jogar ou comprar.
             float w = 250 * s, h = 360 * s, gap = 18 * s, top = 100 * s;
             var champions = _db.ChampionOrder;
-            float total = champions.Count * w + (champions.Count - 1) * gap;
+            int pages = PageCount;
+            _page = Mathf.Clamp(_page, 0, pages - 1);
+            int first = _page * CardsPerPage;
+            int last = Mathf.Min(champions.Count, first + CardsPerPage);
+            int shown = last - first;
+            float total = shown * w + (shown - 1) * gap;
             float x = Screen.width / 2f - total / 2f;
-            for (int i = 0; i < champions.Count; i++)
+            if (pages > 1)
+            {
+                var arrow = new GUIStyle(button) { fontSize = Mathf.RoundToInt(26 * s) };
+                GUI.enabled = _page > 0;
+                if (GUI.Button(new Rect(x - 64 * s, top + h / 2f - 30 * s, 48 * s, 60 * s), "<", arrow)) _page--;
+                GUI.enabled = _page < pages - 1;
+                if (GUI.Button(new Rect(x + total + 16 * s, top + h / 2f - 30 * s, 48 * s, 60 * s), ">", arrow)) _page++;
+                GUI.enabled = true;
+            }
+            for (int i = first; i < last; i++)
             {
                 var c = champions[i];
                 var card = new Rect(x, top, w, h);
@@ -65,7 +83,8 @@ namespace Arena.Game
                 if (_previews != null && i < _previews.Count && _previews[i].Texture != null)
                     GUI.DrawTexture(new Rect(x + 8 * s, top + 8 * s, w - 16 * s, 190 * s), _previews[i].Texture, ScaleMode.ScaleAndCrop);
                 GUI.Label(new Rect(x, top + 202 * s, w, 28 * s), c.name, new GUIStyle(title) { fontSize = Mathf.RoundToInt(17 * s) });
-                GUI.Label(new Rect(x + 8 * s, top + 228 * s, w - 16 * s, 64 * s), c.championClass + "\n" + c.description, small);
+                string classes = string.IsNullOrEmpty(c.secondaryClass) ? c.championClass : c.championClass + " / " + c.secondaryClass;
+                GUI.Label(new Rect(x + 8 * s, top + 228 * s, w - 16 * s, 64 * s), classes + "\n" + c.description, small);
 
                 var buttonRect = new Rect(x + 16 * s, top + h - 58 * s, w - 32 * s, 46 * s);
                 if (profile.Owns(c.id, c.price))
@@ -128,6 +147,7 @@ namespace Arena.Game
         }
 
         private List<Preview> _previews;
+        private int PageCount => Mathf.Max(1, (_db.ChampionOrder.Count + CardsPerPage - 1) / CardsPerPage);
         private static readonly Vector3 ShowcaseOrigin = new Vector3(3000f, 0f, 3000f);
 
         private void BuildPreviews()
@@ -163,7 +183,7 @@ namespace Arena.Game
                 if (data.abilities != null) foreach (var id in data.abilities) AddPose(poses, _db.Ability(id)?.vfx?.pose);
                 AddPose(poses, _db.Ability(data.special)?.vfx?.pose);
                 p.Poses = poses.ToArray();
-                p.NextPose = 1.5f + i * 0.6f;
+                p.NextPose = 1.5f + (i % CardsPerPage) * 0.6f;
                 _previews.Add(p);
             }
         }
@@ -176,8 +196,14 @@ namespace Arena.Game
         private void Update()
         {
             if (_started || _previews == null) return;
-            foreach (var p in _previews)
+            // Só a página aberta é filmada e animada: 30 câmeras ligadas pesariam no celular.
+            int first = _page * CardsPerPage;
+            for (int i = 0; i < _previews.Count; i++)
             {
+                var p = _previews[i];
+                bool visible = i >= first && i < first + CardsPerPage;
+                if (p.Camera.enabled != visible) p.Camera.enabled = visible;
+                if (!visible) continue;
                 p.Rig.transform.Rotate(0f, 35f * Time.deltaTime, 0f);
                 p.NextPose -= Time.deltaTime;
                 if (p.NextPose <= 0f && p.Poses.Length > 0)

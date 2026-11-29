@@ -1,0 +1,82 @@
+{
+  "order": 4,
+  "champion": {
+    "id": "gorvan",
+    "name": "Gorvan, o Martelo de Brasa",
+    "championClass": "Berserker",
+    "healthLevel1": 2400,
+    "moveSpeed": 4.8,
+    "color": "#D2691E",
+    "basicAttack": {
+      "name": "Marretada",
+      "damage": 100,
+      "interval": 1.15,
+      "range": 2.4,
+      "damageType": "Physical",
+      "vfx": {"pose": "slam", "impact": "burst", "color": "#FFB070", "accent": "#FFE0A0", "swing": "arc"}
+    },
+    "abilities": [
+      "gorvan_pancada_tectonica",
+      "gorvan_rugido_de_brasa"
+    ],
+    "passives": [
+      "pele_de_ferro",
+      "furia"
+    ],
+    "special": "esp_explosao_carmesim",
+    "description": "Ferreiro de guerra que segura a linha de frente e prende inimigos com lentidão.",
+    "price": 450,
+    "model": {
+      "height": 2.1,
+      "parts": [
+        {"name": "pernaE", "shape": "cube", "pos": [-0.24, 0.42, 0], "scale": [0.3, 0.84, 0.34], "color": "#4A3020", "bone": "raiz"},
+        {"name": "pernaD", "shape": "cube", "pos": [0.24, 0.42, 0], "scale": [0.3, 0.84, 0.34], "color": "#4A3020", "bone": "raiz"},
+        {"name": "tronco", "shape": "cube", "pos": [0, 1.2, 0], "scale": [0.95, 0.78, 0.55], "color": "#D2691E", "bone": "tronco"},
+        {"name": "cinto", "shape": "cube", "pos": [0, 0.86, 0], "scale": [1.0, 0.16, 0.6], "color": "#6B4A2E", "bone": "tronco"},
+        {"name": "cabeca", "shape": "cube", "pos": [0, 1.78, 0], "scale": [0.44, 0.44, 0.44], "color": "#C89070", "bone": "cabeca"},
+        {"name": "bracoE", "shape": "cube", "pos": [-0.6, 1.12, 0], "scale": [0.26, 0.68, 0.3], "color": "#C89070", "bone": "bracoE"},
+        {"name": "bracoD", "shape": "cube", "pos": [0.6, 1.12, 0], "scale": [0.26, 0.68, 0.3], "color": "#C89070", "bone": "bracoD"},
+        {"name": "barba", "shape": "cube", "pos": [0, 1.62, 0.2], "scale": [0.4, 0.26, 0.1], "color": "#3A2418", "bone": "cabeca"},
+        {"name": "cabo", "shape": "cylinder", "pos": [0.6, 0.85, 0.4], "scale": [0.08, 0.45, 0.08], "rot": [90, 0, 0], "color": "#5A3E2B", "bone": "arma"},
+        {"name": "cabeça do martelo", "shape": "cube", "pos": [0.6, 0.85, 0.85], "scale": [0.42, 0.36, 0.36], "color": "#5A5F66", "bone": "arma"},
+        {"name": "brasa", "shape": "cube", "pos": [0.6, 0.85, 1.04], "scale": [0.3, 0.24, 0.03], "color": "#6B4A2E", "bone": "arma"}
+      ]
+    }
+  },
+  "abilities": [
+    {
+      "id": "gorvan_pancada_tectonica",
+      "name": "Pancada Tectônica",
+      "shape": "GroundCircle",
+      "baseDamage": 150,
+      "ratio": 0.6,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 9,
+      "range": 4,
+      "radius": 2.5,
+      "delay": 0.5,
+      "slow": 0.3,
+      "slowDuration": 1.5,
+      "description": "Bate o martelo até 4 m à frente: área de 2,5 m explode em 0,5 s e deixa 30% mais lento por 1,5 s.",
+      "vfx": {"pose": "slam", "impact": "ring", "color": "#D2691E", "accent": "#FFD08A", "shake": 0.35}
+    },
+    {
+      "id": "gorvan_rugido_de_brasa",
+      "name": "Rugido de Brasa",
+      "shape": "SelfPulse",
+      "baseDamage": 70,
+      "ratio": 0.25,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 13,
+      "radius": 3.5,
+      "duration": 1.5,
+      "tickInterval": 0.5,
+      "slow": 0.15,
+      "slowDuration": 0.6,
+      "description": "Três ondas de calor em 1,5 s num raio de 3,5 m; atingidos ficam 15% mais lentos.",
+      "vfx": {"pose": "raise", "impact": "ring", "color": "#FF8A3A", "accent": "#FFE0A0"}
+    }
+  ]
+}

@@ -21,6 +21,8 @@ namespace Arena.Game
 
         public ChampionData Data { get; private set; }
         public ChampionClass Class { get; private set; }
+        /// <summary>Classe secundária dos campeões mistos; null na classe única.</summary>
+        public ChampionClass? SecondaryClass { get; private set; }
         public GameDatabase Db { get; private set; }
         public readonly Experience Xp = new Experience();
         public readonly Wallet Wallet = new Wallet();
@@ -79,7 +81,8 @@ namespace Arena.Game
             Db = db;
             Team = team;
             Class = GameDatabase.Parse<ChampionClass>(data.championClass);
-            Inventory = new Inventory(Class);
+            SecondaryClass = string.IsNullOrEmpty(data.secondaryClass) ? (ChampionClass?)null : GameDatabase.Parse<ChampionClass>(data.secondaryClass);
+            Inventory = new Inventory(Class, SecondaryClass);
             SpawnPoint = spawnPoint;
             IsLocalPlayer = isLocalPlayer;
             name = data.name + (isLocalPlayer ? " (você)" : " (bot)");

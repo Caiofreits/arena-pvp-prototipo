@@ -1,0 +1,78 @@
+{
+  "order": 25,
+  "champion": {
+    "id": "hrolda",
+    "name": "Hrolda Escudo-Rubro",
+    "championClass": "Berserker",
+    "secondaryClass": "Mago",
+    "healthLevel1": 2000,
+    "moveSpeed": 4.9,
+    "color": "#A02828",
+    "basicAttack": {
+      "name": "Golpe de Escudo",
+      "damage": 85,
+      "interval": 1.1,
+      "range": 2.2,
+      "damageType": "Physical",
+      "vfx": {"pose": "slam", "impact": "burst", "color": "#FFB0A0", "accent": "#FFFFFF"}
+    },
+    "abilities": [
+      "hrolda_investida_de_escudo",
+      "hrolda_runa_de_brasa"
+    ],
+    "passives": [
+      "pele_de_ferro",
+      "escudo_de_mana"
+    ],
+    "special": "esp_explosao_carmesim",
+    "description": "Escudeira rúnica: bate com o escudo e queima quem fica perto.",
+    "price": 450,
+    "model": {
+      "height": 2.1,
+      "parts": [
+        {"name": "pernaE", "shape": "cube", "pos": [-0.24, 0.42, 0], "scale": [0.3, 0.84, 0.34], "color": "#4A1818", "bone": "raiz"},
+        {"name": "pernaD", "shape": "cube", "pos": [0.24, 0.42, 0], "scale": [0.3, 0.84, 0.34], "color": "#4A1818", "bone": "raiz"},
+        {"name": "tronco", "shape": "cube", "pos": [0, 1.2, 0], "scale": [0.95, 0.78, 0.55], "color": "#A02828", "bone": "tronco"},
+        {"name": "cinto", "shape": "cube", "pos": [0, 0.86, 0], "scale": [1.0, 0.16, 0.6], "color": "#D9B44A", "bone": "tronco"},
+        {"name": "cabeca", "shape": "cube", "pos": [0, 1.78, 0], "scale": [0.44, 0.44, 0.44], "color": "#D9A57A", "bone": "cabeca"},
+        {"name": "bracoE", "shape": "cube", "pos": [-0.6, 1.12, 0], "scale": [0.26, 0.68, 0.3], "color": "#D9A57A", "bone": "bracoE"},
+        {"name": "bracoD", "shape": "cube", "pos": [0.6, 1.12, 0], "scale": [0.26, 0.68, 0.3], "color": "#D9A57A", "bone": "bracoD"},
+        {"name": "elmo", "shape": "cube", "pos": [0, 1.94, 0], "scale": [0.48, 0.12, 0.48], "color": "#7A7F86", "bone": "cabeca"},
+        {"name": "espada", "shape": "cube", "pos": [0.6, 0.85, 0.45], "scale": [0.06, 0.06, 0.7], "color": "#B8C0C8", "bone": "arma"},
+        {"name": "escudo", "shape": "cube", "pos": [-0.7, 1.0, 0.2], "scale": [0.08, 0.7, 0.55], "color": "#D9B44A", "bone": "bracoE"}
+      ]
+    }
+  },
+  "abilities": [
+    {
+      "id": "hrolda_investida_de_escudo",
+      "name": "Investida de Escudo",
+      "shape": "Dash",
+      "baseDamage": 110,
+      "ratio": 0.6,
+      "scalesWith": "Hybrid",
+      "damageType": "Physical",
+      "cooldown": 9,
+      "range": 4.5,
+      "radius": 1.3,
+      "knockback": 1.5,
+      "description": "Avança 4,5 m com o escudo e empurra o primeiro inimigo.",
+      "vfx": {"pose": "lunge", "impact": "burst", "color": "#A02828", "accent": "#FFD08A", "trail": true, "shake": 0.3}
+    },
+    {
+      "id": "hrolda_runa_de_brasa",
+      "name": "Runa de Brasa",
+      "shape": "SelfPulse",
+      "baseDamage": 50,
+      "ratio": 0.25,
+      "scalesWith": "Hybrid",
+      "damageType": "Magic",
+      "cooldown": 13,
+      "radius": 3,
+      "duration": 1.5,
+      "tickInterval": 0.5,
+      "description": "A runa do escudo queima em volta por 1,5 s (raio de 3 m).",
+      "vfx": {"pose": "raise", "impact": "ring", "color": "#FF6A3A", "accent": "#FFE0A0"}
+    }
+  ]
+}

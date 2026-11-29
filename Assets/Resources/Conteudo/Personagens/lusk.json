@@ -1,0 +1,78 @@
+{
+  "order": 23,
+  "champion": {
+    "id": "lusk",
+    "name": "Lusk, o Arremessador",
+    "championClass": "Assassino",
+    "secondaryClass": "Berserker",
+    "healthLevel1": 1800,
+    "moveSpeed": 5.2,
+    "color": "#6A7A3A",
+    "basicAttack": {
+      "name": "Machadinha",
+      "damage": 58,
+      "interval": 0.9,
+      "range": 5.0,
+      "damageType": "Physical",
+      "vfx": {"pose": "throw", "impact": "burst", "color": "#E0E0C0", "accent": "#FFFFFF", "particles": 3}
+    },
+    "abilities": [
+      "lusk_machadinha_bumerangue",
+      "lusk_chuva_de_machadinhas"
+    ],
+    "passives": [
+      "avanco",
+      "sede_de_batalha"
+    ],
+    "special": "esp_chuva_de_adagas",
+    "description": "Lenhador das fronteiras que nunca fica sem machadinha para jogar.",
+    "price": 450,
+    "model": {
+      "height": 1.85,
+      "parts": [
+        {"name": "pernaE", "shape": "cube", "pos": [-0.17, 0.38, 0], "scale": [0.22, 0.76, 0.24], "color": "#3A3A20", "bone": "raiz"},
+        {"name": "pernaD", "shape": "cube", "pos": [0.17, 0.38, 0], "scale": [0.22, 0.76, 0.24], "color": "#3A3A20", "bone": "raiz"},
+        {"name": "tronco", "shape": "cube", "pos": [0, 1.05, 0], "scale": [0.62, 0.62, 0.36], "color": "#6A7A3A", "bone": "tronco"},
+        {"name": "cabeca", "shape": "sphere", "pos": [0, 1.56, 0], "scale": [0.36, 0.38, 0.36], "color": "#D9A57A", "bone": "cabeca"},
+        {"name": "bracoE", "shape": "cube", "pos": [-0.44, 0.98, 0], "scale": [0.16, 0.56, 0.18], "color": "#6A7A3A", "bone": "bracoE"},
+        {"name": "bracoD", "shape": "cube", "pos": [0.44, 0.98, 0], "scale": [0.16, 0.56, 0.18], "color": "#6A7A3A", "bone": "bracoD"},
+        {"name": "barba", "shape": "cube", "pos": [0, 1.4, 0.2], "scale": [0.4, 0.26, 0.1], "color": "#8A3A20", "bone": "cabeca"},
+        {"name": "machadinha direita", "shape": "cube", "pos": [0.48, 0.78, 0.3], "scale": [0.05, 0.24, 0.2], "color": "#B8C0C8", "bone": "arma"},
+        {"name": "machadinha esquerda", "shape": "cube", "pos": [-0.48, 0.78, 0.3], "scale": [0.05, 0.24, 0.2], "color": "#B8C0C8", "bone": "bracoE"},
+        {"name": "cinto de machadinhas", "shape": "cube", "pos": [0, 0.9, -0.2], "scale": [0.5, 0.12, 0.06], "color": "#5A3E2B", "bone": "tronco"}
+      ]
+    }
+  },
+  "abilities": [
+    {
+      "id": "lusk_machadinha_bumerangue",
+      "name": "Machadinha Bumerangue",
+      "shape": "Projectile",
+      "baseDamage": 120,
+      "ratio": 0.6,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 7,
+      "range": 8,
+      "radius": 0.6,
+      "description": "Machadinha em linha de 8 m que acerta o primeiro inimigo.",
+      "vfx": {"pose": "throw", "impact": "burst", "color": "#6A7A3A", "accent": "#E0E0C0", "trail": true}
+    },
+    {
+      "id": "lusk_chuva_de_machadinhas",
+      "name": "Chuva de Machadinhas",
+      "shape": "GroundRain",
+      "baseDamage": 60,
+      "ratio": 0.25,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 12,
+      "range": 7,
+      "radius": 2.5,
+      "duration": 1.2,
+      "hits": 3,
+      "description": "Três machadinhas caem numa área de 2,5 m.",
+      "vfx": {"pose": "throw", "impact": "shards", "color": "#E0E0C0", "accent": "#6A7A3A"}
+    }
+  ]
+}

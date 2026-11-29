@@ -1,0 +1,77 @@
+{
+  "order": 31,
+  "champion": {
+    "id": "nim",
+    "name": "Nim, a Faísca Errante",
+    "championClass": "Mago",
+    "secondaryClass": "Assassino",
+    "healthLevel1": 1450,
+    "moveSpeed": 5.4,
+    "color": "#FF8A3A",
+    "basicAttack": {
+      "name": "Faísca Errante",
+      "damage": 55,
+      "interval": 1.0,
+      "range": 6.0,
+      "damageType": "Magic",
+      "vfx": {"pose": "throw", "impact": "burst", "color": "#FFD0A0", "accent": "#FFFFFF", "swing": "none", "particles": 4}
+    },
+    "abilities": [
+      "nim_salto_de_faisca",
+      "nim_rastro_de_faiscas"
+    ],
+    "passives": [
+      "avanco",
+      "fluxo"
+    ],
+    "special": "esp_queda_estelar",
+    "description": "Maga inquieta que nunca fica no mesmo lugar e deixa faíscas por onde passa.",
+    "price": 450,
+    "model": {
+      "height": 2.0,
+      "parts": [
+        {"name": "manto", "shape": "cylinder", "pos": [0, 0.5, 0], "scale": [0.75, 0.5, 0.75], "color": "#7A3A1A", "bone": "raiz"},
+        {"name": "tronco", "shape": "cube", "pos": [0, 1.15, 0], "scale": [0.6, 0.6, 0.38], "color": "#FF8A3A", "bone": "tronco"},
+        {"name": "faixa", "shape": "cube", "pos": [0, 0.95, 0], "scale": [0.64, 0.1, 0.42], "color": "#FFE070", "bone": "tronco"},
+        {"name": "cabeca", "shape": "sphere", "pos": [0, 1.62, 0], "scale": [0.36, 0.38, 0.36], "color": "#E8C4A0", "bone": "cabeca"},
+        {"name": "bracoE", "shape": "cube", "pos": [-0.47, 1.05, 0], "scale": [0.17, 0.56, 0.2], "color": "#FF8A3A", "bone": "bracoE"},
+        {"name": "bracoD", "shape": "cube", "pos": [0.47, 1.05, 0], "scale": [0.17, 0.56, 0.2], "color": "#FF8A3A", "bone": "bracoD"},
+        {"name": "cabelo", "shape": "sphere", "pos": [0, 1.68, -0.05], "scale": [0.38, 0.3, 0.38], "color": "#FFD070", "bone": "cabeca"},
+        {"name": "orbe direito", "shape": "sphere", "pos": [0.51, 0.9, 0.3], "scale": [0.22, 0.22, 0.22], "color": "#FFE070", "bone": "arma"},
+        {"name": "orbe esquerdo", "shape": "sphere", "pos": [-0.51, 0.9, 0.3], "scale": [0.18, 0.18, 0.18], "color": "#FFE070", "bone": "bracoE"}
+      ]
+    }
+  },
+  "abilities": [
+    {
+      "id": "nim_salto_de_faisca",
+      "name": "Salto de Faísca",
+      "shape": "Dash",
+      "baseDamage": 110,
+      "ratio": 0.6,
+      "scalesWith": "Hybrid",
+      "damageType": "Magic",
+      "cooldown": 7,
+      "range": 5,
+      "radius": 1.2,
+      "description": "Salta 5 m em faíscas e queima o primeiro inimigo no caminho.",
+      "vfx": {"pose": "crouch", "impact": "burst", "color": "#FF8A3A", "accent": "#FFE070", "trail": true}
+    },
+    {
+      "id": "nim_rastro_de_faiscas",
+      "name": "Rastro de Faíscas",
+      "shape": "GroundRain",
+      "baseDamage": 50,
+      "ratio": 0.2,
+      "scalesWith": "Hybrid",
+      "damageType": "Magic",
+      "cooldown": 12,
+      "range": 6,
+      "radius": 2.5,
+      "duration": 1.5,
+      "hits": 4,
+      "description": "Quatro faíscas caem numa área de 2,5 m.",
+      "vfx": {"pose": "raise", "impact": "burst", "color": "#FFE070", "accent": "#FF8A3A"}
+    }
+  ]
+}

@@ -20,7 +20,8 @@ então um arquivo novo já aparece na tela de escolha, sem mexer em C#.
 | `order` | Posição na tela de escolha |
 | `champion.id` | Identificador único (ex.: `kaela`) |
 | `champion.name` | Nome que aparece no jogo |
-| `champion.championClass` | `Berserker`, `Assassino` ou `Mago` (define quem pode comprar cada mítico) |
+| `champion.championClass` | `Berserker`, `Assassino` ou `Mago`: a classe principal (define as especiais e os míticos) |
+| `champion.secondaryClass` | Só nos campeões mistos: a segunda classe (`Berserker`, `Assassino` ou `Mago`). Libera os míticos dela também, mas continua 1 mítico por vez. Vazio = classe única |
 | `champion.healthLevel1` | Vida no nível 1 (cresce 4% por nível) |
 | `champion.moveSpeed` | Velocidade em metros por segundo (5 é a média) |
 | `champion.color` | Cor principal do personagem, em hexadecimal (também é a cor padrão dos efeitos) |
@@ -41,7 +42,7 @@ O formato (`shape`) decide como a habilidade funciona. Os números decidem o qua
 | `id`, `name`, `description` | Identificador, nome e texto |
 | `shape` | Formato (tabela abaixo) |
 | `baseDamage` | Dano base (cresce 3% por nível) |
-| `ratio` + `scalesWith` | Parte do `Damage` (dano dos itens) ou do `MagicPower` somada ao dano. `0.6` = 60% |
+| `ratio` + `scalesWith` | Parte do `Damage` (dano dos itens), do `MagicPower` ou dos dois (`Hybrid`) somada ao dano. `0.6` = 60%. Em `Hybrid` cada atributo vale metade: `0.6` = 30% do Dano + 30% do PM |
 | `damageType` | `Physical`, `Magic` ou `True` (ignora armadura) |
 | `cooldown` | Recarga em segundos (as normais caem 10% nos níveis 3, 6 e 9) |
 | `range` | Distância de alcance |
@@ -82,6 +83,26 @@ A mira é automática: a habilidade vai na direção do inimigo mais próximo, o
 | `eco_arcano` | Depois de acertar 2 habilidades seguidas, a próxima causa +20% (8 s) |
 | `escudo_de_mana` | Abaixo de 30% de vida, escudo de 10% da vida máxima por 3 s (50 s) |
 | `fluxo` | Acertar uma habilidade tira 1 s da recarga da outra (3 s) |
+
+## Especiais compartilhadas
+
+As especiais de cada classe ficam em `Conteudo/Personagens/especiais.json` (um arquivo só com `abilities`), e qualquer
+personagem aponta para elas em `champion.special`. As 9 do GDD:
+
+| Classe | Especiais (`id`) |
+| --- | --- |
+| Berserker | `esp_onda_sismica` (em `torvak.json`), `esp_explosao_carmesim`, `esp_salto_devastador` |
+| Assassino | `esp_chuva_de_adagas` (em `nyra.json`), `esp_nuvem_corrosiva`, `esp_rastro_de_fogo` |
+| Mago | `esp_queda_estelar` (em `art.json`), `esp_vortice`, `esp_nova_glacial` |
+
+Algumas usam um formato próximo enquanto o formato próprio não existe: o Salto Devastador cai como círculo (sem o
+salto), a Nuvem Corrosiva são 6 pulsos de chuva e o Rastro de Fogo é um cone estreito de 7 m.
+
+## Equilíbrio: orçamento de 12 pontos
+
+Cada personagem tem 12 pontos divididos entre vida, dano, alcance, mobilidade, controle e área (0 a 4 cada). Quem tem 4
+numa qualidade paga com 0 ou 1 em outra. A vida pode variar até 10% da base da classe (Berserker 2.200, Assassino 1.600,
+Mago 1.400); nos mistos a base é 70% da principal e 30% da secundária. O elenco completo está em `docs/ELENCO.md`.
 
 ## Modelo 3D
 

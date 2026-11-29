@@ -377,7 +377,7 @@ namespace Arena.Game
             foreach (var o in shop.Orders)
             {
                 if (o.State != PurchaseState.Claimable) continue;
-                bool usable = !o.Item.ClassRestriction.HasValue || o.Item.ClassRestriction.Value == Player.Class;
+                bool usable = Player.Inventory.ClassAllows(o.Item);
                 string blocked = usable ? WhyCannotClaim(shop, o) : null;
                 GUI.enabled = blocked == null;
                 if (GUI.Button(new Rect(rect.x + 12 * S, y, gridWidth, 28 * S),
@@ -395,7 +395,7 @@ namespace Arena.Game
             var items = _shopItems;
             items.Clear();
             foreach (var item in Player.Db.ItemOrder)
-                if ((!item.ClassRestriction.HasValue || item.ClassRestriction.Value == Player.Class) && ShopTabs.Contains(_shopTab, item))
+                if (Player.Inventory.ClassAllows(item) && ShopTabs.Contains(_shopTab, item))
                     items.Add(item);
             if ((_selected == null || !items.Contains(_selected)) && items.Count > 0) _selected = items[0];
             if (items.Count == 0)
@@ -487,7 +487,7 @@ namespace Arena.Game
             {
                 int count = 0;
                 foreach (var item in Player.Db.ItemOrder)
-                    if ((!item.ClassRestriction.HasValue || item.ClassRestriction.Value == Player.Class) && ShopTabs.Contains(tabs[t], item))
+                    if (Player.Inventory.ClassAllows(item) && ShopTabs.Contains(tabs[t], item))
                         count++;
                 // O texto só é montado de novo quando a contagem muda.
                 if (_tabLabels[t] == null || _tabCounts[t] != count)

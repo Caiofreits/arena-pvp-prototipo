@@ -151,6 +151,20 @@ namespace Arena.Core
     /// </summary>
     public static class AbilityDamage
     {
+        /// <summary>
+        /// Habilidade mista (scalesWith "Hybrid"): cada atributo vale metade da proporção, para um campeão misto
+        /// não ganhar o dobro somando itens de dano e de poder mágico.
+        /// </summary>
+        public const float HybridShare = 0.5f;
+
+        /// <summary>Atributo que multiplica a proporção da habilidade: Damage, MagicPower ou Hybrid (metade de cada).</summary>
+        public static float ScalingStat(string scalesWith, float damage, float magicPower)
+        {
+            if (scalesWith == "MagicPower") return magicPower;
+            if (scalesWith == "Hybrid") return HybridShare * (damage + magicPower);
+            return damage;
+        }
+
         public static float Compute(float baseValue, float ratio, float scalingStat, int level,
             float itemDamageBonus)
         {

@@ -1,0 +1,77 @@
+{
+  "order": 17,
+  "champion": {
+    "id": "oduya",
+    "name": "Oduya, a Voz do Trovão",
+    "championClass": "Mago",
+    "healthLevel1": 1400,
+    "moveSpeed": 4.8,
+    "color": "#E0C030",
+    "basicAttack": {
+      "name": "Faísca",
+      "damage": 58,
+      "interval": 1.1,
+      "range": 7.0,
+      "damageType": "Magic",
+      "vfx": {"pose": "throw", "impact": "burst", "color": "#FFF0A0", "accent": "#FFFFFF", "swing": "none", "particles": 4}
+    },
+    "abilities": [
+      "oduya_raio_em_cadeia",
+      "oduya_tempestade"
+    ],
+    "passives": [
+      "eco_arcano",
+      "fluxo"
+    ],
+    "special": "esp_vortice",
+    "description": "Sacerdotisa do trovão: seus raios pulam de inimigo em inimigo.",
+    "price": 450,
+    "model": {
+      "height": 2.0,
+      "parts": [
+        {"name": "manto", "shape": "cylinder", "pos": [0, 0.5, 0], "scale": [0.75, 0.5, 0.75], "color": "#5A4A20", "bone": "raiz"},
+        {"name": "tronco", "shape": "cube", "pos": [0, 1.15, 0], "scale": [0.6, 0.6, 0.38], "color": "#E0C030", "bone": "tronco"},
+        {"name": "faixa", "shape": "cube", "pos": [0, 0.95, 0], "scale": [0.64, 0.1, 0.42], "color": "#3A3A4A", "bone": "tronco"},
+        {"name": "cabeca", "shape": "sphere", "pos": [0, 1.62, 0], "scale": [0.36, 0.38, 0.36], "color": "#8A5A3A", "bone": "cabeca"},
+        {"name": "bracoE", "shape": "cube", "pos": [-0.47, 1.05, 0], "scale": [0.17, 0.56, 0.2], "color": "#E0C030", "bone": "bracoE"},
+        {"name": "bracoD", "shape": "cube", "pos": [0.47, 1.05, 0], "scale": [0.17, 0.56, 0.2], "color": "#E0C030", "bone": "bracoD"},
+        {"name": "cabelo", "shape": "sphere", "pos": [0, 1.68, -0.05], "scale": [0.38, 0.3, 0.38], "color": "#2E2E3A", "bone": "cabeca"},
+        {"name": "cajado", "shape": "cylinder", "pos": [0.51, 1.0, 0.16], "scale": [0.06, 0.85, 0.06], "color": "#3A2E20", "bone": "arma"},
+        {"name": "orbe", "shape": "sphere", "pos": [0.51, 1.95, 0.16], "scale": [0.26, 0.26, 0.26], "color": "#3A3A4A", "bone": "arma"}
+      ]
+    }
+  },
+  "abilities": [
+    {
+      "id": "oduya_raio_em_cadeia",
+      "name": "Raio em Cadeia",
+      "shape": "Cone",
+      "baseDamage": 140,
+      "ratio": 0.6,
+      "scalesWith": "MagicPower",
+      "damageType": "Magic",
+      "cooldown": 7,
+      "range": 7,
+      "angle": 30,
+      "hits": 1,
+      "description": "Raio estreito de 7 m que acerta todos na linha.",
+      "vfx": {"pose": "throw", "impact": "burst", "color": "#FFF0A0", "accent": "#E0C030", "particles": 10}
+    },
+    {
+      "id": "oduya_tempestade",
+      "name": "Tempestade",
+      "shape": "GroundRain",
+      "baseDamage": 45,
+      "ratio": 0.18,
+      "scalesWith": "MagicPower",
+      "damageType": "Magic",
+      "cooldown": 13,
+      "range": 8,
+      "radius": 3,
+      "duration": 2,
+      "hits": 5,
+      "description": "Cinco raios em 2 s numa área de 3 m.",
+      "vfx": {"pose": "raise", "impact": "pillar", "color": "#E0C030", "accent": "#FFFFFF", "shake": 0.2}
+    }
+  ]
+}

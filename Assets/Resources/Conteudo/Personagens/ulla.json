@@ -1,0 +1,79 @@
+{
+  "order": 5,
+  "champion": {
+    "id": "ulla",
+    "name": "Ulla Corrente-Partida",
+    "championClass": "Berserker",
+    "healthLevel1": 2100,
+    "moveSpeed": 5.0,
+    "color": "#8C9AA8",
+    "basicAttack": {
+      "name": "Golpe de Corrente",
+      "damage": 80,
+      "interval": 1.0,
+      "range": 3.2,
+      "damageType": "Physical",
+      "vfx": {"pose": "slash", "impact": "burst", "color": "#C9D2E0", "accent": "#FFFFFF", "swing": "arc"}
+    },
+    "abilities": [
+      "ulla_corrente_lancada",
+      "ulla_varredura"
+    ],
+    "passives": [
+      "furia",
+      "sede_de_batalha"
+    ],
+    "special": "esp_salto_devastador",
+    "description": "Lutadora que prende quem tenta fugir com uma corrente partida.",
+    "price": 450,
+    "model": {
+      "height": 2.1,
+      "parts": [
+        {"name": "pernaE", "shape": "cube", "pos": [-0.24, 0.42, 0], "scale": [0.3, 0.84, 0.34], "color": "#3A3F48", "bone": "raiz"},
+        {"name": "pernaD", "shape": "cube", "pos": [0.24, 0.42, 0], "scale": [0.3, 0.84, 0.34], "color": "#3A3F48", "bone": "raiz"},
+        {"name": "tronco", "shape": "cube", "pos": [0, 1.2, 0], "scale": [0.95, 0.78, 0.55], "color": "#8C9AA8", "bone": "tronco"},
+        {"name": "cinto", "shape": "cube", "pos": [0, 0.86, 0], "scale": [1.0, 0.16, 0.6], "color": "#6B4A2E", "bone": "tronco"},
+        {"name": "cabeca", "shape": "cube", "pos": [0, 1.78, 0], "scale": [0.44, 0.44, 0.44], "color": "#D9A57A", "bone": "cabeca"},
+        {"name": "bracoE", "shape": "cube", "pos": [-0.6, 1.12, 0], "scale": [0.26, 0.68, 0.3], "color": "#D9A57A", "bone": "bracoE"},
+        {"name": "bracoD", "shape": "cube", "pos": [0.6, 1.12, 0], "scale": [0.26, 0.68, 0.3], "color": "#D9A57A", "bone": "bracoD"},
+        {"name": "cabelo", "shape": "sphere", "pos": [0, 1.84, -0.05], "scale": [0.38, 0.3, 0.38], "color": "#C8553D", "bone": "cabeca"},
+        {"name": "elo1", "shape": "sphere", "pos": [0.6, 0.85, 0.3], "scale": [0.16, 0.16, 0.16], "color": "#B8C0C8", "bone": "arma"},
+        {"name": "elo2", "shape": "sphere", "pos": [0.6, 0.85, 0.55], "scale": [0.16, 0.16, 0.16], "color": "#B8C0C8", "bone": "arma"},
+        {"name": "peso", "shape": "sphere", "pos": [0.6, 0.85, 0.85], "scale": [0.3, 0.3, 0.3], "color": "#6B4A2E", "bone": "arma"}
+      ]
+    }
+  },
+  "abilities": [
+    {
+      "id": "ulla_corrente_lancada",
+      "name": "Corrente Lançada",
+      "shape": "Projectile",
+      "baseDamage": 130,
+      "ratio": 0.6,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 9,
+      "range": 7,
+      "radius": 0.6,
+      "slow": 0.35,
+      "slowDuration": 1.0,
+      "description": "Lança a corrente em linha de 7 m; quem é preso fica 35% mais lento por 1 s.",
+      "vfx": {"pose": "throw", "impact": "burst", "color": "#8C9AA8", "accent": "#FFFFFF", "trail": true}
+    },
+    {
+      "id": "ulla_varredura",
+      "name": "Varredura",
+      "shape": "Cone",
+      "baseDamage": 120,
+      "ratio": 0.5,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 10,
+      "range": 3.5,
+      "angle": 140,
+      "hits": 1,
+      "description": "Gira a corrente num arco largo de 3,5 m à frente.",
+      "vfx": {"pose": "spin", "impact": "burst", "color": "#C9D2E0", "accent": "#8C9AA8", "swing": "arc"}
+    }
+  ]
+}

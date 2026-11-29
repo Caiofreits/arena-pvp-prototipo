@@ -1,0 +1,83 @@
+{
+  "order": 7,
+  "champion": {
+    "id": "borun",
+    "name": "Borun Pedra-Antiga",
+    "championClass": "Berserker",
+    "healthLevel1": 2400,
+    "moveSpeed": 4.7,
+    "color": "#7A6A58",
+    "basicAttack": {
+      "name": "Punho de Pedra",
+      "damage": 98,
+      "interval": 1.2,
+      "range": 2.2,
+      "damageType": "Physical",
+      "vfx": {"pose": "slam", "impact": "burst", "color": "#C8B8A0", "accent": "#FFFFFF"}
+    },
+    "abilities": [
+      "borun_muralha",
+      "borun_tremor"
+    ],
+    "passives": [
+      "pele_de_ferro",
+      "furia"
+    ],
+    "special": "esp_onda_sismica",
+    "description": "Gigante de pedra que fecha caminhos e afasta quem chega perto.",
+    "price": 450,
+    "model": {
+      "height": 2.1,
+      "parts": [
+        {"name": "pernaE", "shape": "cube", "pos": [-0.24, 0.42, 0], "scale": [0.3, 0.84, 0.34], "color": "#4A4038", "bone": "raiz"},
+        {"name": "pernaD", "shape": "cube", "pos": [0.24, 0.42, 0], "scale": [0.3, 0.84, 0.34], "color": "#4A4038", "bone": "raiz"},
+        {"name": "tronco", "shape": "cube", "pos": [0, 1.2, 0], "scale": [0.95, 0.78, 0.55], "color": "#7A6A58", "bone": "tronco"},
+        {"name": "cinto", "shape": "cube", "pos": [0, 0.86, 0], "scale": [1.0, 0.16, 0.6], "color": "#5A5048", "bone": "tronco"},
+        {"name": "cabeca", "shape": "cube", "pos": [0, 1.78, 0], "scale": [0.44, 0.44, 0.44], "color": "#9A8A78", "bone": "cabeca"},
+        {"name": "bracoE", "shape": "cube", "pos": [-0.6, 1.12, 0], "scale": [0.26, 0.68, 0.3], "color": "#9A8A78", "bone": "bracoE"},
+        {"name": "bracoD", "shape": "cube", "pos": [0.6, 1.12, 0], "scale": [0.26, 0.68, 0.3], "color": "#9A8A78", "bone": "bracoD"},
+        {"name": "elmo", "shape": "cube", "pos": [0, 1.94, 0], "scale": [0.48, 0.12, 0.48], "color": "#5A5048", "bone": "cabeca"},
+        {"name": "manopla direita", "shape": "cube", "pos": [0.6, 0.85, 0.08], "scale": [0.24, 0.22, 0.26], "color": "#6A6A70", "bone": "arma"},
+        {"name": "manopla esquerda", "shape": "cube", "pos": [-0.6, 0.85, 0.08], "scale": [0.24, 0.22, 0.26], "color": "#6A6A70", "bone": "bracoE"}
+      ]
+    }
+  },
+  "abilities": [
+    {
+      "id": "borun_muralha",
+      "name": "Muralha de Pedra",
+      "shape": "GroundCircle",
+      "baseDamage": 120,
+      "ratio": 0.5,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 12,
+      "range": 5,
+      "radius": 3,
+      "delay": 0.4,
+      "slow": 0.4,
+      "slowDuration": 1.2,
+      "knockback": 1.5,
+      "description": "Ergue pedras numa área de 3 m até 5 m à frente: empurra e deixa 40% mais lento por 1,2 s.",
+      "vfx": {"pose": "slam", "impact": "pillar", "color": "#7A6A58", "accent": "#D8C8A8", "shake": 0.4}
+    },
+    {
+      "id": "borun_tremor",
+      "name": "Tremor",
+      "shape": "SelfPulse",
+      "baseDamage": 70,
+      "ratio": 0.3,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 12,
+      "radius": 3,
+      "duration": 1,
+      "tickInterval": 0.5,
+      "slow": 0.2,
+      "slowDuration": 0.6,
+      "knockback": 1.0,
+      "description": "Pisa duas vezes em 1 s; empurra quem está a 3 m.",
+      "vfx": {"pose": "slam", "impact": "ring", "color": "#A89878", "accent": "#FFFFFF", "shake": 0.3}
+    }
+  ]
+}

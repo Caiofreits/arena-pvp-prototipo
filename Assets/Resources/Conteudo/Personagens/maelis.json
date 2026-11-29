@@ -1,0 +1,79 @@
+{
+  "order": 16,
+  "champion": {
+    "id": "maelis",
+    "name": "Maelis, a Tecelã de Brumas",
+    "championClass": "Mago",
+    "healthLevel1": 1540,
+    "moveSpeed": 4.9,
+    "color": "#6FA8C8",
+    "basicAttack": {
+      "name": "Gota Gélida",
+      "damage": 55,
+      "interval": 1.0,
+      "range": 6.0,
+      "damageType": "Magic",
+      "vfx": {"pose": "throw", "impact": "burst", "color": "#C8F0FF", "accent": "#FFFFFF", "swing": "none", "particles": 4}
+    },
+    "abilities": [
+      "maelis_bruma_cortante",
+      "maelis_sopro_glacial"
+    ],
+    "passives": [
+      "escudo_de_mana",
+      "eco_arcano"
+    ],
+    "special": "esp_nova_glacial",
+    "description": "Maga do frio que tece névoa e trava quem tenta chegar perto.",
+    "price": 450,
+    "model": {
+      "height": 2.0,
+      "parts": [
+        {"name": "manto", "shape": "cylinder", "pos": [0, 0.5, 0], "scale": [0.75, 0.5, 0.75], "color": "#2A4F68", "bone": "raiz"},
+        {"name": "tronco", "shape": "cube", "pos": [0, 1.15, 0], "scale": [0.6, 0.6, 0.38], "color": "#6FA8C8", "bone": "tronco"},
+        {"name": "faixa", "shape": "cube", "pos": [0, 0.95, 0], "scale": [0.64, 0.1, 0.42], "color": "#C8F0FF", "bone": "tronco"},
+        {"name": "cabeca", "shape": "sphere", "pos": [0, 1.62, 0], "scale": [0.36, 0.38, 0.36], "color": "#E8D0C0", "bone": "cabeca"},
+        {"name": "bracoE", "shape": "cube", "pos": [-0.47, 1.05, 0], "scale": [0.17, 0.56, 0.2], "color": "#6FA8C8", "bone": "bracoE"},
+        {"name": "bracoD", "shape": "cube", "pos": [0.47, 1.05, 0], "scale": [0.17, 0.56, 0.2], "color": "#6FA8C8", "bone": "bracoD"},
+        {"name": "cabelo", "shape": "sphere", "pos": [0, 1.68, -0.05], "scale": [0.38, 0.3, 0.38], "color": "#F0F4F8", "bone": "cabeca"},
+        {"name": "cajado", "shape": "cylinder", "pos": [0.51, 1.0, 0.16], "scale": [0.06, 0.85, 0.06], "color": "#5A6A7A", "bone": "arma"},
+        {"name": "orbe", "shape": "sphere", "pos": [0.51, 1.95, 0.16], "scale": [0.26, 0.26, 0.26], "color": "#C8F0FF", "bone": "arma"}
+      ]
+    }
+  },
+  "abilities": [
+    {
+      "id": "maelis_bruma_cortante",
+      "name": "Bruma Cortante",
+      "shape": "GroundRain",
+      "baseDamage": 45,
+      "ratio": 0.15,
+      "scalesWith": "MagicPower",
+      "damageType": "Magic",
+      "cooldown": 12,
+      "range": 7,
+      "radius": 3,
+      "duration": 2,
+      "hits": 5,
+      "description": "Cinco impactos de névoa em 2 s numa área de 3 m, até 7 m de distância.",
+      "vfx": {"pose": "raise", "impact": "shards", "color": "#C8F0FF", "accent": "#6FA8C8", "particles": 8}
+    },
+    {
+      "id": "maelis_sopro_glacial",
+      "name": "Sopro Glacial",
+      "shape": "Cone",
+      "baseDamage": 130,
+      "ratio": 0.5,
+      "scalesWith": "MagicPower",
+      "damageType": "Magic",
+      "cooldown": 8,
+      "range": 5,
+      "angle": 70,
+      "hits": 1,
+      "slow": 0.3,
+      "slowDuration": 1.5,
+      "description": "Cone de 5 m que deixa 30% mais lento por 1,5 s.",
+      "vfx": {"pose": "throw", "impact": "burst", "color": "#A8E8FF", "accent": "#FFFFFF", "swing": "arc"}
+    }
+  ]
+}

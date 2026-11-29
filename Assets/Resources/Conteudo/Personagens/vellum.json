@@ -1,0 +1,80 @@
+{
+  "order": 18,
+  "champion": {
+    "id": "vellum",
+    "name": "Vellum, o Escriba",
+    "championClass": "Mago",
+    "healthLevel1": 1450,
+    "moveSpeed": 4.8,
+    "color": "#A07AC8",
+    "basicAttack": {
+      "name": "Pena Rúnica",
+      "damage": 55,
+      "interval": 1.0,
+      "range": 6.5,
+      "damageType": "Magic",
+      "vfx": {"pose": "throw", "impact": "burst", "color": "#E0D0FF", "accent": "#FFFFFF", "swing": "none", "particles": 4}
+    },
+    "abilities": [
+      "vellum_runa_armada",
+      "vellum_selo"
+    ],
+    "passives": [
+      "eco_arcano",
+      "escudo_de_mana"
+    ],
+    "special": "esp_queda_estelar",
+    "description": "Escriba que prepara o chão com runas e espera o inimigo pisar.",
+    "price": 450,
+    "model": {
+      "height": 2.0,
+      "parts": [
+        {"name": "manto", "shape": "cylinder", "pos": [0, 0.5, 0], "scale": [0.75, 0.5, 0.75], "color": "#4A3A68", "bone": "raiz"},
+        {"name": "tronco", "shape": "cube", "pos": [0, 1.15, 0], "scale": [0.6, 0.6, 0.38], "color": "#A07AC8", "bone": "tronco"},
+        {"name": "faixa", "shape": "cube", "pos": [0, 0.95, 0], "scale": [0.64, 0.1, 0.42], "color": "#D9B44A", "bone": "tronco"},
+        {"name": "cabeca", "shape": "sphere", "pos": [0, 1.62, 0], "scale": [0.36, 0.38, 0.36], "color": "#E8C4A0", "bone": "cabeca"},
+        {"name": "bracoE", "shape": "cube", "pos": [-0.47, 1.05, 0], "scale": [0.17, 0.56, 0.2], "color": "#A07AC8", "bone": "bracoE"},
+        {"name": "bracoD", "shape": "cube", "pos": [0.47, 1.05, 0], "scale": [0.17, 0.56, 0.2], "color": "#A07AC8", "bone": "bracoD"},
+        {"name": "aba", "shape": "cylinder", "pos": [0, 1.8, 0], "scale": [0.6, 0.02, 0.6], "color": "#3A2E58", "bone": "cabeca"},
+        {"name": "copa", "shape": "cylinder", "pos": [0, 1.92, 0], "scale": [0.3, 0.12, 0.3], "color": "#3A2E58", "bone": "cabeca"},
+        {"name": "livro", "shape": "cube", "pos": [-0.51, 0.8, 0.2], "scale": [0.3, 0.38, 0.08], "color": "#5A3E2B", "bone": "bracoE"},
+        {"name": "pena", "shape": "cube", "pos": [0.51, 0.9, 0.2], "scale": [0.03, 0.3, 0.03], "color": "#D9B44A", "bone": "arma"}
+      ]
+    }
+  },
+  "abilities": [
+    {
+      "id": "vellum_runa_armada",
+      "name": "Runa Armada",
+      "shape": "GroundCircle",
+      "baseDamage": 190,
+      "ratio": 0.75,
+      "scalesWith": "MagicPower",
+      "damageType": "Magic",
+      "cooldown": 9,
+      "range": 7,
+      "radius": 2.5,
+      "delay": 1.5,
+      "slow": 0.3,
+      "slowDuration": 1.0,
+      "description": "Escreve uma runa de 2,5 m que explode 1,5 s depois e deixa 30% mais lento.",
+      "vfx": {"pose": "raise", "impact": "pillar", "color": "#A07AC8", "accent": "#E0D0FF", "shake": 0.2}
+    },
+    {
+      "id": "vellum_selo",
+      "name": "Selo",
+      "shape": "Projectile",
+      "baseDamage": 110,
+      "ratio": 0.5,
+      "scalesWith": "MagicPower",
+      "damageType": "Magic",
+      "cooldown": 7,
+      "range": 8,
+      "radius": 0.6,
+      "slow": 0.2,
+      "slowDuration": 1.0,
+      "description": "Selo em linha de 8 m que deixa 20% mais lento.",
+      "vfx": {"pose": "throw", "impact": "burst", "color": "#E0D0FF", "accent": "#A07AC8", "particles": 6}
+    }
+  ]
+}

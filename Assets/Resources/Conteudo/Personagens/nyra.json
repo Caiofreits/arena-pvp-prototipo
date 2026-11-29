@@ -4,7 +4,7 @@
     "id": "nyra",
     "name": "Nyra Véu-Cinza",
     "championClass": "Assassino",
-    "healthLevel1": 1600,
+    "healthLevel1": 1650,
     "moveSpeed": 5.5,
     "color": "#6C4AB6",
     "basicAttack": {
@@ -56,7 +56,7 @@
       "ratio": 0,
       "scalesWith": "Damage",
       "damageType": "Physical",
-      "cooldown": 9,
+      "cooldown": 8,
       "range": 6,
       "description": "Teleporta para trás de um inimigo a até 6 m; o próximo golpe causa +40% de dano.",
       "vfx": {"pose": "crouch", "trail": true, "impact": "shards", "color": "#3A2B5E", "accent": "#B8A8F0"}
@@ -73,7 +73,8 @@
       "range": 3,
       "angle": 90,
       "hits": 2,
-      "description": "Dois cortes em X à frente; se os dois acertarem, o sangramento dobra.",
+      "bleed": 0.15,
+      "description": "Dois cortes em X à frente que fazem sangrar; se os dois acertarem, o sangramento do segundo dobra.",
       "vfx": {"pose": "slash", "swing": "arc", "impact": "burst", "color": "#9C7CF0", "accent": "#E8E0FF"}
     },
     {

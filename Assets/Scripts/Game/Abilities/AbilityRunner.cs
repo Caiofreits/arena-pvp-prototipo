@@ -51,7 +51,7 @@ namespace Arena.Game
         public static float DamageOf(Champion caster, AbilityData ability)
         {
             var stats = caster.Stats;
-            float scaling = ability.scalesWith == "MagicPower" ? stats.Get(StatType.MagicPower) : stats.Get(StatType.Damage);
+            float scaling = AbilityDamage.ScalingStat(ability.scalesWith, stats.Get(StatType.Damage), stats.Get(StatType.MagicPower));
             float itemBonus = ability.isSpecial ? stats.Get(StatType.SpecialDamage) : stats.Get(StatType.AbilityDamage);
             // Especial: o valor do JSON é o do nível 4 (GDD), sem os 9% de crescimento dos níveis 1 a 3.
             if (ability.isSpecial)
@@ -108,6 +108,8 @@ namespace Arena.Game
             float elapsed = 0f;
             bool hit = false;
             float interval = ability.tickInterval > 0f ? ability.tickInterval : 0.5f;
+            // Especial em volta de si (Explosão Carmesim, Nova Glacial): queda do centro para a borda e teto de 85%.
+            Dictionary<Damageable, float> capUsed = ability.isSpecial ? new Dictionary<Damageable, float>() : null;
             while (elapsed < ability.duration && !caster.IsDead)
             {
                 var style = caster.StyleOf(ability);
@@ -120,7 +122,15 @@ namespace Arena.Game
                 Vfx.Cast(caster, style, ability.radius, 360f);
                 foreach (var enemy in Combat.EnemiesInRadius(caster.transform.position, ability.radius, caster.Team))
                 {
-                    Combat.Hit(caster, enemy, Request(caster, ability));
+                    var request = Request(caster, ability);
+                    if (capUsed != null)
+                    {
+                        request.Falloff = SpecialFalloff.Multiplier(Combat.FlatDistance(enemy.transform.position, caster.transform.position), ability.radius);
+                        capUsed.TryGetValue(enemy, out float used);
+                        request.SpecialCapUsed = used;
+                    }
+                    float dealt = Combat.Hit(caster, enemy, request);
+                    if (capUsed != null && request.Falloff > 0f) capUsed[enemy] = (capUsed.TryGetValue(enemy, out float u) ? u : 0f) + dealt / request.Falloff;
                     ApplyOnHit(enemy, ability, enemy.transform.position - caster.transform.position);
                     hit = true;
                 }

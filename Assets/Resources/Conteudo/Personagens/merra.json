@@ -1,0 +1,78 @@
+{
+  "order": 19,
+  "champion": {
+    "id": "merra",
+    "name": "Merra Raiz-Funda",
+    "championClass": "Mago",
+    "healthLevel1": 1500,
+    "moveSpeed": 4.6,
+    "color": "#5A8A3A",
+    "basicAttack": {
+      "name": "Espinho",
+      "damage": 55,
+      "interval": 1.05,
+      "range": 6.0,
+      "damageType": "Magic",
+      "vfx": {"pose": "throw", "impact": "burst", "color": "#B8E890", "accent": "#FFFFFF", "swing": "none", "particles": 4}
+    },
+    "abilities": [
+      "merra_raizes",
+      "merra_campo_de_espinhos"
+    ],
+    "passives": [
+      "escudo_de_mana",
+      "pele_de_ferro"
+    ],
+    "special": "esp_vortice",
+    "description": "Guardiã da floresta que prende os inimigos no lugar com raízes.",
+    "price": 450,
+    "model": {
+      "height": 2.0,
+      "parts": [
+        {"name": "manto", "shape": "cylinder", "pos": [0, 0.5, 0], "scale": [0.75, 0.5, 0.75], "color": "#2E4A1E", "bone": "raiz"},
+        {"name": "tronco", "shape": "cube", "pos": [0, 1.15, 0], "scale": [0.6, 0.6, 0.38], "color": "#5A8A3A", "bone": "tronco"},
+        {"name": "faixa", "shape": "cube", "pos": [0, 0.95, 0], "scale": [0.64, 0.1, 0.42], "color": "#8A6A3A", "bone": "tronco"},
+        {"name": "cabeca", "shape": "sphere", "pos": [0, 1.62, 0], "scale": [0.36, 0.38, 0.36], "color": "#C8A080", "bone": "cabeca"},
+        {"name": "bracoE", "shape": "cube", "pos": [-0.47, 1.05, 0], "scale": [0.17, 0.56, 0.2], "color": "#5A8A3A", "bone": "bracoE"},
+        {"name": "bracoD", "shape": "cube", "pos": [0.47, 1.05, 0], "scale": [0.17, 0.56, 0.2], "color": "#5A8A3A", "bone": "bracoD"},
+        {"name": "cabelo", "shape": "sphere", "pos": [0, 1.68, -0.05], "scale": [0.38, 0.3, 0.38], "color": "#7A5A2E", "bone": "cabeca"},
+        {"name": "galho", "shape": "cylinder", "pos": [0.51, 1.0, 0.16], "scale": [0.08, 0.8, 0.08], "rot": [0, 0, 8], "color": "#5A3E2B", "bone": "arma"},
+        {"name": "folhas", "shape": "sphere", "pos": [0.51, 1.85, 0.16], "scale": [0.4, 0.3, 0.4], "color": "#8A6A3A", "bone": "arma"}
+      ]
+    }
+  },
+  "abilities": [
+    {
+      "id": "merra_raizes",
+      "name": "Raízes",
+      "shape": "Projectile",
+      "baseDamage": 120,
+      "ratio": 0.5,
+      "scalesWith": "MagicPower",
+      "damageType": "Magic",
+      "cooldown": 10,
+      "range": 8,
+      "radius": 0.7,
+      "slow": 0.7,
+      "slowDuration": 1.2,
+      "description": "Raiz em linha de 8 m que prende: 70% mais lento por 1,2 s.",
+      "vfx": {"pose": "throw", "impact": "shards", "color": "#5A8A3A", "accent": "#B8E890", "particles": 6}
+    },
+    {
+      "id": "merra_campo_de_espinhos",
+      "name": "Campo de Espinhos",
+      "shape": "GroundRain",
+      "baseDamage": 45,
+      "ratio": 0.2,
+      "scalesWith": "MagicPower",
+      "damageType": "Magic",
+      "cooldown": 12,
+      "range": 7,
+      "radius": 3,
+      "duration": 2,
+      "hits": 4,
+      "description": "Quatro espinhos brotam em 2 s numa área de 3 m.",
+      "vfx": {"pose": "raise", "impact": "shards", "color": "#B8E890", "accent": "#5A8A3A"}
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "order": 10,
+  "champion": {
+    "id": "iska",
+    "name": "Iska Fio-de-Prata",
+    "championClass": "Assassino",
+    "healthLevel1": 1500,
+    "moveSpeed": 5.4,
+    "color": "#9FB4C8",
+    "basicAttack": {
+      "name": "Lâmina Arremessada",
+      "damage": 58,
+      "interval": 0.9,
+      "range": 5.0,
+      "damageType": "Physical",
+      "vfx": {"pose": "throw", "impact": "burst", "color": "#E0ECF8", "accent": "#FFFFFF", "particles": 3}
+    },
+    "abilities": [
+      "iska_lamina_serrilhada",
+      "iska_corte_de_passagem"
+    ],
+    "passives": [
+      "avanco",
+      "instinto_de_caca"
+    ],
+    "special": "esp_nuvem_corrosiva",
+    "description": "Mensageira que virou caçadora: cutuca de longe e some antes do troco.",
+    "price": 450,
+    "model": {
+      "height": 1.85,
+      "parts": [
+        {"name": "pernaE", "shape": "cube", "pos": [-0.17, 0.38, 0], "scale": [0.22, 0.76, 0.24], "color": "#2E3A48", "bone": "raiz"},
+        {"name": "pernaD", "shape": "cube", "pos": [0.17, 0.38, 0], "scale": [0.22, 0.76, 0.24], "color": "#2E3A48", "bone": "raiz"},
+        {"name": "tronco", "shape": "cube", "pos": [0, 1.05, 0], "scale": [0.62, 0.62, 0.36], "color": "#9FB4C8", "bone": "tronco"},
+        {"name": "cabeca", "shape": "sphere", "pos": [0, 1.56, 0], "scale": [0.36, 0.38, 0.36], "color": "#E0B898", "bone": "cabeca"},
+        {"name": "bracoE", "shape": "cube", "pos": [-0.44, 0.98, 0], "scale": [0.16, 0.56, 0.18], "color": "#9FB4C8", "bone": "bracoE"},
+        {"name": "bracoD", "shape": "cube", "pos": [0.44, 0.98, 0], "scale": [0.16, 0.56, 0.18], "color": "#9FB4C8", "bone": "bracoD"},
+        {"name": "cabelo", "shape": "sphere", "pos": [0, 1.62, -0.05], "scale": [0.38, 0.3, 0.38], "color": "#D8DDE6", "bone": "cabeca"},
+        {"name": "lâmina direita", "shape": "cube", "pos": [0.48, 0.78, 0.34], "scale": [0.05, 0.04, 0.42], "color": "#E0ECF8", "bone": "arma"},
+        {"name": "lâmina esquerda", "shape": "cube", "pos": [-0.48, 0.78, 0.3], "scale": [0.05, 0.04, 0.38], "color": "#E0ECF8", "bone": "bracoE"}
+      ]
+    }
+  },
+  "abilities": [
+    {
+      "id": "iska_lamina_serrilhada",
+      "name": "Lâmina Serrilhada",
+      "shape": "Projectile",
+      "baseDamage": 130,
+      "ratio": 0.7,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 7,
+      "range": 8,
+      "radius": 0.5,
+      "bleed": 0.2,
+      "description": "Lâmina em linha de 8 m que para no primeiro inimigo e faz sangrar.",
+      "vfx": {"pose": "throw", "impact": "burst", "color": "#9FB4C8", "accent": "#FFFFFF", "particles": 8}
+    },
+    {
+      "id": "iska_corte_de_passagem",
+      "name": "Corte de Passagem",
+      "shape": "Dash",
+      "baseDamage": 90,
+      "ratio": 0.4,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 10,
+      "range": 4,
+      "radius": 1,
+      "description": "Avança 4 m cortando o primeiro inimigo no caminho.",
+      "vfx": {"pose": "lunge", "impact": "shards", "color": "#9FB4C8", "accent": "#E0ECF8", "trail": true}
+    }
+  ]
+}

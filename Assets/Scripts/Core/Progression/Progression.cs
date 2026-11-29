@@ -10,6 +10,19 @@ namespace Arena.Core
     }
 
     /// <summary>
+    /// Classes mistas (decidido com Caio, 29/11): um campeão pode ter uma classe principal e uma secundária,
+    /// sempre entre Berserker, Assassino e Mago. Itens restritos a uma classe (míticos) servem para as duas.
+    /// </summary>
+    public static class ChampionClasses
+    {
+        /// <summary>True se um campeão com essas classes pode usar algo restrito a <paramref name="required"/>.</summary>
+        public static bool Allows(ChampionClass main, ChampionClass? secondary, ChampionClass required)
+        {
+            return main == required || (secondary.HasValue && secondary.Value == required);
+        }
+    }
+
+    /// <summary>
     /// Crescimento por nível (GDD, decidido: gradual). Vida +4% da vida do nível 1 por nível,
     /// dano/valor base +3% por nível, recarga −10% nos níveis 3, 6 e 9.
     /// </summary>

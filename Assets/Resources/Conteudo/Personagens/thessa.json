@@ -1,0 +1,78 @@
+{
+  "order": 27,
+  "champion": {
+    "id": "thessa",
+    "name": "Thessa Sangue-Arcano",
+    "championClass": "Mago",
+    "secondaryClass": "Berserker",
+    "healthLevel1": 1650,
+    "moveSpeed": 4.9,
+    "color": "#8A1A3A",
+    "basicAttack": {
+      "name": "Toque Sangrento",
+      "damage": 62,
+      "interval": 1.0,
+      "range": 4.5,
+      "damageType": "Magic",
+      "vfx": {"pose": "throw", "impact": "burst", "color": "#FF8AA0", "accent": "#FFFFFF", "swing": "none", "particles": 4}
+    },
+    "abilities": [
+      "thessa_lamina_de_sangue",
+      "thessa_circulo_carmesim"
+    ],
+    "passives": [
+      "furia",
+      "eco_arcano"
+    ],
+    "special": "esp_nova_glacial",
+    "description": "Maga que paga com o próprio sangue para bater mais forte de perto.",
+    "price": 450,
+    "model": {
+      "height": 2.0,
+      "parts": [
+        {"name": "manto", "shape": "cylinder", "pos": [0, 0.5, 0], "scale": [0.75, 0.5, 0.75], "color": "#3A0A18", "bone": "raiz"},
+        {"name": "tronco", "shape": "cube", "pos": [0, 1.15, 0], "scale": [0.6, 0.6, 0.38], "color": "#8A1A3A", "bone": "tronco"},
+        {"name": "faixa", "shape": "cube", "pos": [0, 0.95, 0], "scale": [0.64, 0.1, 0.42], "color": "#D9B44A", "bone": "tronco"},
+        {"name": "cabeca", "shape": "sphere", "pos": [0, 1.62, 0], "scale": [0.36, 0.38, 0.36], "color": "#E8C4A0", "bone": "cabeca"},
+        {"name": "bracoE", "shape": "cube", "pos": [-0.47, 1.05, 0], "scale": [0.17, 0.56, 0.2], "color": "#8A1A3A", "bone": "bracoE"},
+        {"name": "bracoD", "shape": "cube", "pos": [0.47, 1.05, 0], "scale": [0.17, 0.56, 0.2], "color": "#8A1A3A", "bone": "bracoD"},
+        {"name": "cabelo", "shape": "sphere", "pos": [0, 1.68, -0.05], "scale": [0.38, 0.3, 0.38], "color": "#1C1C1C", "bone": "cabeca"},
+        {"name": "orbe direito", "shape": "sphere", "pos": [0.51, 0.9, 0.3], "scale": [0.22, 0.22, 0.22], "color": "#D9B44A", "bone": "arma"},
+        {"name": "orbe esquerdo", "shape": "sphere", "pos": [-0.51, 0.9, 0.3], "scale": [0.18, 0.18, 0.18], "color": "#FF8AA0", "bone": "bracoE"}
+      ]
+    }
+  },
+  "abilities": [
+    {
+      "id": "thessa_lamina_de_sangue",
+      "name": "Lâmina de Sangue",
+      "shape": "Cone",
+      "baseDamage": 145,
+      "ratio": 0.65,
+      "scalesWith": "Hybrid",
+      "damageType": "Magic",
+      "cooldown": 8,
+      "range": 4.5,
+      "angle": 70,
+      "hits": 1,
+      "bleed": 0.15,
+      "description": "Corte de sangue em cone de 4,5 m que faz sangrar.",
+      "vfx": {"pose": "slash", "impact": "burst", "color": "#8A1A3A", "accent": "#FF8AA0", "swing": "arc"}
+    },
+    {
+      "id": "thessa_circulo_carmesim",
+      "name": "Círculo Carmesim",
+      "shape": "GroundCircle",
+      "baseDamage": 170,
+      "ratio": 0.7,
+      "scalesWith": "Hybrid",
+      "damageType": "Magic",
+      "cooldown": 12,
+      "range": 6,
+      "radius": 3,
+      "delay": 0.7,
+      "description": "Círculo de 3 m que explode 0,7 s depois.",
+      "vfx": {"pose": "raise", "impact": "pillar", "color": "#8A1A3A", "accent": "#FF8AA0", "shake": 0.2}
+    }
+  ]
+}

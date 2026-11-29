@@ -121,7 +121,7 @@ namespace Arena.Game
                 claimer.OnItemsChanged();
                 return true;
             }
-            if (order.Item.ClassRestriction.HasValue && order.Item.ClassRestriction.Value != claimer.Class)
+            if (!claimer.Inventory.ClassAllows(order.Item))
                 return order.TryDestroy();
             return false;
         }
