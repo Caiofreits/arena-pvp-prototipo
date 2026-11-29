@@ -24,7 +24,7 @@
       "avanco",
       "sede_de_batalha"
     ],
-    "special": "esp_chuva_de_adagas",
+    "special": "esp_tempestade_de_machados",
     "description": "Lenhador das fronteiras que nunca fica sem machadinha para jogar.",
     "price": 450,
     "model": {
@@ -73,6 +73,23 @@
       "hits": 3,
       "description": "Três machadinhas caem numa área de 2,5 m.",
       "vfx": {"pose": "throw", "impact": "shards", "color": "#E0E0C0", "accent": "#6A7A3A"}
+    },
+    {
+      "id": "esp_tempestade_de_machados",
+      "name": "Tempestade de Machados",
+      "shape": "SelfPulse",
+      "baseDamage": 140,
+      "ratio": 0.33,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 70,
+      "radius": 4.5,
+      "duration": 1.5,
+      "tickInterval": 0.5,
+      "isSpecial": true,
+      "specialKind": "Damage",
+      "description": "Gira lançando machados num raio de 4,5 m por 1,5 s (3 golpes).",
+      "vfx": {"pose": "spin", "swing": "arc", "impact": "shards", "color": "#6A7A3A", "accent": "#E0E0C0", "particles": 14, "shake": 0.6}
     }
   ]
 }

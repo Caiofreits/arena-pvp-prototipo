@@ -73,6 +73,23 @@
       "tickInterval": 0.5,
       "description": "Gira com as duas lâminas por 1,5 s num raio de 2,5 m.",
       "vfx": {"pose": "spin", "impact": "ring", "color": "#F2C0B0", "accent": "#B03A2E", "swing": "arc"}
+    },
+    {
+      "id": "esp_explosao_carmesim",
+      "name": "Explosão Carmesim",
+      "shape": "SelfPulse",
+      "baseDamage": 380,
+      "ratio": 0.9,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 60,
+      "radius": 4,
+      "duration": 0.5,
+      "tickInterval": 0.5,
+      "isSpecial": true,
+      "specialKind": "Damage",
+      "description": "Explosão de 4 m em volta de si; dano máximo perto do corpo.",
+      "vfx": {"pose": "slam", "impact": "ring", "color": "#C8253D", "accent": "#FFB070", "particles": 16, "shake": 0.8}
     }
   ]
 }

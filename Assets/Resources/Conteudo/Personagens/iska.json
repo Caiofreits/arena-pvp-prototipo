@@ -23,7 +23,7 @@
       "avanco",
       "instinto_de_caca"
     ],
-    "special": "esp_nuvem_corrosiva",
+    "special": "esp_mil_laminas",
     "description": "Mensageira que virou caçadora: cutuca de longe e some antes do troco.",
     "price": 450,
     "model": {
@@ -70,6 +70,23 @@
       "radius": 1,
       "description": "Avança 4 m cortando o primeiro inimigo no caminho.",
       "vfx": {"pose": "lunge", "impact": "shards", "color": "#9FB4C8", "accent": "#E0ECF8", "trail": true}
+    },
+    {
+      "id": "esp_mil_laminas",
+      "name": "Mil Lâminas",
+      "shape": "Cone",
+      "baseDamage": 420,
+      "ratio": 1,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 70,
+      "range": 8,
+      "angle": 50,
+      "hits": 1,
+      "isSpecial": true,
+      "specialKind": "Damage",
+      "description": "Leque de 12 lâminas num cone de 8 m à frente.",
+      "vfx": {"pose": "throw", "swing": "arc", "impact": "shards", "color": "#9FB4C8", "accent": "#FFFFFF", "particles": 18, "shake": 0.6}
     }
   ]
 }

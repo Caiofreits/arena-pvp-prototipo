@@ -24,7 +24,7 @@
       "eco_arcano",
       "instinto_de_caca"
     ],
-    "special": "esp_vortice",
+    "special": "esp_runa_do_ceu",
     "description": "Arqueira que escreve runas com as flechas e explode a área depois.",
     "price": 450,
     "model": {
@@ -73,6 +73,23 @@
       "hits": 2,
       "description": "Duas flechas rúnicas em linha estreita de 6 m.",
       "vfx": {"pose": "throw", "impact": "burst", "color": "#A0F0D0", "accent": "#3AA87A"}
+    },
+    {
+      "id": "esp_runa_do_ceu",
+      "name": "Runa do Céu",
+      "shape": "GroundCircle",
+      "baseDamage": 480,
+      "ratio": 1.1,
+      "scalesWith": "Hybrid",
+      "damageType": "Magic",
+      "cooldown": 85,
+      "range": 8,
+      "radius": 4.5,
+      "delay": 1.2,
+      "isSpecial": true,
+      "specialKind": "Damage",
+      "description": "Desenha uma runa gigante de 4,5 m, até 8 m, que explode 1,2 s depois.",
+      "vfx": {"pose": "raise", "impact": "pillar", "color": "#3AA87A", "accent": "#D0FFE8", "particles": 18, "shake": 1}
     }
   ]
 }

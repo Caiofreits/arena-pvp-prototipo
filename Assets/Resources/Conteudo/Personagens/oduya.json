@@ -72,6 +72,25 @@
       "hits": 5,
       "description": "Cinco raios em 2 s numa área de 3 m.",
       "vfx": {"pose": "raise", "impact": "pillar", "color": "#E0C030", "accent": "#FFFFFF", "shake": 0.2}
+    },
+    {
+      "id": "esp_vortice",
+      "name": "Vórtice",
+      "shape": "GroundCircle",
+      "baseDamage": 400,
+      "ratio": 0.9,
+      "scalesWith": "MagicPower",
+      "damageType": "Magic",
+      "cooldown": 80,
+      "range": 8,
+      "radius": 4,
+      "delay": 1,
+      "slow": 0.4,
+      "slowDuration": 1.5,
+      "isSpecial": true,
+      "specialKind": "Control",
+      "description": "Redemoinho de 4 m que explode 1 s depois e deixa 40% mais lento.",
+      "vfx": {"pose": "raise", "impact": "pillar", "color": "#8A5AD8", "accent": "#E0D0FF", "particles": 18, "shake": 0.8, "scale": 1.1}
     }
   ]
 }

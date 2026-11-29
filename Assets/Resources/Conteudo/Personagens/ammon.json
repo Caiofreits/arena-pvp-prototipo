@@ -24,7 +24,7 @@
       "pele_de_ferro",
       "avanco"
     ],
-    "special": "esp_onda_sismica",
+    "special": "esp_estouro_da_manada",
     "description": "Guerreiro de bronze que entra correndo e derruba quem estiver na frente.",
     "price": 450,
     "model": {
@@ -76,6 +76,24 @@
       "slowDuration": 1.0,
       "description": "Pisada em 3 m que deixa 30% mais lento.",
       "vfx": {"pose": "slam", "impact": "ring", "color": "#A86A30", "accent": "#FFE0A0", "shake": 0.3}
+    },
+    {
+      "id": "esp_estouro_da_manada",
+      "name": "Estouro da Manada",
+      "shape": "Dash",
+      "baseDamage": 230,
+      "ratio": 0.55,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 75,
+      "range": 9,
+      "radius": 1.3,
+      "knockback": 1.4,
+      "pierce": true,
+      "isSpecial": true,
+      "specialKind": "Control",
+      "description": "Corre 9 m em linha e atropela todos no caminho, empurrando cerca de 3 m.",
+      "vfx": {"pose": "lunge", "impact": "burst", "color": "#A86A30", "accent": "#FFD8A0", "particles": 16, "shake": 0.9, "trail": true}
     }
   ]
 }

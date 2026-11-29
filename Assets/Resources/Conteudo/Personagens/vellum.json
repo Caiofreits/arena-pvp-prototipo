@@ -23,7 +23,7 @@
       "eco_arcano",
       "escudo_de_mana"
     ],
-    "special": "esp_queda_estelar",
+    "special": "esp_pagina_proibida",
     "description": "Escriba que prepara o chão com runas e espera o inimigo pisar.",
     "price": 450,
     "model": {
@@ -75,6 +75,24 @@
       "slowDuration": 1.0,
       "description": "Selo em linha de 8 m que deixa 20% mais lento.",
       "vfx": {"pose": "throw", "impact": "burst", "color": "#E0D0FF", "accent": "#A07AC8", "particles": 6}
+    },
+    {
+      "id": "esp_pagina_proibida",
+      "name": "Página Proibida",
+      "shape": "GroundCircle",
+      "baseDamage": 190,
+      "ratio": 0.45,
+      "scalesWith": "MagicPower",
+      "damageType": "Magic",
+      "cooldown": 85,
+      "range": 7,
+      "radius": 4.5,
+      "delay": 1,
+      "root": 1.5,
+      "isSpecial": true,
+      "specialKind": "Control",
+      "description": "Abre um círculo de 4,5 m até 7 m à frente; 1 s depois prende quem está dentro por 1,5 s.",
+      "vfx": {"pose": "raise", "impact": "pillar", "color": "#A07AC8", "accent": "#F0E0FF", "particles": 16, "shake": 0.6}
     }
   ]
 }

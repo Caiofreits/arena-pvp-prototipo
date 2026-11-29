@@ -150,6 +150,8 @@ namespace Arena.Game
             }
 
             if (_target == null) return;
+            // Atordoado por especial de Controle: não anda nem ataca.
+            if (Status.Stunned) return;
 
             if (Kind == MobKind.GuardiaoAvancado)
             {
@@ -219,7 +221,7 @@ namespace Arena.Game
         {
             Vector3 to = destination - transform.position;
             to.y = 0f;
-            if (to.sqrMagnitude < 0.01f) return;
+            if (to.sqrMagnitude < 0.01f || Status.Rooted) return;
             Vector3 next = transform.position + Vector3.ClampMagnitude(to.normalized * 4f * dt, to.magnitude);
             // Acompanha o relevo (platôs e rampas) ao perseguir.
             next.y = ArenaGround.HeightAt(next);

@@ -23,7 +23,7 @@
       "pele_de_ferro",
       "furia"
     ],
-    "special": "esp_explosao_carmesim",
+    "special": "esp_forja_viva",
     "description": "Ferreiro de guerra que segura a linha de frente e prende inimigos com lentidão.",
     "price": 450,
     "model": {
@@ -77,6 +77,24 @@
       "slowDuration": 0.6,
       "description": "Três ondas de calor em 1,5 s num raio de 3,5 m; atingidos ficam 15% mais lentos.",
       "vfx": {"pose": "raise", "impact": "ring", "color": "#FF8A3A", "accent": "#FFE0A0"}
+    },
+    {
+      "id": "esp_forja_viva",
+      "name": "Forja Viva",
+      "shape": "GroundCircle",
+      "baseDamage": 220,
+      "ratio": 0.55,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 80,
+      "range": 6,
+      "radius": 4,
+      "delay": 0.6,
+      "stun": 1,
+      "isSpecial": true,
+      "specialKind": "Control",
+      "description": "O martelo cai numa área de 4 m até 6 m à frente, 0,6 s depois, e atordoa por 1 s.",
+      "vfx": {"pose": "slam", "impact": "pillar", "color": "#D2691E", "accent": "#FFB060", "particles": 16, "shake": 1}
     }
   ]
 }

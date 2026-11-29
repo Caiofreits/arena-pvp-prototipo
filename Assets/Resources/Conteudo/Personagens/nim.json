@@ -24,7 +24,7 @@
       "avanco",
       "fluxo"
     ],
-    "special": "esp_queda_estelar",
+    "special": "esp_tempestade_de_faiscas",
     "description": "Maga inquieta que nunca fica no mesmo lugar e deixa faíscas por onde passa.",
     "price": 450,
     "model": {
@@ -72,6 +72,24 @@
       "hits": 4,
       "description": "Quatro faíscas caem numa área de 2,5 m.",
       "vfx": {"pose": "raise", "impact": "burst", "color": "#FFE070", "accent": "#FF8A3A"}
+    },
+    {
+      "id": "esp_tempestade_de_faiscas",
+      "name": "Tempestade de Faíscas",
+      "shape": "LineBursts",
+      "baseDamage": 140,
+      "ratio": 0.33,
+      "scalesWith": "Hybrid",
+      "damageType": "Magic",
+      "cooldown": 75,
+      "range": 6,
+      "radius": 2,
+      "hits": 3,
+      "tickInterval": 0.25,
+      "isSpecial": true,
+      "specialKind": "Damage",
+      "description": "Três explosões em sequência ao longo de 6 m à frente.",
+      "vfx": {"pose": "throw", "impact": "burst", "color": "#FF8A3A", "accent": "#FFF0A0", "particles": 14, "shake": 0.6}
     }
   ]
 }

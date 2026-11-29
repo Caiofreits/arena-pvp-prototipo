@@ -24,7 +24,7 @@
       "sombra_imovel",
       "instinto_de_caca"
     ],
-    "special": "esp_nuvem_corrosiva",
+    "special": "esp_tiro_silencioso",
     "description": "Atirador silencioso: espera parado e acerta o primeiro tiro em cheio.",
     "price": 450,
     "model": {
@@ -71,6 +71,24 @@
       "radius": 1,
       "description": "Avança 4 m golpeando quem estiver no caminho.",
       "vfx": {"pose": "lunge", "impact": "shards", "color": "#4A3A5A", "accent": "#B8A8D0", "trail": true}
+    },
+    {
+      "id": "esp_tiro_silencioso",
+      "name": "Tiro Silencioso",
+      "shape": "Projectile",
+      "baseDamage": 460,
+      "ratio": 1.1,
+      "scalesWith": "Hybrid",
+      "damageType": "Magic",
+      "cooldown": 85,
+      "range": 14,
+      "radius": 0.5,
+      "delay": 1,
+      "explodeRadius": 3,
+      "isSpecial": true,
+      "specialKind": "Damage",
+      "description": "Carrega 1 s e dispara em linha de 14 m; explode num raio de 3 m no primeiro inimigo.",
+      "vfx": {"pose": "throw", "impact": "burst", "color": "#4A3A5A", "accent": "#D0A0FF", "particles": 16, "shake": 0.8, "trail": true}
     }
   ]
 }

@@ -23,7 +23,7 @@
       "escudo_de_mana",
       "pele_de_ferro"
     ],
-    "special": "esp_vortice",
+    "special": "esp_bosque_sagrado",
     "description": "Guardiã da floresta que prende os inimigos no lugar com raízes.",
     "price": 450,
     "model": {
@@ -73,6 +73,24 @@
       "hits": 4,
       "description": "Quatro espinhos brotam em 2 s numa área de 3 m.",
       "vfx": {"pose": "raise", "impact": "shards", "color": "#B8E890", "accent": "#5A8A3A"}
+    },
+    {
+      "id": "esp_bosque_sagrado",
+      "name": "Bosque Sagrado",
+      "shape": "SupportPulse",
+      "baseDamage": 0,
+      "ratio": 0,
+      "scalesWith": "MagicPower",
+      "damageType": "Magic",
+      "cooldown": 85,
+      "radius": 6,
+      "innerRadius": 3,
+      "allyHeal": 0.09,
+      "root": 0.5,
+      "isSpecial": true,
+      "specialKind": "Support",
+      "description": "Cura 9% da vida máxima dela e dos aliados a até 6 m em 3 s, e inimigos a até 3 m ficam presos por 0,5 s.",
+      "vfx": {"pose": "raise", "impact": "pillar", "color": "#5A8A3A", "accent": "#D0FFB0", "particles": 14}
     }
   ]
 }

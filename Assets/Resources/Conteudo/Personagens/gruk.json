@@ -24,7 +24,7 @@
       "furia",
       "instinto_de_caca"
     ],
-    "special": "esp_rastro_de_fogo",
+    "special": "esp_lanca_do_ceu",
     "description": "Lanceiro da tempestade: arremessa, corre atrás da lança e arremessa de novo.",
     "price": 450,
     "model": {
@@ -73,6 +73,23 @@
       "radius": 1.2,
       "description": "Avança 6 m golpeando o primeiro inimigo.",
       "vfx": {"pose": "lunge", "impact": "burst", "color": "#4A6A8A", "accent": "#C8E0FF", "trail": true}
+    },
+    {
+      "id": "esp_lanca_do_ceu",
+      "name": "Lança do Céu",
+      "shape": "GroundCircle",
+      "baseDamage": 450,
+      "ratio": 1.05,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 75,
+      "range": 9,
+      "radius": 3.5,
+      "delay": 0.8,
+      "isSpecial": true,
+      "specialKind": "Damage",
+      "description": "Lança uma lança que cai do céu numa área de 3,5 m até 9 m, 0,8 s depois.",
+      "vfx": {"pose": "throw", "impact": "pillar", "color": "#4A6A8A", "accent": "#C0E0FF", "particles": 16, "shake": 1}
     }
   ]
 }

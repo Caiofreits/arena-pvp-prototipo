@@ -24,7 +24,7 @@
       "pele_de_ferro",
       "avanco"
     ],
-    "special": "esp_onda_sismica",
+    "special": "esp_juramento_do_escudo",
     "description": "Cavaleiro de escudo partido que corre para onde a luta está mais difícil.",
     "price": 450,
     "model": {
@@ -74,6 +74,22 @@
       "slowDuration": 1.0,
       "description": "Corte rúnico em cone de 3,5 m que deixa 25% mais lento.",
       "vfx": {"pose": "slash", "impact": "burst", "color": "#A8C8FF", "accent": "#FFFFFF", "swing": "arc"}
+    },
+    {
+      "id": "esp_juramento_do_escudo",
+      "name": "Juramento do Escudo",
+      "shape": "SupportPulse",
+      "baseDamage": 0,
+      "ratio": 0,
+      "scalesWith": "Hybrid",
+      "damageType": "Magic",
+      "cooldown": 85,
+      "radius": 6,
+      "allyDamageReduction": 0.2,
+      "isSpecial": true,
+      "specialKind": "Support",
+      "description": "Ele e os aliados a até 6 m recebem 20% menos dano por 4 s.",
+      "vfx": {"pose": "raise", "impact": "ring", "color": "#5A7AA8", "accent": "#E0F0FF", "particles": 14}
     }
   ]
 }

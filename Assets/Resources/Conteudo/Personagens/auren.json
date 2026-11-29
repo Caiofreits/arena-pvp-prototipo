@@ -23,7 +23,7 @@
       "escudo_de_mana",
       "fluxo"
     ],
-    "special": "esp_nova_glacial",
+    "special": "esp_luz_do_farol",
     "description": "Faroleiro que virou luz: ilumina a área e deixa os inimigos lentos.",
     "price": 450,
     "model": {
@@ -72,6 +72,23 @@
       "radius": 0.5,
       "description": "Feixe de luz em linha de 9 m.",
       "vfx": {"pose": "throw", "impact": "burst", "color": "#FFF8D0", "accent": "#F0D890", "particles": 8}
+    },
+    {
+      "id": "esp_luz_do_farol",
+      "name": "Luz do Farol",
+      "shape": "SupportPulse",
+      "baseDamage": 0,
+      "ratio": 0,
+      "scalesWith": "MagicPower",
+      "damageType": "Magic",
+      "cooldown": 90,
+      "radius": 6,
+      "allyHeal": 0.15,
+      "revealDuration": 4,
+      "isSpecial": true,
+      "specialKind": "Support",
+      "description": "Cura 15% da vida máxima dele e dos aliados a até 6 m em 3 s e revela invisíveis na área por 4 s.",
+      "vfx": {"pose": "raise", "impact": "pillar", "color": "#F0D890", "accent": "#FFFFFF", "particles": 16}
     }
   ]
 }

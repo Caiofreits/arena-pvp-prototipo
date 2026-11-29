@@ -77,6 +77,33 @@ namespace Arena.Game
             return list;
         }
 
+        /// <summary>Preenche <paramref name="results"/> com os inimigos vivos no raio, sem alocar (investida que atravessa).</summary>
+        public static void EnemiesInRadius(Vector3 center, float radius, int team, List<Damageable> results)
+        {
+            results.Clear();
+            int count = Physics.OverlapSphereNonAlloc(center, radius, Buffer, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                var d = Buffer[i].GetComponentInParent<Damageable>();
+                if (d == null || d.Team == team || !d.IsHittableBy(team) || results.Contains(d)) continue;
+                results.Add(d);
+            }
+        }
+
+        /// <summary>Campeões vivos do time num raio, incluindo quem usou (especiais de Suporte).</summary>
+        public static List<Champion> AlliesInRadius(Vector3 center, float radius, int team)
+        {
+            var list = new List<Champion>();
+            int count = Physics.OverlapSphereNonAlloc(center, radius, Buffer, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                var c = Buffer[i].GetComponentInParent<Champion>();
+                if (c == null || c.Team != team || c.IsDead || list.Contains(c)) continue;
+                list.Add(c);
+            }
+            return list;
+        }
+
         /// <summary>Alvo mais próximo no alcance, com prioridade para heróis (mira automática do GDD). Não aloca: roda todo quadro.</summary>
         public static Damageable NearestEnemy(Vector3 from, float range, int team)
         {

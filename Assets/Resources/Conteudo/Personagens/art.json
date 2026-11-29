@@ -88,6 +88,7 @@
       "radius": 4,
       "delay": 0.8,
       "isSpecial": true,
+      "specialKind": "Damage",
       "description": "Impacto circular de 4 m que cai 0,8 s depois de lançado.",
       "vfx": {"pose": "slam", "impact": "pillar", "color": "#FFD36B", "accent": "#FFFFFF", "particles": 18, "shake": 1.0, "scale": 1.2}
     }

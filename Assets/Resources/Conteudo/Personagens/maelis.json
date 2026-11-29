@@ -74,6 +74,25 @@
       "slowDuration": 1.5,
       "description": "Cone de 5 m que deixa 30% mais lento por 1,5 s.",
       "vfx": {"pose": "throw", "impact": "burst", "color": "#A8E8FF", "accent": "#FFFFFF", "swing": "arc"}
+    },
+    {
+      "id": "esp_nova_glacial",
+      "name": "Nova Glacial",
+      "shape": "SelfPulse",
+      "baseDamage": 380,
+      "ratio": 0.8,
+      "scalesWith": "MagicPower",
+      "damageType": "Magic",
+      "cooldown": 70,
+      "radius": 4.5,
+      "duration": 0.5,
+      "tickInterval": 0.5,
+      "slow": 0.35,
+      "slowDuration": 2,
+      "isSpecial": true,
+      "specialKind": "Control",
+      "description": "Explosão de gelo de 4,5 m em volta de si; 35% de lentidão por 2 s.",
+      "vfx": {"pose": "slam", "impact": "ring", "color": "#A8E8FF", "accent": "#FFFFFF", "particles": 18, "shake": 0.7}
     }
   ]
 }

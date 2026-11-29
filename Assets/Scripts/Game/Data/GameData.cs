@@ -36,7 +36,7 @@ namespace Arena.Game
                 var file = JsonUtility.FromJson<ChampionFile>(asset.text);
                 if (file == null || file.champion == null || string.IsNullOrEmpty(file.champion.id))
                 {
-                    // Arquivo só com habilidades (especiais.json): as especiais que qualquer personagem da classe usa.
+                    // Arquivo só com habilidades (opcional): habilidades soltas, fora do arquivo de um personagem.
                     if (file != null && file.abilities != null && file.abilities.Length > 0) abilities.AddRange(file.abilities);
                     else Debug.LogWarning("Arquivo de personagem ignorado (sem \"champion\"): " + asset.name);
                     continue;
