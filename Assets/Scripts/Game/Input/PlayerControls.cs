@@ -51,6 +51,13 @@ namespace Arena.Game
         public float JoystickRadius { get; private set; }
         /// <summary>Bloqueia o toque enquanto o painel da loja está sob o dedo.</summary>
         public static Rect BlockedRect;
+        /// <summary>Área do minimapa na tela (coordenadas do GUI); o Minimap atualiza a cada quadro.</summary>
+        public static Rect MinimapRect;
+        /// <summary>Um dedo (ou o mouse) está segurando o minimapa: mostra a vista daquele ponto.</summary>
+        public static bool MinimapHeld { get; private set; }
+        /// <summary>Onde o dedo está, em coordenadas do GUI (pode sair um pouco da área; o Minimap limita).</summary>
+        public static Vector2 MinimapHoldPosition { get; private set; }
+        private int _minimapPointer = int.MinValue;
 
         /// <summary>Loja aberta pelo jogador. Fecha sozinha ao sair do alcance.</summary>
         public ShopStation OpenShop
@@ -113,8 +120,18 @@ namespace Arena.Game
 
             bool joystickStillHeld = false;
             bool aimPointerSeen = false;
+            bool minimapPointerSeen = false;
             foreach (var p in _pointers)
             {
+                // Dedo no minimapa: só serve para espiar o mapa enquanto segura (não anda nem aperta botão).
+                Vector2 gui = new Vector2(p.Position.x, Screen.height - p.Position.y);
+                if (p.Id == _minimapPointer || (p.Began && p.Id != _joystickPointer && p.Id != _aimPointer && MinimapRect.Contains(gui)))
+                {
+                    _minimapPointer = p.Id;
+                    minimapPointerSeen = true;
+                    MinimapHoldPosition = gui;
+                    continue;
+                }
                 // O dedo que está mirando só serve para a mira (não vira analógico nem aperta outro botão).
                 if (p.Id == _aimPointer)
                 {
@@ -157,6 +174,9 @@ namespace Arena.Game
                     JoystickCurrent = p.Position;
                 }
             }
+
+            MinimapHeld = minimapPointerSeen;
+            if (!minimapPointerSeen) _minimapPointer = int.MinValue;
 
             // Dedo da mira saiu da tela: lança (mirado ou toque rápido) ou cancela.
             if (_aimPointer != NoPointer && _aimPointer != KeyPointer && !aimPointerSeen) ReleaseAim();
