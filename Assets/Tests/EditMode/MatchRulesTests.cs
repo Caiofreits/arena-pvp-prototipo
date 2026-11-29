@@ -100,12 +100,14 @@ namespace Arena.Core.Tests
         }
 
         [Test]
-        public void RenascimentoNosLimitesDeNivel()
+        public void RenascimentoPeloTempoDePartida()
         {
             var rules = MatchRules.Prototype1v1();
-            Assert.AreEqual(5f, rules.RespawnSeconds(0), 0.001f);
-            Assert.AreEqual(6.818f, rules.RespawnSeconds(6), 0.001f, "5 + 4 × 5/11");
-            Assert.AreEqual(9f, rules.RespawnSeconds(20), 0.001f);
+            Assert.AreEqual(5f, rules.RespawnSeconds(-10f), 0.001f, "Tempo negativo conta como começo");
+            Assert.AreEqual(5f, rules.RespawnSeconds(0f), 0.001f);
+            Assert.AreEqual(6.6f, rules.RespawnSeconds(240f), 0.001f, "5 + 4 × 240/600");
+            Assert.AreEqual(9f, rules.RespawnSeconds(600f), 0.001f);
+            Assert.AreEqual(9f, rules.RespawnSeconds(700f), 0.001f, "Morte súbita");
         }
 
         // ---------- Visão ----------

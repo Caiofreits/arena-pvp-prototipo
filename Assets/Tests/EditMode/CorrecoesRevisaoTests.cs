@@ -99,6 +99,22 @@ namespace Arena.Core.Tests
         }
 
         [Test]
+        public void EspecialNoNivel4DaOValorDoGdd()
+        {
+            // O valor base da especial no JSON já é o do nível 4: sem os 9% dos níveis 1 a 3.
+            Assert.AreEqual(1000f, AbilityDamage.ComputeSpecial(1000f, 0f, 0f, 4, 0f), 0.01f);
+            Assert.AreEqual(1000f * 1.24f / 1.09f, AbilityDamage.ComputeSpecial(1000f, 0f, 0f, 9, 0f), 0.01f, "+3% por nível a partir do 4");
+            Assert.AreEqual(1500f * 2f, AbilityDamage.ComputeSpecial(1000f, 0.5f, 1000f, 4, 1f), 0.01f, "Parte do atributo e bônus de itens");
+            Assert.AreEqual(1090f, AbilityDamage.Compute(1000f, 0f, 0f, 4, 0f), 0.01f, "Habilidades normais seguem crescendo desde o nível 1");
+        }
+
+        [Test]
+        public void GolpeRevelaPorDoisSegundos()
+        {
+            Assert.AreEqual(2f, VisionRules.HitRevealSeconds, 0.001f);
+        }
+
+        [Test]
         public void GanhoAoMelhorarMostraOAumentoDeCadaAtributo()
         {
             var item = Item("lamina", SlotType.Normal, Rarity.Comum);

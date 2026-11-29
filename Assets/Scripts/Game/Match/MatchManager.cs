@@ -94,7 +94,7 @@ namespace Arena.Game
                 AddFeed(victim.DisplayName + " morreu sem abate inimigo");
             }
 
-            float respawn = State.Rules.RespawnSeconds(victim.Level);
+            float respawn = State.Rules.RespawnSeconds(State.Elapsed);
             _respawnAt[victim] = State.Elapsed + respawn;
             victim.RespawnTimeLeft = respawn;
             if (State.Phase == MatchPhase.Ended) OnMatchEnded();

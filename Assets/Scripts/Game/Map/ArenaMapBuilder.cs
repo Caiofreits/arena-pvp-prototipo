@@ -251,11 +251,12 @@ namespace Arena.Game
             {
                 CreateCollider("Chão", new Vector3(0f, -0.5f, 0f), new Vector3(ArenaLayout.Length, 1f, ArenaLayout.Width), 0f)
                     .AddComponent<Walkable>();
-                CreateCollider("Borda N", new Vector3(0f, 1f, HalfWidth + 0.5f), new Vector3(ArenaLayout.Length + 2f, 2f, 1f), 0f);
-                CreateCollider("Borda S", new Vector3(0f, 1f, -HalfWidth - 0.5f), new Vector3(ArenaLayout.Length + 2f, 2f, 1f), 0f);
-                CreateCollider("Borda L", new Vector3(HalfLength + 0.5f, 1f, 0f), new Vector3(1f, 2f, ArenaLayout.Width), 0f);
-                CreateCollider("Borda O", new Vector3(-HalfLength - 0.5f, 1f, 0f), new Vector3(1f, 2f, ArenaLayout.Width), 0f);
+                CreateCollider("Borda N", new Vector3(0f, 1f, HalfWidth + 0.5f), new Vector3(ArenaLayout.Length + 2f, 2f, 1f), 0f).AddComponent<VisionBlocker>();
+                CreateCollider("Borda S", new Vector3(0f, 1f, -HalfWidth - 0.5f), new Vector3(ArenaLayout.Length + 2f, 2f, 1f), 0f).AddComponent<VisionBlocker>();
+                CreateCollider("Borda L", new Vector3(HalfLength + 0.5f, 1f, 0f), new Vector3(1f, 2f, ArenaLayout.Width), 0f).AddComponent<VisionBlocker>();
+                CreateCollider("Borda O", new Vector3(-HalfLength - 0.5f, 1f, 0f), new Vector3(1f, 2f, ArenaLayout.Width), 0f).AddComponent<VisionBlocker>();
 
+                // Todo obstáculo (rocha, tronco caído, muro) e as bordas cortam a visão, como pede o GDD.
                 foreach (var o in _obstacles)
                     CreateCollider("Obstáculo", new Vector3(o.Center.x, 1.25f, o.Center.y), new Vector3(o.Size.x, 2.5f, o.Size.y), o.Yaw)
                         .AddComponent<VisionBlocker>();

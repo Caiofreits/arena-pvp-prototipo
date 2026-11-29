@@ -12,9 +12,9 @@ namespace Arena.Game
     {
         private static readonly Dictionary<ChampionClass, string[]> Builds = new Dictionary<ChampionClass, string[]>
         {
-            { ChampionClass.Berserker, new[] { "frasco_seiva", "lamina_ferro_velho", "botas_viajante", "machado_batedor", "colete_couro", "lanca_quebra_muralha", "machado_ultima_furia", "couraca_bastiao" } },
-            { ChampionClass.Assassino, new[] { "frasco_seiva", "lamina_ferro_velho", "botas_viajante", "adaga_dentada", "machado_batedor", "lanca_quebra_muralha", "lamina_eclipse", "couraca_bastiao" } },
-            { ChampionClass.Mago, new[] { "frasco_seiva", "talisma_brasa", "botas_viajante", "orbe_fraturado", "capuz_linho", "olho_cataclismo", "couraca_bastiao", "colete_couro" } },
+            { ChampionClass.Berserker, new[] { "frasco_seiva", "lamina_ferro_velho", "cinto_viajante", "machado_batedor", "colete_couro", "lanca_quebra_muralha", "machado_ultima_furia", "couraca_bastiao" } },
+            { ChampionClass.Assassino, new[] { "frasco_seiva", "lamina_ferro_velho", "cinto_viajante", "adaga_dentada", "machado_batedor", "lanca_quebra_muralha", "lamina_eclipse", "couraca_bastiao" } },
+            { ChampionClass.Mago, new[] { "frasco_seiva", "talisma_brasa", "cinto_viajante", "orbe_fraturado", "capuz_linho", "olho_cataclismo", "couraca_bastiao", "colete_couro" } },
         };
 
         private Champion _self;

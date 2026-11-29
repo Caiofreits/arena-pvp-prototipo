@@ -9,6 +9,9 @@ namespace Arena.Game
     {
         private static readonly Collider[] Buffer = new Collider[64];
 
+        /// <summary>Todo golpe que causou dano (atacante, alvo, tipo, dano). Usado por testes e estatísticas de balanceamento.</summary>
+        public static event System.Action<Damageable, Damageable, DamageKind, float> HitDealt;
+
         /// <returns>Dano causado.</returns>
         public static float Hit(Damageable attacker, Damageable target, DamageRequest request)
         {
@@ -36,6 +39,9 @@ namespace Arena.Game
 
             if (dealt > 0f)
             {
+                // Quem leva golpe de um inimigo aparece no mapa para o time dele por um instante (mesmo no arbusto).
+                if (attacker != null && target is Champion spotted && attacker.Team != spotted.Team && attacker.Team >= 0)
+                    VisionSystem.Spot(spotted, attacker.Team);
                 target.AddBleed(attacker, result.BleedTotal);
                 if (attacker != null && result.LifestealHeal > 0f) attacker.Heal(result.LifestealHeal);
                 if (attacker != null)
@@ -46,6 +52,7 @@ namespace Arena.Game
                     if (slowOnHit > 0f && request.Kind == DamageKind.BasicAttack) target.Status.AddSlow(slowOnHit, 1.5f);
                 }
                 if (attackerChampion != null) attackerChampion.AfterDealDamage(target, dealt, request, result.Crit);
+                HitDealt?.Invoke(attacker, target, request.Kind, dealt);
                 // Número de dano só sobre quem o jogador enxerga: senão o número entrega o inimigo escondido no arbusto.
                 if (!(target is Champion tc) || tc.VisibleToLocal)
                     FloatingText.Spawn(target.transform.position, dealt, result.Crit, request.Kind);
@@ -53,7 +60,7 @@ namespace Arena.Game
             return dealt;
         }
 
-        /// <summary>Inimigos vivos e visíveis num raio, mais próximos primeiro.</summary>
+        /// <summary>Inimigos vivos num raio, mais próximos primeiro. Inclui invisíveis e escondidos: golpe em área acerta e revela.</summary>
         public static List<Damageable> EnemiesInRadius(Vector3 center, float radius, int team, bool heroesOnly = false)
         {
             var list = new List<Damageable>();
@@ -61,7 +68,7 @@ namespace Arena.Game
             for (int i = 0; i < count; i++)
             {
                 var d = Buffer[i].GetComponentInParent<Damageable>();
-                if (d == null || d.Team == team || !d.IsTargetableBy(team) || list.Contains(d)) continue;
+                if (d == null || d.Team == team || !d.IsHittableBy(team) || list.Contains(d)) continue;
                 if (heroesOnly && !d.IsHero) continue;
                 list.Add(d);
             }
@@ -89,7 +96,7 @@ namespace Arena.Game
             return bestHero != null ? bestHero : bestAny;
         }
 
-        /// <summary>Inimigo mais próximo num raio, sem filtro de visão e sem alocar (investidas e projéteis, todo quadro).</summary>
+        /// <summary>Inimigo mais próximo num raio, sem filtro de visão nem de invisibilidade e sem alocar (investidas e projéteis).</summary>
         public static Damageable FirstEnemyInRadius(Vector3 center, float radius, int team)
         {
             Damageable best = null;
@@ -98,7 +105,7 @@ namespace Arena.Game
             for (int i = 0; i < count; i++)
             {
                 var d = Buffer[i].GetComponentInParent<Damageable>();
-                if (d == null || d.Team == team || !d.IsTargetableBy(team)) continue;
+                if (d == null || d.Team == team || !d.IsHittableBy(team)) continue;
                 float dist = (d.transform.position - center).sqrMagnitude;
                 if (dist < bestDist) { best = d; bestDist = dist; }
             }

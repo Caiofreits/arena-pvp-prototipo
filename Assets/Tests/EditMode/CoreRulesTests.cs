@@ -211,8 +211,9 @@ namespace Arena.Core.Tests
         public void RenascimentoVariavel()
         {
             var rules = new MatchRules();
-            Assert.AreEqual(5f, rules.RespawnSeconds(1), 0.001f);
-            Assert.AreEqual(9f, rules.RespawnSeconds(12), 0.001f);
+            Assert.AreEqual(5f, rules.RespawnSeconds(0f), 0.001f, "Começo da partida");
+            Assert.AreEqual(7f, rules.RespawnSeconds(300f), 0.001f, "Metade do tempo normal");
+            Assert.AreEqual(9f, rules.RespawnSeconds(600f), 0.001f, "Fim do tempo normal");
         }
 
         [Test]
@@ -357,8 +358,8 @@ namespace Arena.Core.Tests
             Assert.AreEqual(10, rules.KillTarget);
             Assert.AreEqual(120f, rules.SuddenDeathSeconds, 0.001f);
             Assert.AreEqual(3f, rules.SpawnProtectionSeconds, 0.001f);
-            Assert.AreEqual(5f, rules.RespawnSeconds(0), 0.001f);
-            Assert.AreEqual(9f, rules.RespawnSeconds(13), 0.001f);
+            Assert.AreEqual(5f, rules.RespawnSeconds(0f), 0.001f);
+            Assert.AreEqual(9f, rules.RespawnSeconds(720f), 0.001f, "Morte súbita fica em 9 s");
         }
     }
 }

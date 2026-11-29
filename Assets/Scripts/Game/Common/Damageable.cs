@@ -37,6 +37,15 @@ namespace Arena.Game
             return !IsDead && gameObject.activeInHierarchy && (viewerTeam == Team || !Status.Invisible);
         }
 
+        /// <summary>
+        /// Pode ser atingido por golpe em área, projétil ou investida do time <paramref name="attackerTeam"/>.
+        /// Diferente da mira automática, acerta quem está invisível ou escondido no arbusto (GDD): o golpe revela.
+        /// </summary>
+        public virtual bool IsHittableBy(int attackerTeam)
+        {
+            return !IsDead && gameObject.activeInHierarchy;
+        }
+
         public event Action<DamageInfo> Damaged;
         public event Action<Damageable, DamageInfo> Died;
 

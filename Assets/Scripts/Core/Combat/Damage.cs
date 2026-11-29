@@ -157,6 +157,17 @@ namespace Arena.Core
             float raw = baseValue * LevelGrowth.DamageScaleAt(level) + ratio * scalingStat;
             return raw * (1f + Math.Max(0f, itemDamageBonus));
         }
+
+        /// <summary>
+        /// Dano da especial: o valor base do GDD já é o do nível 4 (quando a especial libera), então o crescimento
+        /// por nível conta a partir dali (nível 4 = 100% do valor base, +3% por nível acima).
+        /// </summary>
+        public static float ComputeSpecial(float baseValue, float ratio, float scalingStat, int level, float itemDamageBonus)
+        {
+            float growth = LevelGrowth.DamageScaleAt(level) / LevelGrowth.DamageScaleAt(LevelGrowth.SpecialUnlockLevel);
+            float raw = baseValue * growth + ratio * scalingStat;
+            return raw * (1f + Math.Max(0f, itemDamageBonus));
+        }
     }
 
     /// <summary>

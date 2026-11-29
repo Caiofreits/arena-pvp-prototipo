@@ -46,12 +46,16 @@ namespace Arena.Game
             }
         }
 
+
         /// <summary>Dano da habilidade antes de armadura: base × nível + parte do Dano/Poder mágico, com bônus de itens.</summary>
         public static float DamageOf(Champion caster, AbilityData ability)
         {
             var stats = caster.Stats;
             float scaling = ability.scalesWith == "MagicPower" ? stats.Get(StatType.MagicPower) : stats.Get(StatType.Damage);
             float itemBonus = ability.isSpecial ? stats.Get(StatType.SpecialDamage) : stats.Get(StatType.AbilityDamage);
+            // Especial: o valor do JSON é o do nível 4 (GDD), sem os 9% de crescimento dos níveis 1 a 3.
+            if (ability.isSpecial)
+                return AbilityDamage.ComputeSpecial(ability.baseDamage, ability.ratio, scaling, caster.Level, itemBonus);
             return AbilityDamage.Compute(ability.baseDamage, ability.ratio, scaling, caster.Level, itemBonus);
         }
 

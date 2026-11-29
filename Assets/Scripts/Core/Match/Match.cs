@@ -22,11 +22,12 @@ namespace Arena.Core
         public static MatchRules Prototype1v1() => new MatchRules();
 
         /// <summary>
-        /// Renascimento curto e variável, em torno de 7 s: cresce de 5 s (nível 1) a 9 s (nível 12).
+        /// Renascimento pelo tempo de partida (GDD): cresce em linha reta de 5 s no começo a 9 s no fim do
+        /// tempo normal, e fica em 9 s na morte súbita.
         /// </summary>
-        public float RespawnSeconds(int level)
+        public float RespawnSeconds(float matchSeconds)
         {
-            float t = (LevelGrowth.ClampLevel(level) - 1) / (float)(LevelGrowth.MaxLevel - 1);
+            float t = DurationSeconds <= 0f ? 1f : Math.Max(0f, Math.Min(1f, matchSeconds / DurationSeconds));
             return RespawnMin + (RespawnMax - RespawnMin) * t;
         }
     }
