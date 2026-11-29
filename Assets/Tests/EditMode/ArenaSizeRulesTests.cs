@@ -198,7 +198,7 @@ namespace Arena.Core.Tests
         public void GoldPorMobPorTamanhoEModo()
         {
             var r = JsonRates();
-            Assert.AreEqual(0.3393f, ArenaSizeRules.MobGoldMultiplier(ArenaSize.Pequena, 1, r), 0.0005f);
+            Assert.AreEqual(1f, ArenaSizeRules.MobGoldMultiplier(ArenaSize.Pequena, 1, r), "1x1: gold cheio (Caio, 29/11)");
             Assert.AreEqual(0.6786f, ArenaSizeRules.MobGoldMultiplier(ArenaSize.Pequena, 2, r), 0.0005f);
             Assert.AreEqual(0.6196f, ArenaSizeRules.MobGoldMultiplier(ArenaSize.Grande, 3, r), 0.0005f);
             Assert.AreEqual(0.8261f, ArenaSizeRules.MobGoldMultiplier(ArenaSize.Grande, 4, r), 0.0005f);
@@ -210,12 +210,20 @@ namespace Arena.Core.Tests
         {
             var r = JsonRates();
             float reference = ArenaSizeRules.ReferenceFarmPerPlayer(r);
-            for (int players = 1; players <= ArenaSizeRules.MaxPlayersPerTeam; players++)
+            for (int players = ArenaSizeRules.FullMobGoldMaxPlayersPerTeam + 1; players <= ArenaSizeRules.MaxPlayersPerTeam; players++)
             {
                 var size = ArenaSizeRules.ForPlayersPerTeam(players);
                 float perPlayer = ArenaSizeRules.CampGoldPerSecond(size, r) * ArenaSizeRules.MobGoldMultiplier(size, players, r) / (2f * players);
                 Assert.AreEqual(reference, perPlayer, 0.0001f, players + "x" + players);
             }
+        }
+
+        [Test]
+        public void No1x1OFarmPassaDaReferencia()
+        {
+            var r = JsonRates();
+            float perPlayer = ArenaSizeRules.CampGoldPerSecond(ArenaSize.Pequena, r) * ArenaSizeRules.MobGoldMultiplier(ArenaSize.Pequena, 1, r) / 2f;
+            Assert.Greater(perPlayer, ArenaSizeRules.ReferenceFarmPerPlayer(r), "1x1 com gold cheio rende mais que o mapa antigo");
         }
     }
 }

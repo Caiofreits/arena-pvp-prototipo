@@ -153,6 +153,12 @@ namespace Arena.Core
         public const int ReferenceLargeCamps = 2;
         public const int ReferencePlayersPerTeam = 1;
 
+        /// <summary>
+        /// Até este modo (1x1) cada mob dá o gold cheio, sem reduzir pela quantidade de mobs: o 1x1 é para comprar
+        /// rápido e ir para as lutas (decisão do Caio, 29/11). Com 61 mobs, quem farma tudo passa dos ~8.300 em 12 min.
+        /// </summary>
+        public const int FullMobGoldMaxPlayersPerTeam = 1;
+
         /// <summary>Distâncias mínimas que o layout respeita (conferidas nos testes).</summary>
         public const float MinRoamingToSpawn = 12f;
         public const float MinRoamingToShop = 9f;
@@ -208,11 +214,12 @@ namespace Arena.Core
         /// <summary>
         /// Multiplicador do gold de cada mob de acampamento (e grupo solto) para o tamanho e o modo: deixa o gold de farm
         /// disponível por jogador igual ao do mapa de referência, então quem farma no ritmo de antes continua perto dos
-        /// ~8.300 de gold em 12 min. Não mexe nos multiplicadores de tempo nem no gold de abate. Guardas e chefe não entram.
+        /// ~8.300 de gold em 12 min. Exceção: no 1x1 o gold é cheio (<see cref="FullMobGoldMaxPlayersPerTeam"/>). Não mexe nos multiplicadores de tempo nem no gold de abate. Guardas e chefe não entram.
         /// </summary>
         public static float MobGoldMultiplier(ArenaSize size, int playersPerTeam, CampGoldRates rates)
         {
             if (playersPerTeam < 1) playersPerTeam = 1;
+            if (playersPerTeam <= FullMobGoldMaxPlayersPerTeam) return 1f;
             float perPlayer = CampGoldPerSecond(size, rates) / (2f * playersPerTeam);
             return perPlayer > 0f ? ReferenceFarmPerPlayer(rates) / perPlayer : 1f;
         }
