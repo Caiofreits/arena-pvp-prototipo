@@ -12,6 +12,8 @@ namespace Arena.Game
         private const string CurrencyKey = "arena.essencia";
         private const string OwnedKey = "arena.personagens";
         private const string UnlockAllKey = "arena.teste.todos";
+        private const string NicknameKey = "arena.apelido";
+        public const int NicknameMaxLength = 16;
 
         private static PlayerProfile _profile;
 
@@ -62,6 +64,22 @@ namespace Arena.Game
             PlayerPrefs.SetInt(UnlockAllKey, _unlockAll.Value ? 1 : 0);
             PlayerPrefs.Save();
         }
+
+        /// <summary>Apelido do jogador, mostrado no placar. Fica salvo no aparelho.</summary>
+        public static string Nickname
+        {
+            get => _nickname ??= PlayerPrefs.GetString(NicknameKey, "Jogador");
+            set
+            {
+                string clean = string.IsNullOrWhiteSpace(value) ? "Jogador" : value.Trim();
+                if (clean.Length > NicknameMaxLength) clean = clean.Substring(0, NicknameMaxLength);
+                if (clean == Nickname) return;
+                _nickname = clean;
+                PlayerPrefs.SetString(NicknameKey, clean);
+                PlayerPrefs.Save();
+            }
+        }
+        private static string _nickname;
 
         /// <summary>Só para testes: volta a conta ao começo.</summary>
         public static void ResetForTesting()
