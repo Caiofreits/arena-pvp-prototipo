@@ -221,6 +221,12 @@ namespace Arena.Game
                 Acquire(info.Source);
             }
             else if (info.Source == _target) _contactTimer = MobAggroRules.ChaseSeconds;
+            else if (IsGuard && info.Source.IsTargetableBy(Team))
+            {
+                // Guarda acertado vai direto em quem bateu nele, mesmo com o comprador mais perto (Caio, 29/11).
+                _target = info.Source;
+                _contactTimer = MobAggroRules.ChaseSeconds;
+            }
         }
 
         /// <summary>Tempo que ainda persegue sem contato com o alvo (acertar ou levar dano dele) antes de desistir.</summary>
