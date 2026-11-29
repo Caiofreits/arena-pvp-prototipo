@@ -66,6 +66,7 @@ namespace Arena.Core
         public void SetBlocked(int index, bool blocked) => _blocked[index] = blocked;
         public bool IsBlocked(int index) => _blocked[index];
         public void SetHeight(int index, float height) => _height[index] = height;
+        public float HeightOf(int index) => _height[index];
         public bool IsVisible(int index) => _visible[index];
 
         public bool IsVisibleAt(float x, float z)

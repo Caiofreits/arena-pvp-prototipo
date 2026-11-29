@@ -34,6 +34,8 @@ namespace Arena.Game
         private readonly Collider[] _probe = new Collider[8];
 
         public FogOfWarGrid Grid => _grid;
+        /// <summary>Quanto cada célula está clara agora (0 = névoa, 255 = vista), já com a transição. O minimapa lê daqui.</summary>
+        public byte[] Values => _values;
 
         /// <summary>Liga a névoa para o time do jogador local, com a grade do mapa atual.</summary>
         public static FogOfWar Create(Transform parent, int team)

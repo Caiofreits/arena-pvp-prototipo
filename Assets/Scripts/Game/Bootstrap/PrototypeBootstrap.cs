@@ -273,6 +273,8 @@ namespace Arena.Game
             var hud = new GameObject("HUD").AddComponent<Hud>();
             hud.Player = player;
             hud.Controls = controls;
+            // Minimapa abaixo do inventário, com a névoa e a visão compartilhada do time (Caio, 29/11).
+            hud.gameObject.AddComponent<Minimap>().Player = player;
 
             var cam = Camera.main;
             if (cam == null)
