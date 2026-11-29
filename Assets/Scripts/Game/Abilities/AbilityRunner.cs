@@ -84,12 +84,12 @@ namespace Arena.Game
                 float step = ability.range / duration * Time.deltaTime;
                 caster.ForcedMove(dir * step);
                 travelled += step;
-                var enemies = Combat.EnemiesInRadius(caster.transform.position + dir * 0.6f, ability.radius, caster.Team);
-                if (enemies.Count > 0)
+                var first = Combat.FirstEnemyInRadius(caster.transform.position + dir * 0.6f, ability.radius, caster.Team);
+                if (first != null)
                 {
-                    Combat.Hit(caster, enemies[0], Request(caster, ability));
-                    ApplyOnHit(enemies[0], ability, dir);
-                    Vfx.Impact(enemies[0].transform.position, style, ability.radius);
+                    Combat.Hit(caster, first, Request(caster, ability));
+                    ApplyOnHit(first, ability, dir);
+                    Vfx.Impact(first.transform.position, style, ability.radius);
                     hit = true;
                     break;
                 }
@@ -106,10 +106,14 @@ namespace Arena.Game
             float interval = ability.tickInterval > 0f ? ability.tickInterval : 0.5f;
             while (elapsed < ability.duration && !caster.IsDead)
             {
-                GroundTelegraph.Show(caster.transform.position, ability.radius, interval * 0.8f, AbilityColor);
                 var style = caster.StyleOf(ability);
+                // Escondido (arbusto, névoa ou invisível): o aviso e o anel não podem entregar onde ele está.
+                if (caster.VisibleToLocal)
+                {
+                    GroundTelegraph.Show(caster.transform.position, ability.radius, interval * 0.8f, AbilityColor);
+                    Vfx.Impact(caster.transform.position, style, ability.radius);
+                }
                 Vfx.Cast(caster, style, ability.radius, 360f);
-                Vfx.Impact(caster.transform.position, style, ability.radius);
                 foreach (var enemy in Combat.EnemiesInRadius(caster.transform.position, ability.radius, caster.Team))
                 {
                     Combat.Hit(caster, enemy, Request(caster, ability));
@@ -130,16 +134,34 @@ namespace Arena.Game
             targetForward.y = 0f;
             if (targetForward.sqrMagnitude < 0.01f) targetForward = (target.transform.position - caster.transform.position).normalized;
             var style = caster.StyleOf(ability);
+            Vector3 origin = caster.transform.position;
+            Vector3 destination = target.transform.position - targetForward.normalized * 1.3f;
+            // Atrás do alvo há rocha, muro ou borda? Então aparece do lado de onde veio.
+            if (ArenaGround.LineBlocked(target.transform.position + Vector3.up, destination + Vector3.up) || !InsideArena(destination))
+            {
+                Vector3 back = origin - target.transform.position;
+                back.y = 0f;
+                if (back.sqrMagnitude < 0.01f) back = -targetForward;
+                destination = target.transform.position + back.normalized * 1.3f;
+            }
             // Some num estalo de sombra e reaparece atrás do alvo; o rastro liga os dois pontos.
-            if (caster.VisibleToLocal) Vfx.Impact(caster.transform.position, style, 1f);
-            if (style.Trail) Vfx.Afterimage(caster, style.Color);
-            caster.Teleport(target.transform.position - targetForward.normalized * 1.3f);
+            // Escondida (invisível ou na névoa), nenhum efeito mostra de onde saiu nem onde apareceu.
+            bool visible = caster.VisibleToLocal;
+            if (visible) Vfx.Impact(origin, style, 1f);
+            caster.Teleport(destination);
             caster.Face(target.transform.position - caster.transform.position);
-            caster.Rig?.Play(style.Pose);
-            Vfx.Impact(caster.transform.position, style, 1f);
+            if (visible && style.Trail) Vfx.AfterimageLine(caster, origin, caster.transform.position, style.Color);
+            if (caster.Rig != null && caster.VisibleToLocal) caster.Rig.Play(style.Pose);
+            if (visible) Vfx.Impact(caster.transform.position, style, 1f);
             caster.NextHitBonus = 0.40f;
             caster.OnAbilityResolved(slot, false);
             return true;
+        }
+
+        private static bool InsideArena(Vector3 p)
+        {
+            const float margin = 0.6f;
+            return Mathf.Abs(p.x) <= ArenaLayout.Length * 0.5f - margin && Mathf.Abs(p.z) <= ArenaLayout.Width * 0.5f - margin;
         }
 
         private static IEnumerator Cone(Champion caster, AbilityData ability, int slot)
@@ -150,12 +172,17 @@ namespace Arena.Game
             var capUsed = new Dictionary<Damageable, float>();
             for (int i = 0; i < hits && !caster.IsDead; i++)
             {
+                var style = caster.StyleOf(ability);
+                if (caster.VisibleToLocal)
+                    GroundTelegraph.Show(caster.transform.position + caster.Facing * ability.range * 0.5f, ability.range * 0.5f,
+                        ChampionRig.StrikeDelay + 0.05f, ability.isSpecial ? SpecialColor : AbilityColor);
+                // Os cortes ímpares vão no sentido contrário (Lâminas Cruzadas: dois cortes em X).
+                Vfx.Cast(caster, style, ability.range, halfAngle * 2f, i % 2 == 1);
+                // O acerto espera a arma descer, para dano, empurrão e tremor da câmera saírem junto com o golpe.
+                yield return new WaitForSeconds(ChampionRig.StrikeDelay);
+                if (caster.IsDead) break;
                 Vector3 origin = caster.transform.position;
                 Vector3 forward = caster.Facing;
-                GroundTelegraph.Show(origin + forward * ability.range * 0.5f, ability.range * 0.5f, 0.2f,
-                    ability.isSpecial ? SpecialColor : AbilityColor);
-                var style = caster.StyleOf(ability);
-                Vfx.Cast(caster, style, ability.range, halfAngle * 2f);
                 if (ability.isSpecial) Vfx.Impact(origin + forward * ability.range * 0.5f, style, ability.range * 0.5f);
                 foreach (var enemy in Combat.EnemiesInRadius(origin, ability.range, caster.Team))
                 {
@@ -190,9 +217,13 @@ namespace Arena.Game
             Vector3 pos = caster.transform.position + Vector3.up + dir * 0.6f;
             var style = caster.StyleOf(ability);
             Vfx.Cast(caster, style, ability.range);
+            // A bola sai da mão quando o braço termina de arremessar, não com o braço ainda para trás.
+            yield return new WaitForSeconds(ChampionRig.StrikeDelay);
+            if (caster.IsDead) { caster.OnAbilityResolved(slot, false); yield break; }
+            dir = caster.Facing;
+            pos = caster.transform.position + Vector3.up + dir * 0.6f;
             var ball = Prims.Create(PrimitiveType.Sphere, ability.name, pos, Vector3.one * (ability.radius * 2f),
-                style.Color, null, false);
-            float trailTimer = 0f;
+                style.Color, null, false);            float trailTimer = 0f;
             float travelled = 0f;
             bool hit = false;
             while (travelled < ability.range && !caster.IsDead)
@@ -207,11 +238,11 @@ namespace Arena.Game
                     trailTimer = 0.04f;
                     Vfx.Flash(pos, ability.radius * 1.4f, style.Accent);
                 }
-                var enemies = Combat.EnemiesInRadius(new Vector3(pos.x, 0.5f, pos.z), ability.radius + 0.4f, caster.Team);
-                if (enemies.Count > 0)
+                var first = Combat.FirstEnemyInRadius(new Vector3(pos.x, 0.5f, pos.z), ability.radius + 0.4f, caster.Team);
+                if (first != null)
                 {
-                    Combat.Hit(caster, enemies[0], Request(caster, ability));
-                    ApplyOnHit(enemies[0], ability, dir);
+                    Combat.Hit(caster, first, Request(caster, ability));
+                    ApplyOnHit(first, ability, dir);
                     hit = true;
                     break;
                 }
@@ -270,12 +301,17 @@ namespace Arena.Game
             for (int i = 0; i < drops; i++)
             {
                 yield return new WaitForSeconds(interval);
-                Vector2 jitter = Random.insideUnitCircle * ability.radius * 0.5f;
-                Vfx.Impact(point + new Vector3(jitter.x, 0f, jitter.y), style, ability.radius * 0.6f);
+                // Onde cada adaga cai segue um padrão fixo (ângulo de ouro), sem sorteio: o mesmo ponto vale
+                // para o visual e para o dano, e o servidor consegue reproduzir.
+                float angle = i * 137.5f * Mathf.Deg2Rad;
+                float dist = ability.radius * 0.45f * Mathf.Sqrt((i + 0.5f) / drops);
+                Vector3 drop = point + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * dist;
+                Vfx.Impact(drop, style, ability.radius * 0.6f);
                 foreach (var enemy in Combat.EnemiesInRadius(point, ability.radius, caster.Team))
                 {
                     var request = Request(caster, ability);
-                    request.Falloff = SpecialFalloff.Multiplier(Combat.FlatDistance(enemy.transform.position, point), ability.radius);
+                    // Queda medida a partir de onde a adaga caiu, dentro da área toda da especial.
+                    request.Falloff = SpecialFalloff.Multiplier(Combat.FlatDistance(enemy.transform.position, drop), ability.radius);
                     capUsed.TryGetValue(enemy, out float used);
                     request.SpecialCapUsed = used;
                     float dealt = Combat.Hit(caster, enemy, request);

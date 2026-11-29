@@ -191,7 +191,6 @@ namespace Arena.Core.Tests
         }
 
         [Test]
-        [Ignore("Bug relatado: Buy aceita id nulo ou vazio e desconta a moeda (o construtor descarta esses ids). Tirar o Ignore quando corrigir.")]
         public void CompraComIdVazioNaoDescontaMoeda()
         {
             var p = new PlayerProfile(500);

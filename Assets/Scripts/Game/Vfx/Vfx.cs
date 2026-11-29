@@ -75,12 +75,15 @@ namespace Arena.Game
         private static Mesh _arc, _ring;
 
         /// <summary>Começo do golpe: pose do corpo, rastro e o corte na frente.</summary>
-        public static void Cast(Champion caster, VfxStyle style, float reach, float angle = 120f)
+        /// <param name="mirror">Corte no sentido contrário (o segundo corte das Lâminas Cruzadas forma o X).</param>
+        /// <param name="duration">Duração da pose do corpo.</param>
+        public static void Cast(Champion caster, VfxStyle style, float reach, float angle = 120f, bool mirror = false,
+            float duration = ChampionRig.DefaultDuration)
         {
             if (caster == null || !caster.VisibleToLocal) return;
-            caster.Rig?.Play(style.Pose);
+            if (caster.Rig != null) caster.Rig.Play(style.Pose, duration);
             if (style.Trail) Afterimage(caster, style.Color);
-            if (style.Swing == "arc") Arc(caster.transform, style, reach, angle);
+            if (style.Swing == "arc") Arc(caster.transform, style, reach, angle, mirror);
             else if (style.Swing == "thrust") Thrust(caster.transform, style, reach);
         }
 
@@ -122,9 +125,29 @@ namespace Arena.Game
             caster.StartCoroutine(AfterimageRoutine(rig, color));
         }
 
+        /// <summary>Rastro entre dois pontos (teleporte): as cópias ficam espalhadas pelo caminho, da origem ao destino.</summary>
+        public static void AfterimageLine(Champion caster, Vector3 from, Vector3 to, Color color)
+        {
+            var rig = caster.Rig;
+            if (rig == null || !rig.gameObject.activeInHierarchy) return;
+            const int copies = 4;
+            for (int i = 0; i < copies; i++)
+            {
+                float t = i / (float)(copies - 1);
+                Vector3 p = Vector3.Lerp(from, to, t);
+                p.y = ArenaGround.HeightAt(p) + (rig.transform.position.y - caster.transform.position.y);
+                var ghost = Object.Instantiate(rig.gameObject, p, rig.transform.rotation);
+                Object.Destroy(ghost.GetComponent<ChampionRig>());
+                var mat = Prims.TransparentMaterial(new Color(color.r, color.g, color.b, 0.35f));
+                foreach (var r in ghost.GetComponentsInChildren<Renderer>()) r.sharedMaterial = mat;
+                Fade.Add(ghost, 0.2f + 0.06f * i, mat, 0.35f);
+            }
+        }
+
         private static System.Collections.IEnumerator AfterimageRoutine(ChampionRig rig, Color color)
         {
-            for (int i = 0; i < 4 && rig != null; i++)
+            // Para se o personagem morreu (o modelo fica inativo): nada de fantasmas depois da morte.
+            for (int i = 0; i < 4 && rig != null && rig.gameObject.activeInHierarchy; i++)
             {
                 var ghost = Object.Instantiate(rig.gameObject, rig.transform.position, rig.transform.rotation);
                 Object.Destroy(ghost.GetComponent<ChampionRig>());
@@ -136,7 +159,7 @@ namespace Arena.Game
         }
 
         /// <summary>Meia-lua do corte, girando rápido na frente do personagem.</summary>
-        public static void Arc(Transform owner, VfxStyle style, float reach, float angle)
+        public static void Arc(Transform owner, VfxStyle style, float reach, float angle, bool mirror = false)
         {
             if (_arc == null) _arc = BuildArc();
             var go = new GameObject("Corte");
@@ -148,20 +171,29 @@ namespace Arena.Game
             var mat = Prims.TransparentMaterial(style.Color);
             go.AddComponent<MeshRenderer>().sharedMaterial = mat;
             float half = Mathf.Clamp(angle, 40f, 360f) * 0.5f;
+            // Corte espelhado: inclinado e girando no sentido contrário, junto com o anterior forma o X.
+            if (mirror) go.transform.localRotation = Quaternion.Euler(0f, 0f, 30f);
             var f = Fade.Add(go, 0.22f, mat, 0.8f);
-            f.SpinFrom = -half; f.SpinTo = half;
+            f.SpinFrom = mirror ? half : -half;
+            f.SpinTo = mirror ? -half : half;
         }
 
-        /// <summary>Estocada: um traço fino que dispara para frente.</summary>
+        /// <summary>Estocada: um traço fino que dispara para frente, preso na mão e crescendo só para frente.</summary>
         public static void Thrust(Transform owner, VfxStyle style, float reach)
         {
-            var go = Prims.Create(PrimitiveType.Cube, "Estocada", owner.position, Vector3.one, Color.white, owner, false);
-            go.transform.localPosition = new Vector3(0.3f, 1.1f, reach * 0.5f);
-            go.transform.localRotation = Quaternion.identity;
-            go.transform.localScale = new Vector3(0.08f, 0.08f, reach) * style.Scale;
+            // O pivô fica na mão; o traço é filho dele, deslocado meia unidade para frente. Escalar o pivô estica só para frente.
+            var pivot = new GameObject("Estocada").transform;
+            pivot.SetParent(owner, false);
+            pivot.localPosition = new Vector3(0.3f, 1.1f, 0.2f);
+            pivot.localRotation = Quaternion.identity;
+            var bar = Prims.Create(PrimitiveType.Cube, "Traço", owner.position, Vector3.one, Color.white, pivot, false);
+            bar.transform.localPosition = new Vector3(0f, 0f, 0.5f);
+            bar.transform.localRotation = Quaternion.identity;
+            bar.transform.localScale = Vector3.one;
+            pivot.localScale = new Vector3(0.08f, 0.08f, Mathf.Max(0.5f, reach)) * style.Scale;
             var mat = Prims.TransparentMaterial(style.Accent);
-            go.GetComponent<Renderer>().sharedMaterial = mat;
-            var f = Fade.Add(go, 0.18f, mat, 0.9f);
+            bar.GetComponent<Renderer>().sharedMaterial = mat;
+            var f = Fade.Add(pivot.gameObject, 0.18f, mat, 0.9f);
             f.Grow = new Vector3(0f, 0f, 0.4f);
         }
 

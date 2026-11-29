@@ -662,7 +662,7 @@ namespace Arena.Game
                         else
                         {
                             float h = Range(2f, 2.4f);
-                            _mesh.Rock(c, new Vector3(o.Size.x, h, o.Size.y), q, Vary(_t.Rock, 0.08f), NextSeed(), 2, 0.25f);
+                            _mesh.Rock(c, new Vector3(o.Size.x * 0.8f, h, o.Size.y * 0.8f), q, Vary(_t.Rock, 0.08f), NextSeed(), 2, 0.25f); // 80%: com a rugosidade, o visual não passa do colisor
                             _mesh.Rock(c + Vector3.up * (h * 0.72f), new Vector3(o.Size.x * 0.8f, 0.5f, o.Size.y * 0.8f), Yaw(Range(0f, 360f)),
                                 Vary(_t.RockAlt, 0.1f), NextSeed(), 1, 0.2f);
                         }
@@ -926,9 +926,9 @@ namespace Arena.Game
                         Vector3 e = PerimeterPoint(c, sx, sz, d, out Vector3 outward);
                         if (AtRampMouth(pl, e)) continue;
                         float rh = h * Range(0.85f, 1.2f);
-                        _mesh.Rock(e + outward * 0.1f, new Vector3(Range(0.8f, 1.2f), rh, Range(0.7f, 1f)), Yaw(Range(0f, 360f)), Vary(_t.Rock, 0.12f), NextSeed(), 1, 0.3f);
+                        _mesh.Rock(e - outward * 0.3f, new Vector3(Range(0.8f, 1.2f), rh, Range(0.7f, 1f)), Yaw(Range(0f, 360f)), Vary(_t.Rock, 0.12f), NextSeed(), 1, 0.3f);
                         if (_t.Style == MapStyle.BosqueDoVeu && Chance(0.5f))
-                            _mesh.Rock(e + outward * 0.1f + Vector3.up * (rh * 0.8f), new Vector3(0.8f, 0.25f, 0.7f), Yaw(Range(0f, 360f)), Vary(_t.RockAlt, 0.1f), NextSeed(), 1, 0.2f);
+                            _mesh.Rock(e - outward * 0.3f + Vector3.up * (rh * 0.8f), new Vector3(0.8f, 0.25f, 0.7f), Yaw(Range(0f, 360f)), Vary(_t.RockAlt, 0.1f), NextSeed(), 1, 0.2f);
                     }
                 }
                 if (_t.Style == MapStyle.BrasaFria)

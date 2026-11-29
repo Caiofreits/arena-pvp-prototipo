@@ -46,7 +46,9 @@ namespace Arena.Game
                     if (slowOnHit > 0f && request.Kind == DamageKind.BasicAttack) target.Status.AddSlow(slowOnHit, 1.5f);
                 }
                 if (attackerChampion != null) attackerChampion.AfterDealDamage(target, dealt, request, result.Crit);
-                FloatingText.Spawn(target.transform.position, dealt, result.Crit, request.Kind);
+                // Número de dano só sobre quem o jogador enxerga: senão o número entrega o inimigo escondido no arbusto.
+                if (!(target is Champion tc) || tc.VisibleToLocal)
+                    FloatingText.Spawn(target.transform.position, dealt, result.Crit, request.Kind);
             }
             return dealt;
         }
@@ -68,14 +70,39 @@ namespace Arena.Game
             return list;
         }
 
-        /// <summary>Alvo mais próximo no alcance, com prioridade para heróis (mira automática do GDD).</summary>
+        /// <summary>Alvo mais próximo no alcance, com prioridade para heróis (mira automática do GDD). Não aloca: roda todo quadro.</summary>
         public static Damageable NearestEnemy(Vector3 from, float range, int team)
         {
             // A mira automática não acerta herói que o time não enxerga (névoa de guerra); golpes em área acertam.
-            var enemies = EnemiesInRadius(from, range, team);
-            enemies.RemoveAll(e => e is Champion c && !VisionSystem.IsVisibleTo(team, c));
-            foreach (var e in enemies) if (e.IsHero) return e;
-            return enemies.Count > 0 ? enemies[0] : null;
+            Damageable bestHero = null, bestAny = null;
+            float heroDist = float.MaxValue, anyDist = float.MaxValue;
+            int count = Physics.OverlapSphereNonAlloc(from, range, Buffer, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                var d = Buffer[i].GetComponentInParent<Damageable>();
+                if (d == null || d.Team == team || !d.IsTargetableBy(team)) continue;
+                if (d is Champion c && !VisionSystem.IsVisibleTo(team, c)) continue;
+                float dist = (d.transform.position - from).sqrMagnitude;
+                if (d.IsHero && dist < heroDist) { bestHero = d; heroDist = dist; }
+                if (dist < anyDist) { bestAny = d; anyDist = dist; }
+            }
+            return bestHero != null ? bestHero : bestAny;
+        }
+
+        /// <summary>Inimigo mais próximo num raio, sem filtro de visão e sem alocar (investidas e projéteis, todo quadro).</summary>
+        public static Damageable FirstEnemyInRadius(Vector3 center, float radius, int team)
+        {
+            Damageable best = null;
+            float bestDist = float.MaxValue;
+            int count = Physics.OverlapSphereNonAlloc(center, radius, Buffer, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                var d = Buffer[i].GetComponentInParent<Damageable>();
+                if (d == null || d.Team == team || !d.IsTargetableBy(team)) continue;
+                float dist = (d.transform.position - center).sqrMagnitude;
+                if (dist < bestDist) { best = d; bestDist = dist; }
+            }
+            return best;
         }
 
         public static float FlatDistance(Vector3 a, Vector3 b)

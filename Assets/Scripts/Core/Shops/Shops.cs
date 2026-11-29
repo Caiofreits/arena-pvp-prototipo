@@ -45,6 +45,8 @@ namespace Arena.Core
         Claimable,
         Expired,
         Destroyed,
+        /// <summary>A entrega terminou mas o item não cabia mais (inventário cheio, nível 3, segundo mítico): o gold volta.</summary>
+        Refunded,
     }
 
     /// <summary>
@@ -90,6 +92,22 @@ namespace Arena.Core
                 if (ClaimTimeLeft <= 0f) State = PurchaseState.Expired;
             }
             return false;
+        }
+
+        /// <summary>
+        /// Põe o item no inventário do comprador quando a entrega termina. Se não couber mais
+        /// (algo mudou durante a entrega), a compra vira <see cref="PurchaseState.Refunded"/> e quem chama devolve o gold.
+        /// </summary>
+        public AddResult Deliver(Inventory buyerInventory)
+        {
+            if (State != PurchaseState.Delivered || buyerInventory == null)
+            {
+                if (State == PurchaseState.Delivered) State = PurchaseState.Refunded;
+                return AddResult.NoFreeSlot;
+            }
+            var result = buyerInventory.Add(Item, GoldPaid);
+            if (result != AddResult.Added && result != AddResult.Upgraded) State = PurchaseState.Refunded;
+            return result;
         }
 
         public void OnBuyerDied()

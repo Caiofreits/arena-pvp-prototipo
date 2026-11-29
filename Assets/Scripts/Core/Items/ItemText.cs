@@ -81,6 +81,15 @@ namespace Arena.Core
             return lines;
         }
 
+        /// <summary>Quanto cada atributo ganha ao melhorar o item um nível (+25% do valor base), ex.: "Dano +4, Crítico +1,3%".</summary>
+        public static string UpgradeGainText(ItemDefinition item)
+        {
+            var parts = new List<string>();
+            foreach (var s in item.Stats)
+                parts.Add(StatName(s.Stat) + " " + FormatValue(s.Stat, s.Value * Inventory.UpgradeBonusPerLevel));
+            return string.Join(", ", parts);
+        }
+
         private static string Round(float value, int decimals)
         {
             double rounded = Math.Round(value, decimals, MidpointRounding.AwayFromZero);

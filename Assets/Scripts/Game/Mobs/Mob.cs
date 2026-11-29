@@ -71,6 +71,12 @@ namespace Arena.Game
         private bool _returning;
         private GameObject _body;
 
+        /// <summary>Mobs vivos na cena (o bot percorre esta lista em vez de procurar na cena toda).</summary>
+        public static readonly System.Collections.Generic.List<Mob> All = new System.Collections.Generic.List<Mob>();
+
+        private void OnEnable() => All.Add(this);
+        private void OnDisable() => All.Remove(this);
+
         public static Mob Spawn(MobKind kind, Vector3 position, Transform parent, ShopStation guardedShop = null)
         {
             var go = new GameObject("Mob " + kind);
@@ -182,17 +188,21 @@ namespace Arena.Game
                 Type = DamageType.Physical,
                 Crit = crit,
             });
-            FloatingText.Spawn(target.transform.position, dealt, crit, DamageKind.Mob);
+            if (!(target is Champion tc) || tc.VisibleToLocal) FloatingText.Spawn(target.transform.position, dealt, crit, DamageKind.Mob);
         }
 
         private System.Collections.IEnumerator AdvancedAoe()
         {
             Vector3 center = transform.position;
-            GroundTelegraph.Show(center, AdvancedAoeRadius, 1f, new Color(1f, 0.2f, 0.2f));
+            // Sem o miolo das especiais: o golpe do guardião tira 35% em todo o disco, sem queda na borda.
+            GroundTelegraph.Show(center, AdvancedAoeRadius, 1f, new Color(1f, 0.2f, 0.2f), false);
             yield return new WaitForSeconds(1f);
             if (IsDead) yield break;
             foreach (var enemy in Combat.EnemiesInRadius(center, AdvancedAoeRadius, Team, heroesOnly: true))
             {
+                // A busca é uma esfera 3D que pega qualquer pedaço da cápsula: confere o centro no disco desenhado.
+                if (Combat.FlatDistance(enemy.transform.position, center) > AdvancedAoeRadius ||
+                    Mathf.Abs(enemy.transform.position.y - center.y) > 1.5f) continue;
                 // Nunca mata de uma vez quem está com vida alta: no máximo 35% da vida máxima.
                 float dealt = enemy.ReceiveDamage(new DamageInfo
                 {
@@ -201,7 +211,7 @@ namespace Arena.Game
                     Kind = DamageKind.Mob,
                     Type = DamageType.True,
                 });
-                FloatingText.Spawn(enemy.transform.position, dealt, false, DamageKind.Mob);
+                if (!(enemy is Champion ec) || ec.VisibleToLocal) FloatingText.Spawn(enemy.transform.position, dealt, false, DamageKind.Mob);
             }
         }
 
@@ -225,6 +235,10 @@ namespace Arena.Game
             _body.SetActive(true);
             GetComponent<Collider>().enabled = true;
             _returning = false;
+            // Timers zerados: um guardião que morreu com o golpe em área quase pronto não o solta ao renascer.
+            _target = null;
+            _attackTimer = 0f;
+            _aoeTimer = Random.Range(6f, 8f);
         }
 
         /// <summary>Mobs são neutros: qualquer time pode atacá-los.</summary>

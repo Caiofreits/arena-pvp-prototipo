@@ -168,10 +168,13 @@ namespace Arena.Game
             return true;
         }
 
+        /// <summary>Um frasco está curando agora.</summary>
+        public bool FlaskActive => _flask != null;
+
         public bool UseConsumable()
         {
-            if (IsDead || !Inventory.UseConsumable()) return false;
-            if (_flask != null) StopCoroutine(_flask);
+            // Um frasco por vez: usar outro por cima jogaria fora o que ainda faltava curar.
+            if (IsDead || _flask != null || !Inventory.UseConsumable()) return false;
             _flask = StartCoroutine(FlaskRoutine());
             return true;
         }
@@ -203,19 +206,29 @@ namespace Arena.Game
             if (_shieldItemCooldown > 0f) _shieldItemCooldown -= dt;
             if (_eclipseCooldown > 0f) _eclipseCooldown -= dt;
 
+            if (_faceLock > 0f) _faceLock -= dt;
+            if (_push.sqrMagnitude > 0f) _push = Vector3.MoveTowards(_push, Vector3.zero, 12f * dt);
             if (!Busy) Move(dt);
+            else if (Rig != null) Rig.MoveAmount = 0f;
+            TurnTowardsFacing(dt);
             if (_attackHeld) TryBasicAttack();
             _passives.Tick(dt);
         }
+
+        private const float TurnSpeed = 900f;
+        /// <summary>Tempo em que o personagem continua virado para o alvo depois de um golpe.</summary>
+        private const float AttackFaceLock = 0.3f;
+        private float _faceLock;
 
         private void Move(float dt)
         {
             Vector3 dir = new Vector3(_moveInput.x, 0f, _moveInput.y);
             Vector3 velocity = dir * MoveSpeed + _push;
-            _push = Vector3.MoveTowards(_push, Vector3.zero, 12f * dt);
-            if (dir.sqrMagnitude > 0.01f)
+            bool moving = dir.sqrMagnitude > 0.01f;
+            if (moving)
             {
-                Face(dir);
+                // Logo depois de um golpe o corpo continua virado para o alvo, para o corte não sair de costas.
+                if (_faceLock <= 0f) Face(dir, false);
                 StillTime = 0f;
                 if (_passives.SombraActive) RevealSelf();
             }
@@ -223,15 +236,24 @@ namespace Arena.Game
             {
                 StillTime += dt;
             }
+            if (Rig != null) Rig.MoveAmount = moving ? _moveInput.magnitude : 0f;
             _controller.SimpleMove(velocity);
         }
 
-        public void Face(Vector3 dir)
+        /// <param name="instant">Golpes viram na hora; andar vira com velocidade máxima, sem saltos de 180°.</param>
+        public void Face(Vector3 dir, bool instant = true)
         {
             dir.y = 0f;
             if (dir.sqrMagnitude < 0.0001f) return;
             Facing = dir.normalized;
-            transform.rotation = Quaternion.LookRotation(Facing, Vector3.up);
+            if (instant) transform.rotation = Quaternion.LookRotation(Facing, Vector3.up);
+        }
+
+        private void TurnTowardsFacing(float dt)
+        {
+            var target = Quaternion.LookRotation(Facing, Vector3.up);
+            if (transform.rotation != target)
+                transform.rotation = Quaternion.RotateTowards(transform.rotation, target, TurnSpeed * dt);
         }
 
         private void TryBasicAttack()
@@ -240,15 +262,26 @@ namespace Arena.Game
             var target = Combat.NearestEnemy(transform.position, BasicRange + 0.5f, Team);
             if (target == null) return;
             Face(target.transform.position - transform.position);
+            _faceLock = AttackFaceLock;
             BasicCooldownLeft = AttackInterval;
-            var request = DamageRequest.Create(BasicDamage, BasicType, DamageKind.BasicAttack);
             OnAttackAction();
+            StartCoroutine(BasicAttackRoutine(target));
+        }
+
+        /// <summary>O dano do básico sai quando a arma desce (no meio da animação), não no primeiro quadro.</summary>
+        private IEnumerator BasicAttackRoutine(Damageable target)
+        {
             var style = BasicStyle;
-            Vfx.Cast(this, style, BasicRange, 100f);
+            // Com velocidade de ataque alta a animação encurta para caber no intervalo entre golpes.
+            float duration = Mathf.Min(ChampionRig.DefaultDuration, AttackInterval * 0.9f);
+            Vfx.Cast(this, style, BasicRange, 100f, false, duration);
+            yield return new WaitForSeconds(ChampionRig.StrikeFraction * duration);
+            if (IsDead || target == null || target.IsDead) yield break;
             if (BasicRange > 4f && VisibleToLocal)
                 Vfx.Beam(transform.position + Vector3.up * 1.2f + Facing * 0.5f, target.transform.position + Vector3.up, style);
+            var request = DamageRequest.Create(BasicDamage, BasicType, DamageKind.BasicAttack);
             Combat.Hit(this, target, request);
-            Vfx.Impact(target.transform.position, style, 0.6f);
+            if (!(target is Champion tc) || tc.VisibleToLocal) Vfx.Impact(target.transform.position, style, 0.6f);
         }
 
         /// <summary>Atacar encerra a proteção ao renascer e revela quem estava invisível.</summary>
@@ -262,7 +295,8 @@ namespace Arena.Game
         {
             if (_controller == null) _controller = GetComponent<CharacterController>();
             _controller.enabled = false;
-            transform.position = new Vector3(position.x, 0f, position.z);
+            // Altura do chão no ponto (platôs e rampas), senão o personagem aparece dentro do bloco do platô.
+            transform.position = new Vector3(position.x, ArenaGround.HeightAt(position), position.z);
             _controller.enabled = true;
         }
 
@@ -339,6 +373,7 @@ namespace Arena.Game
                 }
             }
             if (info.Kind != DamageKind.Bleed && Status.Invisible) RevealSelf();
+            if (info.Kind != DamageKind.Bleed && Rig != null && !IsDead) Rig.Flinch();
             _passives.OnTookDamage(info);
 
             if (Inventory.HasEffect("escudo_automatico") && _shieldItemCooldown <= 0f && !IsDead &&
@@ -403,26 +438,56 @@ namespace Arena.Game
                 StopCoroutine(_flask);
                 _flask = null;
             }
-            SetVisible(false);
             _controller.enabled = false;
+            if (Rig != null) Rig.ResetPose();
+            _deathFall = StartCoroutine(DeathFall());
+        }
+
+        private Coroutine _deathFall;
+
+        /// <summary>Animação curta de queda antes de o corpo sumir.</summary>
+        private IEnumerator DeathFall()
+        {
+            const float duration = 0.35f;
+            float t = 0f;
+            while (t < duration && _visual != null)
+            {
+                t += Time.deltaTime;
+                float k = Mathf.Clamp01(t / duration);
+                _visual.localRotation = Quaternion.Euler(-85f * k * k, 0f, 0f);
+                _visual.localPosition = new Vector3(0f, -0.3f * k, 0f);
+                yield return null;
+            }
+            SetVisible(false);
+            _deathFall = null;
         }
 
         public void Respawn(float protection)
         {
+            // Revela antes de limpar os efeitos: se morreu invisível, a Sombra Imóvel precisa saber que acabou.
+            RevealSelf();
             Status.Clear();
             Recalculate();
             ResetHealth(MaxHealth);
             Teleport(SpawnPoint);
             _recentAttackers.Clear();
             NextHitBonus = 0f;
+            StillTime = 0f;
+            _faceLock = 0f;
             _push = Vector3.zero;
+            if (_deathFall != null) { StopCoroutine(_deathFall); _deathFall = null; }
             SetVisible(true);
+            if (Rig != null) Rig.ResetPose();
             Status.SetSpawnProtection(protection);
+            if (IsLocalPlayer) FollowCamera.SnapToTarget();
         }
 
         private void SetVisible(bool visible)
         {
-            if (_visual != null) _visual.gameObject.SetActive(visible);
+            if (_visual == null) return;
+            _visual.localRotation = Quaternion.identity;
+            _visual.localPosition = Vector3.zero;
+            _visual.gameObject.SetActive(visible);
         }
 
         private void LateUpdate()

@@ -93,10 +93,12 @@ namespace Arena.Core
             amount *= 1f - EffectiveArmor(attacker, target, request.Type);
 
             float falloff = request.Falloff <= 0f ? 0f : Math.Min(1f, request.Falloff);
-            if (request.Kind == DamageKind.Special && !request.TargetIsMob)
+            bool cappedSpecial = request.Kind == DamageKind.Special && !request.TargetIsMob;
+            float capLeft = float.MaxValue;
+            if (cappedSpecial)
             {
                 // Teto: no epicentro, no máximo 85% da vida máxima do alvo (já depois da armadura).
-                float capLeft = Math.Max(0f, targetMaxHealth * SpecialCapOfMaxHealth - Math.Max(0f, request.SpecialCapUsed));
+                capLeft = Math.Max(0f, targetMaxHealth * SpecialCapOfMaxHealth - Math.Max(0f, request.SpecialCapUsed));
                 amount = Math.Min(amount, capLeft);
             }
             amount *= falloff;
@@ -108,6 +110,9 @@ namespace Arena.Core
                 float bleed = attacker.Get(StatType.Bleed) + request.ExtraBleed;
                 bleed *= request.BleedMultiplier <= 0f ? 1f : request.BleedMultiplier;
                 result.BleedTotal = amount * bleed * (1f - Clamp01(target.Get(StatType.AntiBleed)));
+                // O sangramento de uma especial entra no mesmo teto de 85%: golpe + sangramento nunca passam dele.
+                if (cappedSpecial)
+                    result.BleedTotal = Math.Min(result.BleedTotal, Math.Max(0f, capLeft * falloff - amount));
             }
 
             float lifesteal = attacker.Get(StatType.Lifesteal);

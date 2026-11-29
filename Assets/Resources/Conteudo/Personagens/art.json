@@ -28,7 +28,7 @@
     "description": "Mago que já viveu muitas vidas e controla áreas à distância com runas.",
     "price": 450,
     "model": {
-      "height": 1.95,
+      "height": 2.1,
       "parts": [
         {"name": "manto", "shape": "cylinder", "pos": [0, 0.5, 0], "scale": [0.75, 0.5, 0.75], "color": "#2A4F80", "bone": "raiz"},
         {"name": "tronco", "shape": "cube", "pos": [0, 1.15, 0], "scale": [0.6, 0.6, 0.38], "color": "#3D7DC8", "bone": "tronco"},

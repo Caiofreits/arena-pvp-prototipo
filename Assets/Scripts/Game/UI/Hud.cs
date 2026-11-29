@@ -196,7 +196,8 @@ namespace Arena.Game
                         new GUIStyle(_small) { alignment = TextAnchor.LowerRight, fontStyle = FontStyle.Bold });
             }
 
-            // Painel de detalhes ao lado do inventário.
+            // Painel de detalhes ao lado do inventário (fecha ao morrer).
+            if (Player.IsDead) _inspected = null;
             if (_inspected != null && !IsOwned(Player.Inventory.Items, _inspected)) _inspected = null;
             static bool IsOwned(System.Collections.Generic.IReadOnlyList<OwnedItem> list, OwnedItem item)
             {
@@ -244,9 +245,13 @@ namespace Arena.Game
             {
                 if (o.State != PurchaseState.Claimable) continue;
                 bool usable = !o.Item.ClassRestriction.HasValue || o.Item.ClassRestriction.Value == Player.Class;
+                string blocked = usable ? WhyCannotClaim(shop, o) : null;
+                GUI.enabled = blocked == null;
                 if (GUI.Button(new Rect(rect.x + 12 * S, y, gridWidth, 28 * S),
-                        (usable ? "Resgatar " : "Destruir ") + o.Item.Name + " (" + Mathf.CeilToInt(o.ClaimTimeLeft) + " s)", _button))
+                        (usable ? "Resgatar " : "Destruir ") + o.Item.Name + " (" + Mathf.CeilToInt(o.ClaimTimeLeft) + " s)" +
+                        (blocked != null ? "  —  " + blocked : ""), _button))
                     shop.TryClaim(Player, o);
+                GUI.enabled = true;
                 y += 32 * S;
             }
 
@@ -320,12 +325,13 @@ namespace Arena.Game
                 GUI.Label(new Rect(r.x + 8 * S, y, r.width - 8 * S, 22 * S), "• Sem atributos", _small);
                 y += 21 * S;
             }
-            if (owned != null && level < Inventory.MaxItemLevel)
+            if (owned != null && level < Inventory.MaxItemLevel && item.Stats.Count > 0)
             {
-                var next = ItemText.StatLines(item, level + 1);
-                GUI.Label(new Rect(r.x, y + 4 * S, r.width, 22 * S), "Melhorando (nível " + (level + 1) + "): " +
-                    (next.Count > 0 ? next[0].Replace(" (principal)", "") : ""), _small);
-                y += 26 * S;
+                // O ganho de cada atributo ao subir de nível (antes mostrava o total do principal no lugar do ganho).
+                string gain = "Melhorando (nível " + (level + 1) + "): " + ItemText.UpgradeGainText(item);
+                float gh = _small.CalcHeight(new GUIContent(gain), r.width);
+                GUI.Label(new Rect(r.x, y + 4 * S, r.width, gh), gain, _small);
+                y += gh + 6 * S;
             }
             if (!string.IsNullOrEmpty(item.Description))
             {
@@ -334,13 +340,8 @@ namespace Arena.Game
                 y += dh + 6 * S;
             }
 
-            if (shop == null)
-            {
-                if (owned != null)
-                    GUI.Label(new Rect(r.x, r.yMax - 22 * S, r.width, 22 * S),
-                        "Vende por " + Mathf.RoundToInt(owned.GoldInvested * Inventory.SellFraction) + " gold", _small);
-                return;
-            }
+            // Ainda não existe venda no jogo, então o painel não promete um valor de venda.
+            if (shop == null) return;
 
             string reason = shop.WhyCannotBuy(Player, item);
             int price = Player.Inventory.PriceFor(item);
@@ -351,6 +352,19 @@ namespace Arena.Game
             if (GUI.Button(new Rect(r.x, r.yMax - 48 * S, r.width, 48 * S), action + "  ·  " + price + " gold", _button))
                 shop.TryBuy(Player, item);
             GUI.enabled = true;
+        }
+
+        /// <summary>Por que o jogador não consegue resgatar o item deixado no baú, ou nulo se consegue.</summary>
+        private string WhyCannotClaim(ShopStation shop, PurchaseOrder order)
+        {
+            if (shop.ActiveOrderOf(Player) != null) return "espere sua compra chegar";
+            switch (Player.Inventory.CanAdd(order.Item))
+            {
+                case AddResult.NoFreeSlot: return "sem espaço livre";
+                case AddResult.MaxLevel: return "já está no nível 3";
+                case AddResult.MythicLimit: return "só 1 mítico por vez";
+                default: return null;
+            }
         }
 
         private static string SlotShort(SlotType slot)

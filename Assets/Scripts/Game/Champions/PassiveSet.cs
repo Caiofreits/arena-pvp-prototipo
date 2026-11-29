@@ -23,6 +23,7 @@ namespace Arena.Game
         private readonly HashSet<string> _ids = new HashSet<string>();
         private readonly Dictionary<string, float> _cooldowns = new Dictionary<string, float>();
         private readonly List<float> _recentHits = new List<float>();
+        private readonly List<string> _keys = new List<string>();
 
         private Damageable _instinctTarget;
         private float _instinctTime;
@@ -45,9 +46,14 @@ namespace Arena.Game
 
         public void Tick(float dt)
         {
-            var keys = new List<string>(_cooldowns.Keys);
-            foreach (var k in keys) _cooldowns[k] -= dt;
+            // Lista de chaves reutilizada: nada de lista nova por quadro.
+            _keys.Clear();
+            foreach (var k in _cooldowns.Keys) _keys.Add(k);
+            for (int i = 0; i < _keys.Count; i++) _cooldowns[_keys[i]] -= dt;
             if (_instinctTime > 0f) _instinctTime -= dt;
+
+            // A invisibilidade da Sombra pode acabar por fora (renascer, limpeza de efeitos): destrava a passiva.
+            if (SombraActive && !_owner.Status.Invisible) OnRevealed();
 
             // Sombra Imóvel: invisível depois de 3 s parada.
             if (Ready(SombraImovel) && !SombraActive && _owner.StillTime >= 3f && !_owner.Status.Invisible)

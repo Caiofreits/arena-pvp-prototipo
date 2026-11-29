@@ -34,7 +34,7 @@ Shader "Arena/VertexLit"
         {
             o.Albedo = IN.color.rgb * _Color.rgb;
             half wave = sin(_Time.y * _PulseSpeed + IN.worldPos.x * 0.7 + IN.worldPos.z * 0.45);
-            half pulse = 1.0 - _PulseAmount + _PulseAmount * wave;
+            half pulse = 1.0 - _PulseAmount * (0.5 - 0.5 * wave); // entre 1 - A e 1: nunca negativo
             o.Emission = IN.color.rgb * IN.color.a * _EmissionBoost * pulse;
         }
         ENDCG

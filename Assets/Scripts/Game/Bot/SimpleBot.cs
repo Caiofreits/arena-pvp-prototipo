@@ -43,11 +43,17 @@ namespace Arena.Game
         private void Think()
         {
             float hp = _self.Health / _self.MaxHealth;
-            if (hp < 0.35f && _self.Inventory.Consumables > 0) _self.UseConsumable();
+            // Um frasco por vez (antes gastava os 3 em 0,4 s e só o último curava).
+            if (hp < 0.35f && _self.Inventory.Consumables > 0 && !_self.FlaskActive) _self.UseConsumable();
             if (hp < 0.25f) _retreating = true;
             if (hp > 0.7f) _retreating = false;
 
             var enemy = NearestEnemyHero(10f);
+            // Não há cura na base: chegando lá sem inimigo por perto, para de fugir e volta a jogar
+            // (antes ficava parado no renascimento até a partida acabar).
+            if (_retreating && enemy == null && !_self.FlaskActive &&
+                Combat.FlatDistance(transform.position, _self.SpawnPoint) < 3f)
+                _retreating = false;
             if (_retreating)
             {
                 _self.SetAttackHeld(enemy != null && Combat.FlatDistance(enemy.transform.position, transform.position) < _self.BasicRange);
@@ -95,6 +101,8 @@ namespace Arena.Game
                 if (shop == null) return false;
                 if (shop.InRange(_self))
                 {
+                    // Parado no baú não ataca: a mira automática pegaria os guardas e os acordaria.
+                    _self.SetAttackHeld(false);
                     _self.SetMoveInput(Vector2.zero);
                     _hasDestination = false;
                     if (shop.ActiveOrderOf(_self) == null) shop.TryBuy(_self, item);
@@ -113,7 +121,7 @@ namespace Arena.Game
         {
             Mob best = null;
             float bestDistance = float.MaxValue;
-            foreach (var mob in FindObjectsByType<Mob>(FindObjectsSortMode.None))
+            foreach (var mob in Mob.All)
             {
                 if (mob.IsDead || mob.GuardedShop != null) continue;
                 float d = Combat.FlatDistance(mob.transform.position, transform.position);

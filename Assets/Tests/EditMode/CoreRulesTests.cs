@@ -143,6 +143,7 @@ namespace Arena.Core.Tests
         {
             var inv = new Inventory(ChampionClass.Berserker);
             var item = Item("a", SlotType.Normal, Rarity.Comum);
+            item.Price = 400;
             item.Stats.Add(new StatEntry(StatType.Damage, 20f));
             inv.Add(item, 400);
             Assert.AreEqual(200, inv.PriceFor(item));

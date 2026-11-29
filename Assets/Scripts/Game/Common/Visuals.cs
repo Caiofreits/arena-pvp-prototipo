@@ -50,7 +50,20 @@ namespace Arena.Game
     {
         private float _life;
 
-        public static GroundTelegraph Show(Vector3 center, float radius, float duration, Color color)
+        // Materiais compartilhados por cor: os avisos não mudam de cor nem de transparência, então não
+        // é preciso um material novo por aviso (antes eram 2 por aviso, nunca destruídos).
+        private static readonly Dictionary<Color, Material> Materials = new Dictionary<Color, Material>();
+
+        private static Material SharedMaterial(Color color)
+        {
+            if (Materials.TryGetValue(color, out var m) && m != null) return m;
+            m = Prims.TransparentMaterial(color);
+            Materials[color] = m;
+            return m;
+        }
+
+        /// <param name="showCore">Destaca o miolo de 1 m onde as especiais dão dano cheio. Desligado em golpes sem queda na borda.</param>
+        public static GroundTelegraph Show(Vector3 center, float radius, float duration, Color color, bool showCore = true)
         {
             var root = new GameObject("Aviso");
             // Em cima do relevo: sobre um platô o aviso fica no topo, não escondido dentro dele.
@@ -59,7 +72,11 @@ namespace Arena.Game
             Destroy(disc.GetComponent<Collider>());
             disc.transform.SetParent(root.transform, false);
             disc.transform.localScale = new Vector3(radius * 2f, 0.01f, radius * 2f);
-            disc.GetComponent<Renderer>().material = Prims.TransparentMaterial(new Color(color.r, color.g, color.b, 0.25f));
+            disc.GetComponent<Renderer>().sharedMaterial = SharedMaterial(new Color(color.r, color.g, color.b, 0.25f));
+
+            var t = root.AddComponent<GroundTelegraph>();
+            t._life = Mathf.Max(0.15f, duration);
+            if (!showCore) return t;
 
             var core = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             Destroy(core.GetComponent<Collider>());
@@ -67,10 +84,7 @@ namespace Arena.Game
             core.transform.localPosition = new Vector3(0f, 0.005f, 0f);
             float coreDiameter = Mathf.Min(radius * 2f, SpecialFalloff.CenterRadius * 2f);
             core.transform.localScale = new Vector3(coreDiameter, 0.01f, coreDiameter);
-            core.GetComponent<Renderer>().material = Prims.TransparentMaterial(new Color(color.r, color.g, color.b, 0.55f));
-
-            var t = root.AddComponent<GroundTelegraph>();
-            t._life = Mathf.Max(0.15f, duration);
+            core.GetComponent<Renderer>().sharedMaterial = SharedMaterial(new Color(color.r, color.g, color.b, 0.55f));
             return t;
         }
 

@@ -31,7 +31,7 @@ namespace Arena.Core.Tests
         public void GoldDeAbatePorNivelDoAlvo()
         {
             Assert.AreEqual(160, GoldRules.KillGold(1));
-            Assert.AreEqual(310, GoldRules.KillGold(12));
+            Assert.AreEqual(270, GoldRules.KillGold(12), "150 + 10 × 12");
         }
 
         [Test]
@@ -40,7 +40,7 @@ namespace Arena.Core.Tests
             Assert.AreEqual(160, GoldRules.Apply(GoldRules.KillGold(1), 0f));
             Assert.AreEqual(208, GoldRules.Apply(GoldRules.KillGold(1), 240f));
             Assert.AreEqual(256, GoldRules.Apply(GoldRules.KillGold(1), 480f));
-            Assert.AreEqual(496, GoldRules.Apply(GoldRules.KillGold(12), 600f));
+            Assert.AreEqual(432, GoldRules.Apply(GoldRules.KillGold(12), 600f), "270 × 1,6");
             Assert.AreEqual(0, GoldRules.Apply(0f, 600f));
         }
 
