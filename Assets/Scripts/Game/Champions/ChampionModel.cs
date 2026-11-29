@@ -67,7 +67,7 @@ namespace Arena.Game
         {
             var go = GameObject.CreatePrimitive(type);
             go.name = name;
-            Object.Destroy(go.GetComponent<Collider>());
+            Prims.DestroySafe(go.GetComponent<Collider>());
             go.GetComponent<Renderer>().sharedMaterial = Prims.OpaqueMaterial(color);
             go.transform.SetParent(bone, false);
             go.transform.localPosition = pos - ModelPositionOf(bone);
