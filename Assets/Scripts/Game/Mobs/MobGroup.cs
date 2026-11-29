@@ -18,6 +18,19 @@ namespace Arena.Game
         private const float MaxStep = 0.6f;
 
         public readonly List<Mob> Members = new List<Mob>(5);
+        /// <summary>
+        /// Guardas do baú: alguém bateu num deles. Aí passam a atacar todo jogador por perto, como os outros mobs
+        /// (Caio, 29/11). Sem isso, atacam só o comprador. Volta a falso quando o grupo inteiro sai da luta.
+        /// </summary>
+        public bool Provoked;
+
+        /// <summary>Nenhum membro está lutando nem voltando para casa.</summary>
+        public bool Calm()
+        {
+            for (int i = 0; i < Members.Count; i++)
+                if (Members[i].InCombat) return false;
+            return true;
+        }
         /// <summary>Grupo solto que patrulha a área em volta de <see cref="Center"/>.</summary>
         public bool Patrols { get; private set; }
         public Vector3 Center { get; private set; }
