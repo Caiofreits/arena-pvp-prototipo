@@ -78,6 +78,14 @@ namespace Arena.Game
             _peekCamera.nearClipPlane = 0.5f;
             _peekCamera.farClipPlane = 200f;
             _peekCamera.targetTexture = _peekTexture;
+            // Mesmo fundo da câmera de jogo (cor sólida da névoa do mapa).
+            var main = Camera.main;
+            if (main != null)
+            {
+                _peekCamera.clearFlags = main.clearFlags;
+                _peekCamera.backgroundColor = main.backgroundColor;
+                _peekCamera.cullingMask = main.cullingMask;
+            }
             _peekCamera.enabled = false;
         }
 
