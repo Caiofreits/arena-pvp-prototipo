@@ -30,16 +30,29 @@
     "model": {
       "height": 1.85,
       "parts": [
-        {"name": "pernaE", "shape": "cube", "pos": [-0.17, 0.38, 0], "scale": [0.22, 0.76, 0.24], "color": "#1C1828", "bone": "raiz"},
-        {"name": "pernaD", "shape": "cube", "pos": [0.17, 0.38, 0], "scale": [0.22, 0.76, 0.24], "color": "#1C1828", "bone": "raiz"},
+        {"name": "pernaE", "shape": "cube", "pos": [-0.17, 0.38, 0], "scale": [0.22, 0.76, 0.24], "color": "#22202A", "bone": "raiz"},
+        {"name": "pernaD", "shape": "cube", "pos": [0.17, 0.38, 0], "scale": [0.22, 0.76, 0.24], "color": "#22202A", "bone": "raiz"},
+        {"name": "botaE", "shape": "cube", "pos": [-0.17, 0.08, 0.04], "scale": [0.25, 0.16, 0.32], "color": "#16141C", "bone": "raiz"},
+        {"name": "botaD", "shape": "cube", "pos": [0.17, 0.08, 0.04], "scale": [0.25, 0.16, 0.32], "color": "#16141C", "bone": "raiz"},
         {"name": "tronco", "shape": "cube", "pos": [0, 1.05, 0], "scale": [0.62, 0.62, 0.36], "color": "#4A3A5A", "bone": "tronco"},
-        {"name": "cabeca", "shape": "sphere", "pos": [0, 1.56, 0], "scale": [0.36, 0.38, 0.36], "color": "#D0B8A0", "bone": "cabeca"},
+        {"name": "cinto", "shape": "cube", "pos": [0, 0.77, 0], "scale": [0.66, 0.1, 0.4], "color": "#2A2030", "bone": "tronco"},
+        {"name": "cabeca", "shape": "sphere", "pos": [0, 1.56, 0], "scale": [0.36, 0.38, 0.36], "color": "#D8B898", "bone": "cabeca"},
         {"name": "bracoE", "shape": "cube", "pos": [-0.44, 0.98, 0], "scale": [0.16, 0.56, 0.18], "color": "#4A3A5A", "bone": "bracoE"},
         {"name": "bracoD", "shape": "cube", "pos": [0.44, 0.98, 0], "scale": [0.16, 0.56, 0.18], "color": "#4A3A5A", "bone": "bracoD"},
-        {"name": "aba", "shape": "cylinder", "pos": [0, 1.74, 0], "scale": [0.6, 0.02, 0.6], "color": "#1C1828", "bone": "cabeca"},
-        {"name": "copa", "shape": "cylinder", "pos": [0, 1.86, 0], "scale": [0.3, 0.12, 0.3], "color": "#1C1828", "bone": "cabeca"},
-        {"name": "pistola", "shape": "cube", "pos": [0.48, 0.78, 0.3], "scale": [0.08, 0.14, 0.36], "color": "#B8A8D0", "bone": "arma"},
-        {"name": "cano", "shape": "cylinder", "pos": [0.48, 0.82, 0.55], "scale": [0.05, 0.12, 0.05], "rot": [90, 0, 0], "color": "#6A5A7A", "bone": "arma"}
+        {"name": "capuz", "shape": "sphere", "pos": [0, 1.6, -0.06], "scale": [0.44, 0.46, 0.42], "color": "#2A2234", "bone": "cabeca"},
+        {"name": "lenco da boca", "shape": "cube", "pos": [0, 1.49, 0.12], "scale": [0.34, 0.14, 0.16], "color": "#6A6A74", "bone": "cabeca"},
+        {"name": "mira do olho", "shape": "cylinder", "pos": [0.08, 1.6, 0.18], "scale": [0.08, 0.02, 0.08], "rot": [90, 0, 0], "color": "#C89AFF", "bone": "cabeca"},
+        {"name": "capa", "shape": "cube", "pos": [0, 0.98, -0.21], "scale": [0.68, 1, 0.05], "rot": [-6, 0, 0], "color": "#2A2234", "bone": "tronco"},
+        {"name": "alca do rifle", "shape": "cube", "pos": [0, 1.06, 0.19], "scale": [0.06, 0.74, 0.02], "rot": [0, 0, -38], "color": "#2A2030", "bone": "tronco"},
+        {"name": "bolsa de balas", "shape": "cube", "pos": [0.2, 0.74, 0.2], "scale": [0.12, 0.1, 0.06], "color": "#3A2E44", "bone": "tronco"},
+        {"name": "ombreiraE", "shape": "cube", "pos": [-0.42, 1.32, 0], "scale": [0.22, 0.07, 0.24], "rot": [0, 0, 12], "color": "#3A3044", "bone": "tronco"},
+        {"name": "ombreiraD", "shape": "cube", "pos": [0.42, 1.32, 0], "scale": [0.22, 0.07, 0.24], "rot": [0, 0, -12], "color": "#3A3044", "bone": "tronco"},
+        {"name": "coronha", "shape": "cube", "pos": [0.48, 0.74, -0.02], "scale": [0.08, 0.13, 0.26], "color": "#3A2A22", "bone": "arma"},
+        {"name": "corpo do rifle", "shape": "cube", "pos": [0.48, 0.76, 0.26], "scale": [0.08, 0.09, 0.34], "color": "#2A2A30", "bone": "arma"},
+        {"name": "cano longo", "shape": "cylinder", "pos": [0.48, 0.78, 0.72], "scale": [0.045, 0.3, 0.045], "rot": [90, 0, 0], "color": "#2A2A30", "bone": "arma"},
+        {"name": "silenciador", "shape": "cylinder", "pos": [0.48, 0.78, 1.08], "scale": [0.08, 0.1, 0.08], "rot": [90, 0, 0], "color": "#4A3A5A", "bone": "arma"},
+        {"name": "luneta", "shape": "cylinder", "pos": [0.48, 0.87, 0.28], "scale": [0.05, 0.12, 0.05], "rot": [90, 0, 0], "color": "#1A1A20", "bone": "arma"},
+        {"name": "lente da luneta", "shape": "cylinder", "pos": [0.48, 0.87, 0.41], "scale": [0.05, 0.01, 0.05], "rot": [90, 0, 0], "color": "#C89AFF", "bone": "arma"}
       ]
     }
   },

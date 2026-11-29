@@ -7,8 +7,9 @@ Todos os protótipos de renderização do jogo ficam aqui, cada tipo na sua subp
 | `mapas/<mapa>/` | Capturas de cada mapa: `geral` (vista de cima), `jogo` (câmera de jogo, perfil Alto), `jogo-leve` (perfil Leve) e `centro` (loja mítica). `antes/` guarda as mesmas vistas da versão em blocos, anterior à arte 3D. |
 | `mobs/<mapa>.jpg` | Os 4 mobs de cada mapa lado a lado (combatente, conjurador, elite e chefe). |
 | `itens/` | Prévia dos ícones dos itens. |
-| `personagens/` | Prévia dos modelos dos personagens. |
+| `personagens/<classe>/<id>.jpg` | Modelo 3D de cada personagem, de frente e de três quartos. Classes: `berserker`, `assassino`, `mago` e `mistos` (classe dupla). |
+| `personagens/elenco.jpg` | Os 30 personagens de frente, na ordem da tela de escolha. `antes/elenco.jpg` guarda a versão anterior, com o corpo-base sem detalhes. |
 
 Mapas: `brasa_fria` (Ruínas da Brasa Fria), `bosque_do_veu` (Bosque do Véu), `cidadela_partida` (Cidadela Partida).
 
-As capturas de mapas e mobs são geradas pelo menu **Arena > Gerar capturas dos mapas** no Unity, que grava direto nestas pastas. Novas renderizações de outro tipo ganham subpasta própria aqui.
+As capturas de mapas e mobs são geradas pelo menu **Arena > Gerar capturas dos mapas** e as de personagens por **Arena > Gerar capturas dos personagens**, no Unity, que gravam direto nestas pastas (em modo batch: `-executeMethod Arena.EditorTools.ChampionCaptures.CaptureAll`, sem `-nographics`). Novas renderizações de outro tipo ganham subpasta própria aqui.

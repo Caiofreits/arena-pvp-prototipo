@@ -31,14 +31,30 @@
       "parts": [
         {"name": "pernaE", "shape": "cube", "pos": [-0.17, 0.38, 0], "scale": [0.22, 0.76, 0.24], "color": "#2E3A20", "bone": "raiz"},
         {"name": "pernaD", "shape": "cube", "pos": [0.17, 0.38, 0], "scale": [0.22, 0.76, 0.24], "color": "#2E3A20", "bone": "raiz"},
+        {"name": "botaE", "shape": "cube", "pos": [-0.17, 0.08, 0.04], "scale": [0.25, 0.16, 0.32], "color": "#2A2018", "bone": "raiz"},
+        {"name": "botaD", "shape": "cube", "pos": [0.17, 0.08, 0.04], "scale": [0.25, 0.16, 0.32], "color": "#2A2018", "bone": "raiz"},
         {"name": "tronco", "shape": "cube", "pos": [0, 1.05, 0], "scale": [0.62, 0.62, 0.36], "color": "#7FA650", "bone": "tronco"},
+        {"name": "cinto", "shape": "cube", "pos": [0, 0.77, 0], "scale": [0.66, 0.1, 0.4], "color": "#4A3520", "bone": "tronco"},
         {"name": "cabeca", "shape": "sphere", "pos": [0, 1.56, 0], "scale": [0.36, 0.38, 0.36], "color": "#E0B898", "bone": "cabeca"},
         {"name": "bracoE", "shape": "cube", "pos": [-0.44, 0.98, 0], "scale": [0.16, 0.56, 0.18], "color": "#7FA650", "bone": "bracoE"},
         {"name": "bracoD", "shape": "cube", "pos": [0.44, 0.98, 0], "scale": [0.16, 0.56, 0.18], "color": "#7FA650", "bone": "bracoD"},
         {"name": "capuz", "shape": "sphere", "pos": [0, 1.6, -0.07], "scale": [0.44, 0.46, 0.42], "color": "#4A5A30", "bone": "cabeca"},
-        {"name": "arco", "shape": "cube", "pos": [-0.48, 0.98, 0.2], "scale": [0.05, 1.0, 0.08], "color": "#6B4A2E", "bone": "bracoE"},
-        {"name": "corda", "shape": "cube", "pos": [-0.48, 0.98, 0.14], "scale": [0.01, 0.95, 0.01], "color": "#D8D0B0", "bone": "bracoE"},
-        {"name": "flecha", "shape": "cube", "pos": [0.48, 0.78, 0.3], "scale": [0.03, 0.03, 0.6], "color": "#5A7A3A", "bone": "arma"}
+        {"name": "trancinha", "shape": "cylinder", "pos": [0.08, 1.38, -0.18], "scale": [0.06, 0.12, 0.06], "rot": [15, 0, 0], "color": "#8A5A30", "bone": "cabeca"},
+        {"name": "capa", "shape": "cube", "pos": [0, 0.98, -0.21], "scale": [0.66, 0.95, 0.05], "rot": [-6, 0, 0], "color": "#5A6A3A", "bone": "tronco"},
+        {"name": "alca da aljava", "shape": "cube", "pos": [0, 1.06, 0.19], "scale": [0.07, 0.72, 0.02], "rot": [0, 0, 38], "color": "#4A3520", "bone": "tronco"},
+        {"name": "aljava", "shape": "cylinder", "pos": [0.14, 1.18, -0.28], "scale": [0.15, 0.3, 0.15], "rot": [0, 0, -18], "color": "#6B4A2E", "bone": "tronco"},
+        {"name": "pena 1", "shape": "cube", "pos": [0.22, 1.5, -0.28], "scale": [0.04, 0.12, 0.04], "rot": [0, 0, -18], "color": "#B0B0B0", "bone": "tronco"},
+        {"name": "pena 2", "shape": "cube", "pos": [0.28, 1.48, -0.3], "scale": [0.04, 0.12, 0.04], "rot": [0, 0, -18], "color": "#909090", "bone": "tronco"},
+        {"name": "pena 3", "shape": "cube", "pos": [0.18, 1.46, -0.25], "scale": [0.04, 0.12, 0.04], "rot": [0, 0, -18], "color": "#C8C8C8", "bone": "tronco"},
+        {"name": "bracadeiraE", "shape": "cube", "pos": [-0.44, 0.84, 0], "scale": [0.19, 0.16, 0.21], "color": "#4A3520", "bone": "bracoE"},
+        {"name": "bracadeiraD", "shape": "cube", "pos": [0.44, 0.84, 0], "scale": [0.19, 0.16, 0.21], "color": "#4A3520", "bone": "bracoD"},
+        {"name": "arco", "shape": "cube", "pos": [-0.48, 0.98, 0.2], "scale": [0.05, 0.55, 0.08], "color": "#6B4A2E", "bone": "bracoE"},
+        {"name": "ponta de cima do arco", "shape": "cube", "pos": [-0.48, 1.35, 0.14], "scale": [0.05, 0.3, 0.07], "rot": [-25, 0, 0], "color": "#6B4A2E", "bone": "bracoE"},
+        {"name": "ponta de baixo do arco", "shape": "cube", "pos": [-0.48, 0.61, 0.14], "scale": [0.05, 0.3, 0.07], "rot": [25, 0, 0], "color": "#6B4A2E", "bone": "bracoE"},
+        {"name": "corda", "shape": "cube", "pos": [-0.48, 0.98, 0.07], "scale": [0.01, 0.98, 0.01], "color": "#D8D0B0", "bone": "bracoE"},
+        {"name": "flecha", "shape": "cube", "pos": [0.48, 0.74, 0.3], "scale": [0.03, 0.03, 0.62], "color": "#8A8A8A", "bone": "arma"},
+        {"name": "ponta da flecha", "shape": "cube", "pos": [0.48, 0.74, 0.63], "scale": [0.06, 0.02, 0.08], "rot": [0, 45, 0], "color": "#D0D6DE", "bone": "arma"},
+        {"name": "pena da flecha", "shape": "cube", "pos": [0.48, 0.74, 0.03], "scale": [0.01, 0.07, 0.1], "color": "#C8C8C8", "bone": "arma"}
       ]
     }
   },
