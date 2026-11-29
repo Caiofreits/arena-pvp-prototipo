@@ -226,6 +226,8 @@ namespace Arena.Game
                 // Guarda acertado vai direto em quem bateu nele, mesmo com o comprador mais perto (Caio, 29/11).
                 _target = info.Source;
                 _contactTimer = MobAggroRules.ChaseSeconds;
+                // Sem isto, a troca pelo mais perto (a cada 0,25 s) o devolvia ao comprador logo em seguida.
+                _retargetTimer = MobAggroRules.ChaseSeconds;
             }
         }
 
