@@ -19,7 +19,7 @@ Quem retomar o trabalho: leia este arquivo primeiro. Nada aqui foi mesclado em o
 | 2. Templo Gelado (antigo visual da Brasa Fria) | feita: primeira versão (ver capturas) |
 | 3. Bosque do Véu | feita: primeira versão |
 | 4. Cidadela Partida | feita: primeira versão |
-| 5. Mobs dos 3 mapas (4 por mapa; boss como proposta) | a fazer |
+| 5. Mobs dos 3 mapas (4 por mapa; boss como proposta) | feita (ver abaixo); falta partida de teste |
 | 6. Testes EditMode, partidas bot x bot, capturas finais | a fazer |
 
 ### 1. URP
@@ -47,3 +47,22 @@ Colisão, visão, arbustos e platôs continuam vindo do JSON (nenhuma posição 
 - Bosque do Véu: grama clara, trilhas de terra, rochas cinza sem musgo no topo, troncos caídos e muros de ruína com musgo, moitas redondas azuladas, arco de ruína nos platôs, cristais ciano (cor do time) nos renascimentos, pinheiros e árvores só fora da arena, vento na vegetação.
 - Cidadela Partida: lajotas claras grandes com canteiros de grama, casas brancas cortadas no térreo (obstáculos compridos), pilares de arco gótico (obstáculos quadrados), lanternas douradas, fenda com água azul, cascatas na borda, casas inteiras com telhado vermelho atrás da balaustrada, arcos góticos, ilhas flutuantes com cascatas, nuvens e céu rosado.
 - Tamanho da malha do cenário: Templo ~82 mil vértices / 34 mil triângulos, Bosque ~123 mil / 48 mil, Cidadela ~102 mil / 41 mil (orçamento do doc: 100 mil triângulos de cenário).
+
+### Acabamento dos mapas (pedido depois das primeiras capturas)
+
+- Cidadela: a fenda virou um canal com meio-fio de pedra clara, um degrau escuro e água azul no fundo, cercado por margem de pedra clara; canteiros agora são lajotas inteiras de grama com borda.
+- Bosque: o disco ciano do centro virou um círculo de pedrinhas e cristais pequenos.
+- Templo Gelado: neve mais azul-acinzentada, montes de neve maiores, sulcos de pegadas, braseiros de 1,6 m com gaiola de ferro (a chama não passa de 2,5 m dentro da arena) e poças de luz laranja mais fortes.
+
+### 5. Mobs (`Conteudo/Mobs/mobs.json`, `Core/Mobs/MobRules.cs`, `Game/Mobs/`)
+
+- 4 mobs por mapa, modelos originais montados por peças (mesmo formato do `model` dos campeões), com animação simples: respiração, passo, golpe (preparo, golpe, volta) e golpe especial (ergue e bate). Peças com nome `brilho...` brilham.
+  - Bosque: Lobo do Véu (combatente), Esporídeo (conjurador, esporos com lentidão), Guardião das Raízes (elite, raízes prendem 1 s), Sylvaron (chefe, dragão; raízes 1,2 s).
+  - Templo Gelado: Cão de Obsidiana, Espectro da Brasa (fogo azulado, lentidão leve), Colosso da Forja (elite, lentidão 35%), Varkhûn (chefe, alterna golpe de gelo com lentidão e de fogo com +50% de dano).
+  - Cidadela: Sentinela Fragmentada, Oráculo Arcano (feixe arcano, lentidão leve), Guardião Real (elite, atordoa 0,6 s), Aetherion (chefe, atordoa 0,8 s).
+- Acampamentos: pequeno = 2 combatentes + 1 conjurador; médio = elite; grande = elite reforçado (visual do elite 20% maior). Guardas de loja usam o visual do combatente e o guardião avançado o do elite, com as regras de antes.
+- Números por papel no JSON. Vida, gold e XP dos acampamentos continuam os de antes (pequeno 3 × 400 de vida / 45 de gold / 60 de XP no total; médio 900/50/60; grande 1800/120/150). Conjurador ataca a 6,5 m.
+- Simetria: o lado vermelho é o azul girado 180°, inclusive a posição do conjurador no acampamento.
+- **Chefe (PROPOSTA para o Caio validar)**: um por partida, nasce aos 5 min no acampamento grande do norte (o elite reforçado de lá some enquanto isso), renasce 3 min depois de morrer alternando norte e sul. Recompensa: 250 de gold (com o multiplicador de tempo) para cada campeão do time de quem deu o último golpe e +10% de dano por 60 s. 6000 de vida, golpe em área a cada 7 s com aviso de 1,2 s. Tudo em `mobs.json` (`boss` e papel `Chefe`).
+- Testes: `MobRulesTests` (16 testes: composição dos acampamentos, 4 mobs com modelo por mapa, espécies diferentes, números de antes mantidos, efeitos válidos, agenda e recompensa do chefe). EditMode: 186/186.
+- Capturas dos mobs: `docs/capturas/<mapa>-mobs.jpg`.

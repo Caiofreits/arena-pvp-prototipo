@@ -1,5 +1,6 @@
 using System.IO;
 using System.Reflection;
+using Arena.Core.Mobs;
 using Arena.Game;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -63,6 +64,21 @@ namespace Arena.EditorTools
                     SetHigh(active, false);
                     Shot(cam, new Vector3(-13f, 0f, -3f) + new Vector3(0f, 17f, -10.5f), new Vector3(-13f, 0f, -3f) + Vector3.up, 60f,
                         Path.Combine(folder, theme.Id + "-jogo-leve.jpg"));
+
+                    // Os 4 mobs do mapa lado a lado (combatente, conjurador, elite, chefe), perto do centro, ao sul.
+                    MobCatalog.CurrentMap = theme.Id;
+                    var roles = new[] { MobRole.Combatente, MobRole.Conjurador, MobRole.Elite, MobRole.Chefe };
+                    float[] xs = { -5.2f, -2.8f, 0f, 4f };
+                    for (int i = 0; i < roles.Length; i++)
+                    {
+                        var rig = MobModel.Build(MobCatalog.Species(roles[i]), world, 1f);
+                        if (rig == null) continue;
+                        rig.transform.position = new Vector3(xs[i], 0f, -7.5f);
+                        rig.transform.rotation = Quaternion.Euler(0f, 200f, 0f);
+                    }
+                    SetHigh(active, true);
+                    Shot(cam, new Vector3(-0.5f, 5.5f, -16.5f), new Vector3(-0.5f, 1.4f, -7.5f), 50f, Path.Combine(folder, theme.Id + "-mobs.jpg"));
+                    SetHigh(active, false);
                     Debug.Log("Capturas do mapa " + theme.Name + " salvas em " + folder);
                 }
             }

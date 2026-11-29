@@ -455,7 +455,8 @@ namespace Arena.Game
                     case MapStyle.CidadelaPartida:
                         // Calçada clara; canteiros de grama em manchas grandes.
                         c = Color.Lerp(_t.GroundA, _t.GroundB, n1 * 0.7f + n2 * 0.3f);
-                        if (outside <= 0f && IsPlanter(x, z)) c = MeshBuilder.Shade(_t.Path, 0.9f + n3 * 0.15f);
+                        // Margem de pedra clara em volta da fenda (onde não há lajotas).
+                        if (outside <= 0f && OnCrack(new Vector3(x, 0f, z), 2.8f)) c = Color.Lerp(_t.Rock, _t.GroundA, 0.45f);
                         break;
                     case MapStyle.BrasaFria:
                     {
@@ -482,13 +483,13 @@ namespace Arena.Game
                 foreach (var w in _warm)
                 {
                     float d2 = (x - w.x) * (x - w.x) + (z - w.z) * (z - w.z);
-                    warmth += Mathf.Exp(-d2 / 9f);
+                    warmth += Mathf.Exp(-d2 / 13f);
                 }
                 if (warmth > 0.01f)
                 {
                     warmth = Mathf.Min(warmth, 1f);
-                    c = Color.Lerp(c, new Color(0.85f, 0.55f, 0.35f), warmth * 0.45f);
-                    return new Color(c.r, c.g, c.b, warmth * 0.22f);
+                    c = Color.Lerp(c, new Color(0.95f, 0.55f, 0.28f), warmth * 0.6f);
+                    return new Color(c.r, c.g, c.b, warmth * 0.38f);
                 }
                 return Solid(c);
             }
@@ -527,11 +528,17 @@ namespace Arena.Game
                 {
                     var key = new Vector3(x, 0f, z);
                     Vector3 center = new Vector3(x + cell / 2f, -0.01f, z + cell / 2f);
-                    if (OnCrack(center, 1.1f)) continue;
-                    // Canteiros: manchas grandes de grama no lugar das lajotas.
-                    if (IsPlanter(center.x, center.z)) continue;
-                    if (MeshBuilder.Hash01(key, _t.Seed) < 0.04f) continue;
+                    if (OnCrack(center, 1.6f)) continue;
                     float occ = Occlusion(center.x, center.z);
+                    // Canteiros: lajotas inteiras de grama, com borda definida, no lugar das de pedra.
+                    if (IsPlanter(center.x, center.z))
+                    {
+                        Color grass = Solid(MeshBuilder.Shade(Vary(_t.Path, 0.06f), occ));
+                        _mesh.Box(center + Vector3.down * 0.012f, new Vector3(cell - 0.14f, 0.05f, cell - 0.14f), Quaternion.identity,
+                            Solid(MeshBuilder.Shade(_t.RockAlt, occ)), grass);
+                        continue;
+                    }
+                    if (MeshBuilder.Hash01(key, _t.Seed) < 0.04f) continue;
                     Color c = Solid(MeshBuilder.Shade(Color.Lerp(_t.GroundA, _t.GroundB, MeshBuilder.Hash01(key, _t.Seed + 1)), occ));
                     float size = cell - 0.1f;
                     _mesh.Box(center, new Vector3(size, 0.06f, size), Yaw(Range(-0.8f, 0.8f)), MeshBuilder.Shade(c, 0.8f), c);
@@ -541,9 +548,26 @@ namespace Arena.Game
             /// <summary>A rachadura que parte a Cidadela: corre de norte a sul, longe da praça central.</summary>
             private bool IsPlanter(float x, float z) => Noise(x, z, 0.16f, 51f) > 0.64f && !OnCrack(new Vector3(x, 0f, z), 1.6f) && new Vector2(x, z).magnitude > 7f;
 
-            private static void Lift(List<Vector3> pts, float dy)
+            private void CrackChannel(float z0, float z1)
             {
-                for (int i = 0; i < pts.Count; i++) pts[i] += Vector3.up * dy;
+                var pts = new List<Vector3>();
+                for (float z = z0; z <= z1 + 0.01f; z += 0.5f) pts.Add(new Vector3(Mathf.Sin(z * 0.35f) * 2.5f, -0.07f, z));
+                _mesh.Strip(pts, 1.9f, Solid(MeshBuilder.Shade(_t.RockAlt, 0.55f)));
+                for (int i = 0; i < pts.Count; i++) pts[i] += Vector3.up * 0.006f;
+                _mesh.Strip(pts, 1.1f, Glow(new Color(0.31f, 0.66f, 0.85f), 0.3f));
+                // Meio-fio dos dois lados: pedra clara, topo na altura das lajotas.
+                Color curb = Solid(MeshBuilder.Shade(_t.Rock, 0.97f));
+                for (int i = 0; i + 1 < pts.Count; i++)
+                {
+                    Vector3 a = pts[i], b = pts[i + 1];
+                    Vector3 dir = (b - a).normalized;
+                    Vector3 side = new Vector3(-dir.z, 0f, dir.x);
+                    var look = Quaternion.LookRotation(dir);
+                    float len = Vector3.Distance(a, b) + 0.08f;
+                    Vector3 mid = (a + b) * 0.5f;
+                    foreach (float s in new[] { -1.05f, 1.05f })
+                        _mesh.Box(new Vector3(mid.x, -0.03f, mid.z) + side * s, new Vector3(0.32f, 0.1f, len), look, Solid(_t.RockAlt), curb);
+                }
             }
 
             private static bool OnCrack(Vector3 p, float halfWidth)
@@ -705,13 +729,31 @@ namespace Arena.Game
                 {
                     case MapStyle.BrasaFria:
                     {
-                        // Montinhos de neve soprada e runas acesas no chão perto do centro.
-                        for (int i = 0; i < 70; i++)
+                        // Montes de neve soprada (claros, com o lado da sombra mais azul) e sulcos de pegadas (mais escuros).
+                        for (int i = 0; i < 130; i++)
                         {
                             var p = new Vector3(Range(-HalfLength + 1f, HalfLength - 1f), 0f, Range(-HalfWidth + 1f, HalfWidth - 1f));
                             if (!IsFree(p, 0f) || PathMask(p.x, p.z) > 0.4f) continue;
-                            _mesh.Rock(p + Vector3.down * 0.05f, new Vector3(Range(0.8f, 1.8f), Range(0.12f, 0.25f), Range(0.6f, 1.3f)), Yaw(Range(0f, 360f)),
-                                Solid(MeshBuilder.Shade(_t.GroundB, 1.06f)), NextSeed(), 1, 0.1f);
+                            float big = Range(0f, 1f);
+                            _mesh.Rock(p + Vector3.down * 0.05f, new Vector3(Range(0.8f, 2.4f), 0.12f + big * 0.28f, Range(0.6f, 1.6f)), Yaw(Range(0f, 360f)),
+                                Solid(MeshBuilder.Shade(_t.GroundB, 1.1f + big * 0.06f)), NextSeed(), 1, 0.1f);
+                        }
+                        Color furrow = Solid(MeshBuilder.Shade(Color.Lerp(_t.GroundA, _t.Path, 0.3f), 0.82f));
+                        for (int i = 0; i < 26; i++)
+                        {
+                            var start = new Vector3(Range(-HalfLength + 2f, HalfLength - 2f), 0.006f, Range(-HalfWidth + 2f, HalfWidth - 2f));
+                            float heading = Range(0f, Mathf.PI * 2f);
+                            var pts = new List<Vector3> { start };
+                            Vector3 p = start;
+                            int n = _rng.Next(6, 14);
+                            for (int k = 0; k < n; k++)
+                            {
+                                heading += Range(-0.25f, 0.25f);
+                                p += new Vector3(Mathf.Cos(heading), 0f, Mathf.Sin(heading)) * 0.8f;
+                                if (Mathf.Abs(p.x) > HalfLength - 1f || Mathf.Abs(p.z) > HalfWidth - 1f) break;
+                                pts.Add(p);
+                            }
+                            _mesh.Strip(pts, Range(0.18f, 0.35f), furrow);
                         }
                         Color rune = Glow(new Color(1f, 0.62f, 0.25f), 0.9f);
                         _mesh.Ring(new Vector3(0f, 0.02f, 0f), 5.6f, 5.8f, 32, rune);
@@ -745,17 +787,10 @@ namespace Arena.Game
                         _mesh.Strip(new[] { new Vector3(6.2f, 0.04f, 0f), new Vector3(11.5f, 0.04f, 0f) }, 0.14f, gold);
                         _mesh.Strip(new[] { new Vector3(-6.2f, 0.04f, 0f), new Vector3(-11.5f, 0.04f, 0f) }, 0.14f, gold);
 
-                        // A rachadura: fenda funda com água azul correndo lá no fundo (só visual; o chão continua).
-                        var pts = new List<Vector3>();
-                        for (float z = -HalfWidth; z <= -6.5f; z += 0.5f) pts.Add(new Vector3(Mathf.Sin(z * 0.35f) * 2.5f, -0.055f, z));
-                        _mesh.Strip(pts, 1.9f, Solid(MeshBuilder.Shade(_t.Cliff, 0.45f)));
-                        Lift(pts, 0.012f);
-                        _mesh.Strip(pts, 0.7f, Glow(new Color(0.31f, 0.72f, 0.88f), 0.45f));
-                        pts.Clear();
-                        for (float z = 6.5f; z <= HalfWidth; z += 0.5f) pts.Add(new Vector3(Mathf.Sin(z * 0.35f) * 2.5f, -0.055f, z));
-                        _mesh.Strip(pts, 1.9f, Solid(MeshBuilder.Shade(_t.Cliff, 0.45f)));
-                        Lift(pts, 0.012f);
-                        _mesh.Strip(pts, 0.7f, Glow(new Color(0.31f, 0.72f, 0.88f), 0.45f));
+                        // A rachadura: canal com meio-fio de pedra clara, um degrau escuro e água azul no fundo
+                        // (só visual; o chão continua andável).
+                        CrackChannel(-HalfWidth, -6.5f);
+                        CrackChannel(6.5f, HalfWidth);
                         break;
                     }
                 }
@@ -1221,7 +1256,16 @@ namespace Arena.Game
                     case MapStyle.BosqueDoVeu:
                     {
                         // Círculo de pedras em pé com musgo e cristal ciano flutuando sobre o baú.
-                        _mesh.Disc(c + Vector3.up * 0.006f, 2.2f, 16, Glow(Mix(_t.Accent, _t.GroundB, 0.6f), 0.12f));
+                        // Círculo de pedrinhas e cristais pequenos no chão em volta do baú (brilho ciano discreto).
+                        for (int i = 0; i < 14; i++)
+                        {
+                            Vector3 p = c + Polar(i * (360f / 14f), 2.1f);
+                            if (i % 2 == 0)
+                                _mesh.Rock(p, new Vector3(0.45f, 0.16f, 0.35f), Yaw(i * 25f), Vary(Solid(_t.RockAlt), 0.06f), NextSeed(), 1, 0.15f);
+                            else
+                                _mesh.Rock(p, new Vector3(0.14f, Range(0.3f, 0.45f), 0.14f), Quaternion.Euler(Range(-12f, 12f), Range(0f, 90f), Range(-12f, 12f)),
+                                    Glow(_t.Accent, 0.55f), NextSeed(), 0, 0.05f);
+                        }
                         for (int i = 0; i < 6; i++)
                         {
                             float deg = 30f + i * 60f;
@@ -1577,15 +1621,30 @@ namespace Arena.Game
             /// <summary>Braseiro de ferro torcido com chama (a chama pulsa pelo shader e balança com o "vento").</summary>
             private void Brazier(Vector3 b, float scale, Color fire, bool collider)
             {
+                // Braseiro grande (escala 1 = 1,6 m até a borda da cuba) com gaiola de ferro em volta do fogo.
+                // Dentro da arena a chama não passa de 2,5 m.
                 Color iron = Solid(new Color(0.18f, 0.17f, 0.19f));
-                _mesh.Prism(b, 0.36f * scale, 0.22f * scale, 1.1f * scale, 6, Quaternion.identity, iron, iron);
+                float s = scale * 1.15f;
+                _mesh.Prism(b, 0.42f * s, 0.32f * s, 0.12f * s, 6, Quaternion.identity, iron, iron);
+                _mesh.Prism(b, 0.3f * s, 0.18f * s, 1.1f * s, 6, Quaternion.identity, iron, iron);
                 for (int k = 0; k < 3; k++)
-                    _mesh.Prism(b, 0.08f * scale, 0.05f * scale, 1.2f * scale, 4, Yaw(k * 120f) * Quaternion.Euler(0f, 0f, 14f), iron, iron, false);
-                _mesh.Prism(b + Vector3.up * (1.1f * scale), 0.25f * scale, 0.6f * scale, 0.32f * scale, 8, Quaternion.identity, iron,
-                    Glow(MeshBuilder.Shade(fire, 0.7f), 0.9f));
+                    _mesh.Prism(b, 0.07f * s, 0.05f * s, 1.15f * s, 4, Yaw(k * 120f) * Quaternion.Euler(0f, 0f, 16f), iron, iron, false);
+                float rim = 1.42f * s;
+                _mesh.Prism(b + Vector3.up * (1.1f * s), 0.25f * s, 0.62f * s, 0.32f * s, 8, Quaternion.identity, iron,
+                    Glow(MeshBuilder.Shade(fire, 0.75f), 1f));
+                // Gaiola: barras verticais curvas e um aro no alto.
+                float cageH = 0.5f * s;
+                for (int k = 0; k < 6; k++)
+                {
+                    Vector3 foot = b + Vector3.up * rim + Polar(k * 60f + 15f, 0.6f * s);
+                    _mesh.Box(foot + Vector3.up * (cageH / 2f), new Vector3(0.05f, cageH, 0.05f) * s, Yaw(-k * 60f - 15f) * Quaternion.Euler(-8f, 0f, 0f), iron);
+                }
+                _mesh.Ring(b + Vector3.up * (rim + cageH), 0.5f * s, 0.58f * s, 12, iron);
+                float maxFlame = collider || b.y < 0.5f && Mathf.Abs(b.x) < HalfLength && Mathf.Abs(b.z) < HalfWidth
+                    ? Mathf.Max(0.4f, InteriorMax - rim) : 1.3f * s;
                 Swaying(0.8f);
-                _mesh.Prism(b + Vector3.up * (1.4f * scale), 0.45f * scale, 0f, 0.85f * scale, 6, Yaw(Range(0f, 60f)), Glow(fire, 1f), fire);
-                _mesh.Prism(b + Vector3.up * (1.4f * scale), 0.24f * scale, 0f, 1.25f * scale, 5, Yaw(Range(0f, 60f)), Glow(Color.Lerp(fire, new Color(1f, 0.92f, 0.6f), 0.6f), 1f), fire);
+                _mesh.Prism(b + Vector3.up * rim, 0.48f * s, 0f, Mathf.Min(0.75f * s, maxFlame * 0.75f), 6, Yaw(Range(0f, 60f)), Glow(fire, 1f), fire);
+                _mesh.Prism(b + Vector3.up * rim, 0.26f * s, 0f, Mathf.Min(1.2f * s, maxFlame), 5, Yaw(Range(0f, 60f)), Glow(Color.Lerp(fire, new Color(1f, 0.92f, 0.6f), 0.6f), 1f), fire);
                 Still();
                 if (collider) CreateCollider("Braseiro", b + Vector3.up, new Vector3(0.7f, 2f, 0.7f), 0f, IgnoreRaycastLayer);
             }
