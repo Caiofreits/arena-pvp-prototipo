@@ -1,0 +1,114 @@
+{
+  "order": 21,
+  "champion": {
+    "id": "kaarn",
+    "name": "Kaarn Garra-Negra",
+    "championClass": "Berserker",
+    "secondaryClass": "Assassino",
+    "healthLevel1": 2000,
+    "moveSpeed": 5.3,
+    "color": "#2E2E2E",
+    "basicAttack": {
+      "name": "Garras",
+      "damage": 72,
+      "interval": 0.85,
+      "range": 2.0,
+      "damageType": "Physical",
+      "vfx": {"pose": "slash", "impact": "burst", "color": "#C8C8C8", "accent": "#FFFFFF", "swing": "arc", "particles": 3}
+    },
+    "abilities": [
+      "kaarn_bote",
+      "kaarn_rasgar"
+    ],
+    "passives": [
+      "instinto_de_caca",
+      "furia"
+    ],
+    "special": "esp_salto_devastador",
+    "description": "Caçador feroz que salta sobre quem já está ferido.",
+    "price": 450,
+    "model": {
+      "height": 2.0,
+      "parts": [
+        {"name": "pernaE", "shape": "cube", "pos": [-0.2, 0.4, 0], "scale": [0.26, 0.8, 0.3], "color": "#1E1E1E", "bone": "raiz"},
+        {"name": "pernaD", "shape": "cube", "pos": [0.2, 0.4, 0], "scale": [0.26, 0.8, 0.3], "color": "#1E1E1E", "bone": "raiz"},
+        {"name": "botaE", "shape": "cube", "pos": [-0.2, 0.09, 0.05], "scale": [0.3, 0.18, 0.4], "color": "#141414", "bone": "raiz"},
+        {"name": "botaD", "shape": "cube", "pos": [0.2, 0.09, 0.05], "scale": [0.3, 0.18, 0.4], "color": "#141414", "bone": "raiz"},
+        {"name": "tronco", "shape": "cube", "pos": [0, 1.13, 0], "scale": [0.8, 0.7, 0.46], "color": "#2E2E2E", "bone": "tronco"},
+        {"name": "cinto", "shape": "cube", "pos": [0, 0.82, 0], "scale": [0.84, 0.13, 0.5], "color": "#7A2A20", "bone": "tronco"},
+        {"name": "cabeca", "shape": "cube", "pos": [0, 1.69, 0], "scale": [0.4, 0.4, 0.4], "color": "#3A3634", "bone": "cabeca"},
+        {"name": "bracoE", "shape": "cube", "pos": [-0.52, 1.07, 0], "scale": [0.22, 0.62, 0.26], "color": "#3A3634", "bone": "bracoE"},
+        {"name": "bracoD", "shape": "cube", "pos": [0.52, 1.07, 0], "scale": [0.22, 0.62, 0.26], "color": "#3A3634", "bone": "bracoD"},
+        {"name": "juba", "shape": "sphere", "pos": [0, 1.5, -0.02], "scale": [0.82, 0.34, 0.56], "color": "#1A1A1A", "bone": "tronco"},
+        {"name": "orelha E", "shape": "cube", "pos": [-0.14, 1.94, -0.02], "scale": [0.1, 0.18, 0.06], "rot": [0, 0, 15], "color": "#1A1A1A", "bone": "cabeca"},
+        {"name": "orelha D", "shape": "cube", "pos": [0.14, 1.94, -0.02], "scale": [0.1, 0.18, 0.06], "rot": [0, 0, -15], "color": "#1A1A1A", "bone": "cabeca"},
+        {"name": "focinho", "shape": "cube", "pos": [0, 1.62, 0.24], "scale": [0.22, 0.14, 0.12], "color": "#2A2624", "bone": "cabeca"},
+        {"name": "nariz", "shape": "cube", "pos": [0, 1.66, 0.3], "scale": [0.08, 0.05, 0.03], "color": "#0E0E0E", "bone": "cabeca"},
+        {"name": "olhoE", "shape": "cube", "pos": [-0.1, 1.74, 0.205], "scale": [0.08, 0.04, 0.02], "color": "#FF3A2A", "bone": "cabeca"},
+        {"name": "olhoD", "shape": "cube", "pos": [0.1, 1.74, 0.205], "scale": [0.08, 0.04, 0.02], "color": "#FF3A2A", "bone": "cabeca"},
+        {"name": "cicatriz", "shape": "cube", "pos": [0.04, 1.2, 0.235], "scale": [0.06, 0.4, 0.02], "rot": [0, 0, 30], "color": "#7A2A20", "bone": "tronco"},
+        {"name": "cauda", "shape": "cylinder", "pos": [0, 0.78, -0.38], "scale": [0.12, 0.26, 0.12], "rot": [-55, 0, 0], "color": "#1A1A1A", "bone": "raiz"},
+        {"name": "ponta da cauda", "shape": "sphere", "pos": [0, 0.66, -0.58], "scale": [0.16, 0.16, 0.22], "color": "#1A1A1A", "bone": "raiz"},
+        {"name": "pelo do bracoE", "shape": "cube", "pos": [-0.52, 1.3, 0], "scale": [0.26, 0.2, 0.3], "color": "#1A1A1A", "bone": "bracoE"},
+        {"name": "pelo do bracoD", "shape": "cube", "pos": [0.52, 1.3, 0], "scale": [0.26, 0.2, 0.3], "color": "#1A1A1A", "bone": "bracoD"},
+        {"name": "garra direita 1", "shape": "cube", "pos": [0.46, 0.74, 0.3], "scale": [0.025, 0.04, 0.34], "rot": [0, -7.2, 0], "color": "#D8D8D0", "bone": "arma"},
+        {"name": "garra esquerda 1", "shape": "cube", "pos": [-0.58, 0.74, 0.3], "scale": [0.025, 0.04, 0.34], "rot": [0, -7.2, 0], "color": "#D8D8D0", "bone": "bracoE"},
+        {"name": "garra direita 2", "shape": "cube", "pos": [0.52, 0.74, 0.3], "scale": [0.025, 0.04, 0.34], "color": "#D8D8D0", "bone": "arma"},
+        {"name": "garra esquerda 2", "shape": "cube", "pos": [-0.52, 0.74, 0.3], "scale": [0.025, 0.04, 0.34], "color": "#D8D8D0", "bone": "bracoE"},
+        {"name": "garra direita 3", "shape": "cube", "pos": [0.58, 0.74, 0.3], "scale": [0.025, 0.04, 0.34], "rot": [0, 7.2, 0], "color": "#D8D8D0", "bone": "arma"},
+        {"name": "garra esquerda 3", "shape": "cube", "pos": [-0.46, 0.74, 0.3], "scale": [0.025, 0.04, 0.34], "rot": [0, 7.2, 0], "color": "#D8D8D0", "bone": "bracoE"},
+        {"name": "luva direita", "shape": "cube", "pos": [0.52, 0.74, 0.06], "scale": [0.24, 0.14, 0.24], "color": "#3A2A24", "bone": "arma"},
+        {"name": "luva esquerda", "shape": "cube", "pos": [-0.52, 0.74, 0.06], "scale": [0.24, 0.14, 0.24], "color": "#3A2A24", "bone": "bracoE"}
+      ]
+    }
+  },
+  "abilities": [
+    {
+      "id": "kaarn_bote",
+      "name": "Bote",
+      "shape": "Dash",
+      "baseDamage": 130,
+      "ratio": 0.7,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 9,
+      "range": 6,
+      "radius": 1,
+      "bleed": 0.15,
+      "description": "Salta 6 m sobre o primeiro inimigo, que sangra.",
+      "vfx": {"pose": "crouch", "impact": "burst", "color": "#2E2E2E", "accent": "#C8553D", "trail": true}
+    },
+    {
+      "id": "kaarn_rasgar",
+      "name": "Rasgar",
+      "shape": "Cone",
+      "baseDamage": 70,
+      "ratio": 0.35,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 11,
+      "range": 2.5,
+      "angle": 100,
+      "hits": 2,
+      "description": "Dois cortes de garra em cone de 2,5 m.",
+      "vfx": {"pose": "slash", "impact": "burst", "color": "#C8C8C8", "accent": "#C8553D", "swing": "arc"}
+    },
+    {
+      "id": "esp_salto_devastador",
+      "name": "Salto Devastador",
+      "shape": "GroundCircle",
+      "baseDamage": 450,
+      "ratio": 1.1,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 80,
+      "range": 7,
+      "radius": 3.5,
+      "delay": 0.6,
+      "isSpecial": true,
+      "specialKind": "Damage",
+      "description": "Golpe de 3,5 m que cai 0,6 s depois, até 7 m à frente.",
+      "vfx": {"pose": "crouch", "impact": "ring", "color": "#B5703A", "accent": "#FFE0A0", "particles": 16, "shake": 1, "scale": 1.1}
+    }
+  ]
+}

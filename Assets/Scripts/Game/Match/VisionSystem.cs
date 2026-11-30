@@ -40,10 +40,15 @@ namespace Arena.Game
         private readonly Dictionary<(int team, Champion target), float> _spottedUntil = new Dictionary<(int, Champion), float>();
 
         /// <summary>Revela o herói para o time que o acertou por <see cref="VisionRules.HitRevealSeconds"/> (arbusto ou névoa).</summary>
-        public static void Spot(Champion target, int team)
+        public static void Spot(Champion target, int team) => Spot(target, team, VisionRules.HitRevealSeconds);
+
+        /// <summary>Revela o herói para o time por <paramref name="seconds"/> (Luz do Farol). Nunca encurta uma revelação maior.</summary>
+        public static void Spot(Champion target, int team, float seconds)
         {
             if (Instance == null || target == null || target.Team == team) return;
-            Instance._spottedUntil[(team, target)] = MatchManager.MatchSeconds + VisionRules.HitRevealSeconds;
+            float until = MatchManager.MatchSeconds + seconds;
+            if (Instance._spottedUntil.TryGetValue((team, target), out float current) && current > until) return;
+            Instance._spottedUntil[(team, target)] = until;
         }
 
         private bool IsSpotted(int team, Champion target)

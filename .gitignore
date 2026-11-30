@@ -28,3 +28,5 @@ crashlytics-buildid.txt
 .DS_Store
 # Photon Fusion (SDK baixado à parte; ver docs/REDE.md)
 /Assets/Photon/
+# Cena temporária que o executor de testes da Unity cria
+/Assets/InitTestScene*.unity*

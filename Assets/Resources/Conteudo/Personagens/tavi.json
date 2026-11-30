@@ -1,0 +1,112 @@
+{
+  "order": 11,
+  "champion": {
+    "id": "tavi",
+    "name": "Tavi Presa-Verde",
+    "championClass": "Assassino",
+    "healthLevel1": 1600,
+    "moveSpeed": 5.4,
+    "color": "#4A9A4A",
+    "basicAttack": {
+      "name": "Mordida de Presa",
+      "damage": 70,
+      "interval": 0.8,
+      "range": 2.0,
+      "damageType": "Physical",
+      "vfx": {"pose": "thrust", "impact": "burst", "color": "#A8E8A0", "accent": "#FFFFFF", "swing": "thrust", "particles": 3}
+    },
+    "abilities": [
+      "tavi_dardo_de_veneno",
+      "tavi_salto_da_vibora"
+    ],
+    "passives": [
+      "instinto_de_caca",
+      "avanco"
+    ],
+    "special": "esp_nuvem_corrosiva",
+    "description": "Envenenadora paciente: cada golpe deixa o alvo mais perto do fim.",
+    "price": 450,
+    "model": {
+      "height": 1.85,
+      "parts": [
+        {"name": "pernaE", "shape": "cube", "pos": [-0.17, 0.38, 0], "scale": [0.22, 0.76, 0.24], "color": "#22301E", "bone": "raiz"},
+        {"name": "pernaD", "shape": "cube", "pos": [0.17, 0.38, 0], "scale": [0.22, 0.76, 0.24], "color": "#22301E", "bone": "raiz"},
+        {"name": "botaE", "shape": "cube", "pos": [-0.17, 0.08, 0.04], "scale": [0.25, 0.16, 0.32], "color": "#1A2416", "bone": "raiz"},
+        {"name": "botaD", "shape": "cube", "pos": [0.17, 0.08, 0.04], "scale": [0.25, 0.16, 0.32], "color": "#1A2416", "bone": "raiz"},
+        {"name": "tronco", "shape": "cube", "pos": [0, 1.05, 0], "scale": [0.62, 0.62, 0.36], "color": "#4A9A4A", "bone": "tronco"},
+        {"name": "cinto", "shape": "cube", "pos": [0, 0.77, 0], "scale": [0.66, 0.1, 0.4], "color": "#3A2A1A", "bone": "tronco"},
+        {"name": "cabeca", "shape": "sphere", "pos": [0, 1.56, 0], "scale": [0.36, 0.38, 0.36], "color": "#C8A078", "bone": "cabeca"},
+        {"name": "bracoE", "shape": "cube", "pos": [-0.44, 0.98, 0], "scale": [0.16, 0.56, 0.18], "color": "#4A9A4A", "bone": "bracoE"},
+        {"name": "bracoD", "shape": "cube", "pos": [0.44, 0.98, 0], "scale": [0.16, 0.56, 0.18], "color": "#4A9A4A", "bone": "bracoD"},
+        {"name": "capuz de vibora", "shape": "sphere", "pos": [0, 1.6, -0.06], "scale": [0.46, 0.46, 0.46], "color": "#2E6A2E", "bone": "cabeca"},
+        {"name": "aba do capuz", "shape": "cube", "pos": [0, 1.76, 0.12], "scale": [0.4, 0.06, 0.2], "rot": [-15, 0, 0], "color": "#2E6A2E", "bone": "cabeca"},
+        {"name": "presa E", "shape": "cube", "pos": [-0.1, 1.68, 0.2], "scale": [0.04, 0.12, 0.04], "rot": [0, 0, 8], "color": "#F0ECD8", "bone": "cabeca"},
+        {"name": "presa D", "shape": "cube", "pos": [0.1, 1.68, 0.2], "scale": [0.04, 0.12, 0.04], "rot": [0, 0, -8], "color": "#F0ECD8", "bone": "cabeca"},
+        {"name": "olhoE", "shape": "cube", "pos": [-0.07, 1.58, 0.17], "scale": [0.07, 0.03, 0.02], "color": "#E8E040", "bone": "cabeca"},
+        {"name": "olhoD", "shape": "cube", "pos": [0.07, 1.58, 0.17], "scale": [0.07, 0.03, 0.02], "color": "#E8E040", "bone": "cabeca"},
+        {"name": "mascara", "shape": "cube", "pos": [0, 1.48, 0.15], "scale": [0.28, 0.1, 0.06], "color": "#1E2A1A", "bone": "cabeca"},
+        {"name": "escamas 1", "shape": "cube", "pos": [0, 1.2, 0.185], "scale": [0.14, 0.14, 0.02], "rot": [0, 0, 45], "color": "#7ACA5A", "bone": "tronco"},
+        {"name": "escamas 2", "shape": "cube", "pos": [0, 1, 0.185], "scale": [0.14, 0.14, 0.02], "rot": [0, 0, 45], "color": "#7ACA5A", "bone": "tronco"},
+        {"name": "cauda do capuz", "shape": "cube", "pos": [0, 1.1, -0.21], "scale": [0.2, 0.6, 0.04], "rot": [-6, 0, 0], "color": "#2E6A2E", "bone": "tronco"},
+        {"name": "ponta da cauda", "shape": "cube", "pos": [0, 0.76, -0.24], "scale": [0.12, 0.14, 0.04], "rot": [0, 0, 45], "color": "#2E6A2E", "bone": "tronco"},
+        {"name": "frasco 1", "shape": "cylinder", "pos": [-0.22, 0.7, 0.22], "scale": [0.07, 0.06, 0.07], "color": "#9CFF3A", "bone": "tronco"},
+        {"name": "frasco 2", "shape": "cylinder", "pos": [-0.11, 0.7, 0.22], "scale": [0.07, 0.06, 0.07], "color": "#9CFF3A", "bone": "tronco"},
+        {"name": "frasco 3", "shape": "cylinder", "pos": [0, 0.7, 0.22], "scale": [0.07, 0.06, 0.07], "color": "#9CFF3A", "bone": "tronco"},
+        {"name": "zarabatana", "shape": "cylinder", "pos": [0.48, 0.74, 0.36], "scale": [0.05, 0.32, 0.05], "rot": [90, 0, 0], "color": "#6A5A3A", "bone": "arma"},
+        {"name": "bocal", "shape": "cylinder", "pos": [0.48, 0.74, 0.7], "scale": [0.07, 0.03, 0.07], "rot": [90, 0, 0], "color": "#9CFF3A", "bone": "arma"},
+        {"name": "adaga verde", "shape": "cube", "pos": [-0.48, 0.74, 0.28], "scale": [0.05, 0.04, 0.34], "color": "#7ACA5A", "bone": "bracoE"},
+        {"name": "cabo da adaga", "shape": "cube", "pos": [-0.48, 0.74, 0.07], "scale": [0.07, 0.07, 0.12], "color": "#3A2A1A", "bone": "bracoE"}
+      ]
+    }
+  },
+  "abilities": [
+    {
+      "id": "tavi_dardo_de_veneno",
+      "name": "Dardo de Veneno",
+      "shape": "Projectile",
+      "baseDamage": 90,
+      "ratio": 0.5,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 7,
+      "range": 7,
+      "radius": 0.5,
+      "bleed": 0.35,
+      "description": "Dardo de 7 m que envenena: o alvo perde vida por 3 s.",
+      "vfx": {"pose": "throw", "impact": "burst", "color": "#7FBF4A", "accent": "#D8FF9A", "particles": 6}
+    },
+    {
+      "id": "tavi_salto_da_vibora",
+      "name": "Salto da Víbora",
+      "shape": "Dash",
+      "baseDamage": 100,
+      "ratio": 0.5,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 10,
+      "range": 5,
+      "radius": 1,
+      "bleed": 0.2,
+      "description": "Salta 5 m e morde o primeiro inimigo, envenenando.",
+      "vfx": {"pose": "crouch", "impact": "burst", "color": "#4A9A4A", "accent": "#D8FF9A", "trail": true}
+    },
+    {
+      "id": "esp_nuvem_corrosiva",
+      "name": "Nuvem Corrosiva",
+      "shape": "GroundRain",
+      "baseDamage": 70,
+      "ratio": 0.15,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 70,
+      "range": 7,
+      "radius": 3,
+      "duration": 3,
+      "hits": 6,
+      "isSpecial": true,
+      "specialKind": "Damage",
+      "description": "Nuvem de 3 m que corrói por 3 s (seis pulsos).",
+      "vfx": {"pose": "throw", "impact": "burst", "color": "#7FBF4A", "accent": "#D8FF9A", "particles": 12, "shake": 0.3}
+    }
+  ]
+}

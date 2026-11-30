@@ -26,9 +26,13 @@ Base do protótipo da arena PvP mobile descrita no [GDD (v0.2)](https://claude.a
 2. No Unity Hub, clique em **Add > Add project from disk** e escolha esta pasta. Se o Hub oferecer outra versão 6000.0.x, pode aceitar.
 3. Quando aparecer o aviso do **Input System** perguntando se quer ativar o novo sistema de entrada, responda **Yes**. O editor vai reiniciar.
 4. No menu **Arena > Criar cena do protótipo**, a cena `Assets/Scenes/Prototipo1x1.unity` é criada e colocada no build.
-5. Aperte **Play**, compre ou escolha o personagem na loja e jogue contra o bot. Os botões **Teste** no canto dão Essência ou zeram a conta.
+5. Aperte **Play**, compre ou escolha o personagem na loja e jogue contra o bot. Os botões **Teste** no canto dão Essência, zeram a conta ou liberam todos os personagens.
 
 **Controles no editor:** WASD move, **J** (segurar) ataca, **K** e **L** usam as habilidades, **Espaço** usa a especial, **Q** usa o frasco e **E** abre o baú por perto. O mouse funciona como um dedo, então dá para testar o analógico e os botões da tela.
+
+**Mira:** toque rápido no botão da habilidade usa a mira automática. Arrastar o botão mira em qualquer direção, com um indicador no chão, e soltar lança; arrastar de volta para o botão cancela. No teclado, segure **K**, **L** ou **Espaço** e aponte com o mouse; soltar lança.
+
+**Placar completo:** toque no placar no alto da tela (ou **Tab** no teclado) para ver, de cada jogador, rosto do campeão, apelido, nível, A/M/A (abates, mortes, assistências), dano em heróis, itens e os atributos que os itens dão. O apelido se escolhe no menu.
 
 **No celular:** em **File > Build Profiles**, escolha Android, confira que a cena está na lista e clique em **Build And Run** com o aparelho conectado no modo de desenvolvedor.
 
@@ -64,7 +68,7 @@ O kit não instala hooks, servidores MCP nem nada fora desta pasta.
 | Teto e queda de dano das especiais, crítico, armadura | `Assets/Scripts/Core/Combat/Damage.cs` |
 | Tempo de partida, meta de abates, renascimento | `Assets/Scripts/Core/Match/Match.cs` |
 | Mobs e guardiões | `Assets/Scripts/Game/Mobs/Mob.cs` |
-| Lojas, acampamentos e renascimentos (iguais em todos os mapas) | `Assets/Scripts/Game/Map/MapTheme.cs` (`ArenaLayout`) |
+| Tamanho da arena por modo (120 x 60 no 1x1/2x2, 160 x 80 no 3x3 a 5x5), quantidades e posições de lojas, acampamentos, grupos soltos e renascimentos, gold por mob por tamanho | `Assets/Scripts/Core/Match/ArenaSizeRules.cs` (usado por `ArenaLayout` em `Assets/Scripts/Game/Map/MapTheme.cs`) |
 | Cores, luz, névoa, obstáculos, arbustos e platôs de cada mapa (um arquivo por mapa) | `Assets/Resources/Conteudo/Mapas/` |
 | Alcance da visão, arbusto e terreno alto | `Assets/Scripts/Core/Vision/VisionRules.cs` |
 | Como o cenário é montado (formas de rochas, muros, marcos) | `Assets/Scripts/Game/Map/ArenaMapBuilder.cs` |

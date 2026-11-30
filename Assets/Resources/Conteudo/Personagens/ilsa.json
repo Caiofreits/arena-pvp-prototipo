@@ -1,0 +1,109 @@
+{
+  "order": 32,
+  "champion": {
+    "id": "ilsa",
+    "name": "Ilsa Arco-Rúnico",
+    "championClass": "Mago",
+    "secondaryClass": "Assassino",
+    "healthLevel1": 1450,
+    "moveSpeed": 4.9,
+    "color": "#3AA87A",
+    "basicAttack": {
+      "name": "Flecha Rúnica",
+      "damage": 57,
+      "interval": 1.0,
+      "range": 7.0,
+      "damageType": "Magic",
+      "vfx": {"pose": "throw", "impact": "burst", "color": "#A0F0D0", "accent": "#FFFFFF", "swing": "none", "particles": 4}
+    },
+    "abilities": [
+      "ilsa_runa_explosiva",
+      "ilsa_disparo_duplo"
+    ],
+    "passives": [
+      "eco_arcano",
+      "instinto_de_caca"
+    ],
+    "special": "esp_runa_do_ceu",
+    "description": "Arqueira que escreve runas com as flechas e explode a área depois.",
+    "price": 450,
+    "model": {
+      "height": 1.85,
+      "parts": [
+        {"name": "pernaE", "shape": "cube", "pos": [-0.17, 0.38, 0], "scale": [0.22, 0.76, 0.24], "color": "#1E3A30", "bone": "raiz"},
+        {"name": "pernaD", "shape": "cube", "pos": [0.17, 0.38, 0], "scale": [0.22, 0.76, 0.24], "color": "#1E3A30", "bone": "raiz"},
+        {"name": "botaE", "shape": "cube", "pos": [-0.17, 0.08, 0.04], "scale": [0.25, 0.16, 0.32], "color": "#142A22", "bone": "raiz"},
+        {"name": "botaD", "shape": "cube", "pos": [0.17, 0.08, 0.04], "scale": [0.25, 0.16, 0.32], "color": "#142A22", "bone": "raiz"},
+        {"name": "tronco", "shape": "cube", "pos": [0, 1.05, 0], "scale": [0.62, 0.62, 0.36], "color": "#3AA87A", "bone": "tronco"},
+        {"name": "cinto", "shape": "cube", "pos": [0, 0.77, 0], "scale": [0.66, 0.1, 0.4], "color": "#2A4A3A", "bone": "tronco"},
+        {"name": "cabeca", "shape": "sphere", "pos": [0, 1.56, 0], "scale": [0.36, 0.38, 0.36], "color": "#E8C4A0", "bone": "cabeca"},
+        {"name": "bracoE", "shape": "cube", "pos": [-0.44, 0.98, 0], "scale": [0.16, 0.56, 0.18], "color": "#3AA87A", "bone": "bracoE"},
+        {"name": "bracoD", "shape": "cube", "pos": [0.44, 0.98, 0], "scale": [0.16, 0.56, 0.18], "color": "#3AA87A", "bone": "bracoD"},
+        {"name": "capuz", "shape": "sphere", "pos": [0, 1.6, -0.07], "scale": [0.44, 0.46, 0.42], "color": "#1E5A44", "bone": "cabeca"},
+        {"name": "runa da testa", "shape": "cube", "pos": [0, 1.67, 0.17], "scale": [0.06, 0.06, 0.02], "rot": [0, 0, 45], "color": "#7FFFC8", "bone": "cabeca"},
+        {"name": "tranca", "shape": "cylinder", "pos": [-0.1, 1.38, 0.1], "scale": [0.06, 0.14, 0.06], "rot": [0, 0, -10], "color": "#C8A060", "bone": "cabeca"},
+        {"name": "capa", "shape": "cube", "pos": [0, 0.98, -0.21], "scale": [0.66, 0.98, 0.05], "rot": [-6, 0, 0], "color": "#1E5A44", "bone": "tronco"},
+        {"name": "circulo runico das costas", "shape": "cylinder", "pos": [0, 1.12, -0.25], "scale": [0.42, 0.01, 0.42], "rot": [90, 0, 0], "color": "#7FFFC8", "bone": "tronco"},
+        {"name": "miolo do circulo", "shape": "cylinder", "pos": [0, 1.12, -0.255], "scale": [0.32, 0.01, 0.32], "rot": [90, 0, 0], "color": "#1E5A44", "bone": "tronco"},
+        {"name": "runa do circulo", "shape": "cube", "pos": [0, 1.12, -0.26], "scale": [0.1, 0.1, 0.01], "rot": [0, 0, 45], "color": "#7FFFC8", "bone": "tronco"},
+        {"name": "ombreiraE", "shape": "cube", "pos": [-0.42, 1.32, 0], "scale": [0.22, 0.07, 0.24], "rot": [0, 0, 12], "color": "#2A4A3A", "bone": "tronco"},
+        {"name": "ombreiraD", "shape": "cube", "pos": [0.42, 1.32, 0], "scale": [0.22, 0.07, 0.24], "rot": [0, 0, -12], "color": "#2A4A3A", "bone": "tronco"},
+        {"name": "arco runico", "shape": "cube", "pos": [-0.48, 0.98, 0.2], "scale": [0.05, 0.5, 0.07], "color": "#2A4A3A", "bone": "bracoE"},
+        {"name": "ponta de cima do arco", "shape": "cube", "pos": [-0.48, 1.33, 0.13], "scale": [0.05, 0.3, 0.06], "rot": [-25, 0, 0], "color": "#7FFFC8", "bone": "bracoE"},
+        {"name": "ponta de baixo do arco", "shape": "cube", "pos": [-0.48, 0.63, 0.13], "scale": [0.05, 0.3, 0.06], "rot": [25, 0, 0], "color": "#7FFFC8", "bone": "bracoE"},
+        {"name": "corda de luz", "shape": "cube", "pos": [-0.48, 0.98, 0.06], "scale": [0.012, 0.95, 0.012], "color": "#B8FFE0", "bone": "bracoE"},
+        {"name": "flecha runica", "shape": "cube", "pos": [0.48, 0.74, 0.3], "scale": [0.03, 0.03, 0.62], "color": "#2A4A3A", "bone": "arma"},
+        {"name": "ponta runica", "shape": "cube", "pos": [0.48, 0.74, 0.64], "scale": [0.08, 0.08, 0.08], "rot": [45, 0, 45], "color": "#7FFFC8", "bone": "arma"}
+      ]
+    }
+  },
+  "abilities": [
+    {
+      "id": "ilsa_runa_explosiva",
+      "name": "Runa Explosiva",
+      "shape": "GroundCircle",
+      "baseDamage": 180,
+      "ratio": 0.75,
+      "scalesWith": "Hybrid",
+      "damageType": "Magic",
+      "cooldown": 10,
+      "range": 8,
+      "radius": 2.5,
+      "delay": 1.0,
+      "description": "Flecha que crava uma runa de 2,5 m; explode 1 s depois.",
+      "vfx": {"pose": "throw", "impact": "pillar", "color": "#3AA87A", "accent": "#A0F0D0", "shake": 0.2}
+    },
+    {
+      "id": "ilsa_disparo_duplo",
+      "name": "Disparo Duplo",
+      "shape": "Cone",
+      "baseDamage": 70,
+      "ratio": 0.35,
+      "scalesWith": "Hybrid",
+      "damageType": "Magic",
+      "cooldown": 9,
+      "range": 6,
+      "angle": 25,
+      "hits": 2,
+      "description": "Duas flechas rúnicas em linha estreita de 6 m.",
+      "vfx": {"pose": "throw", "impact": "burst", "color": "#A0F0D0", "accent": "#3AA87A"}
+    },
+    {
+      "id": "esp_runa_do_ceu",
+      "name": "Runa do Céu",
+      "shape": "GroundCircle",
+      "baseDamage": 480,
+      "ratio": 1.1,
+      "scalesWith": "Hybrid",
+      "damageType": "Magic",
+      "cooldown": 85,
+      "range": 8,
+      "radius": 4.5,
+      "delay": 1.2,
+      "isSpecial": true,
+      "specialKind": "Damage",
+      "description": "Desenha uma runa gigante de 4,5 m, até 8 m, que explode 1,2 s depois.",
+      "vfx": {"pose": "raise", "impact": "pillar", "color": "#3AA87A", "accent": "#D0FFE8", "particles": 18, "shake": 1}
+    }
+  ]
+}

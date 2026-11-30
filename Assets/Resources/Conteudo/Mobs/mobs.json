@@ -1,0 +1,308 @@
+{
+  "roles": [
+    {"role": "Combatente", "health": 400, "damage": 25, "interval": 1.0, "range": 2.2, "gold": 15, "xp": 20, "respawn": 45, "scale": 0.7, "moveSpeed": 4.2},
+    {"role": "Conjurador", "health": 320, "damage": 28, "interval": 1.6, "range": 6.5, "gold": 15, "xp": 20, "respawn": 45, "scale": 0.7, "moveSpeed": 3.6},
+    {"role": "Elite", "health": 900, "damage": 45, "interval": 1.2, "range": 2.4, "gold": 50, "xp": 60, "respawn": 60, "scale": 1.0, "moveSpeed": 3.8,
+     "specialCooldown": 8, "specialRadius": 3, "specialWarning": 0.9, "specialMultiplier": 1.6},
+    {"role": "EliteReforcado", "health": 1800, "damage": 70, "interval": 1.3, "range": 2.6, "gold": 120, "xp": 150, "respawn": 90, "scale": 1.4, "moveSpeed": 3.8,
+     "specialCooldown": 7, "specialRadius": 3.5, "specialWarning": 1.0, "specialMultiplier": 1.6},
+    {"role": "Chefe", "health": 6000, "damage": 110, "interval": 1.5, "range": 3.2, "gold": 0, "xp": 300, "respawn": 0, "scale": 2.0, "moveSpeed": 3.5,
+     "specialCooldown": 7, "specialRadius": 4.5, "specialWarning": 1.2, "specialMultiplier": 2.0}
+  ],
+  "boss": {"firstSpawn": 300, "respawn": 180, "teamGold": 250},
+  "maps": [
+    {
+      "map": "bosque_do_veu",
+      "species": [
+        {
+          "id": "lobo_do_veu", "name": "Lobo do Véu", "role": "Combatente",
+          "description": "Lobo ágil de pelo cinza-musgo; morde e arranha em pequenos grupos.",
+          "model": {"height": 1.05, "parts": [
+            {"name": "corpo", "shape": "capsule", "pos": [0, 0.62, 0], "scale": [0.46, 0.5, 0.42], "rot": [90, 0, 0], "color": "#5C6A6A", "bone": "corpo"},
+            {"name": "peito", "shape": "sphere", "pos": [0, 0.62, 0.3], "scale": [0.5, 0.5, 0.5], "color": "#6E7C7A", "bone": "corpo"},
+            {"name": "musgo", "shape": "sphere", "pos": [0, 0.84, -0.1], "scale": [0.36, 0.16, 0.62], "color": "#4E7A3E", "bone": "corpo"},
+            {"name": "espinho1", "shape": "cube", "pos": [0, 0.95, 0.05], "scale": [0.06, 0.22, 0.06], "rot": [-20, 0, 0], "color": "#5A3A28", "bone": "corpo"},
+            {"name": "espinho2", "shape": "cube", "pos": [0, 0.93, -0.2], "scale": [0.06, 0.2, 0.06], "rot": [-30, 0, 0], "color": "#5A3A28", "bone": "corpo"},
+            {"name": "pernaFE", "shape": "cube", "pos": [-0.15, 0.22, 0.3], "scale": [0.12, 0.44, 0.14], "color": "#3A4444", "bone": "raiz"},
+            {"name": "pernaFD", "shape": "cube", "pos": [0.15, 0.22, 0.3], "scale": [0.12, 0.44, 0.14], "color": "#3A4444", "bone": "raiz"},
+            {"name": "pernaTE", "shape": "cube", "pos": [-0.15, 0.22, -0.3], "scale": [0.12, 0.44, 0.14], "color": "#3A4444", "bone": "raiz"},
+            {"name": "pernaTD", "shape": "cube", "pos": [0.15, 0.22, -0.3], "scale": [0.12, 0.44, 0.14], "color": "#3A4444", "bone": "raiz"},
+            {"name": "cabeca", "shape": "cube", "pos": [0, 0.84, 0.6], "scale": [0.3, 0.28, 0.34], "color": "#5C6A6A", "bone": "cabeca"},
+            {"name": "orelhaE", "shape": "cube", "pos": [-0.1, 1.02, 0.56], "scale": [0.07, 0.14, 0.05], "rot": [0, 0, -10], "color": "#3A4444", "bone": "cabeca"},
+            {"name": "orelhaD", "shape": "cube", "pos": [0.1, 1.02, 0.56], "scale": [0.07, 0.14, 0.05], "rot": [0, 0, 10], "color": "#3A4444", "bone": "cabeca"},
+            {"name": "brilhoOlhoE", "shape": "sphere", "pos": [-0.09, 0.88, 0.77], "scale": [0.06, 0.06, 0.06], "color": "#5FE3F0", "bone": "cabeca"},
+            {"name": "brilhoOlhoD", "shape": "sphere", "pos": [0.09, 0.88, 0.77], "scale": [0.06, 0.06, 0.06], "color": "#5FE3F0", "bone": "cabeca"},
+            {"name": "focinho", "shape": "cube", "pos": [0, 0.76, 0.82], "scale": [0.18, 0.14, 0.22], "color": "#4A5656", "bone": "ataque"},
+            {"name": "dentes", "shape": "cube", "pos": [0, 0.7, 0.86], "scale": [0.14, 0.04, 0.16], "color": "#E8E0D0", "bone": "ataque"},
+            {"name": "cauda", "shape": "cube", "pos": [0, 0.72, -0.6], "scale": [0.09, 0.09, 0.36], "rot": [-25, 0, 0], "color": "#3A4444", "bone": "corpo"}
+          ]}
+        },
+        {
+          "id": "esporideo", "name": "Esporídeo", "role": "Conjurador",
+          "description": "Cogumelo corrompido que cospe esporos venenosos de longe; deixa o alvo mais lento.",
+          "effect": "Slow", "effectValue": 0.25, "effectDuration": 2, "effectColor": "#B46AE0",
+          "model": {"height": 1.4, "parts": [
+            {"name": "pe", "shape": "cylinder", "pos": [0, 0.3, 0], "scale": [0.42, 0.3, 0.42], "color": "#CFC6AE", "bone": "raiz"},
+            {"name": "corpo", "shape": "cylinder", "pos": [0, 0.7, 0], "scale": [0.36, 0.3, 0.36], "color": "#D8D0B8", "bone": "corpo"},
+            {"name": "brilhoOlhoE", "shape": "sphere", "pos": [-0.1, 0.82, 0.17], "scale": [0.07, 0.07, 0.07], "color": "#D08CFF", "bone": "corpo"},
+            {"name": "brilhoOlhoD", "shape": "sphere", "pos": [0.1, 0.82, 0.17], "scale": [0.07, 0.07, 0.07], "color": "#D08CFF", "bone": "corpo"},
+            {"name": "bracoE", "shape": "cube", "pos": [-0.25, 0.65, 0.05], "scale": [0.08, 0.3, 0.08], "rot": [0, 0, 30], "color": "#CFC6AE", "bone": "ataque"},
+            {"name": "bracoD", "shape": "cube", "pos": [0.25, 0.65, 0.05], "scale": [0.08, 0.3, 0.08], "rot": [0, 0, -30], "color": "#CFC6AE", "bone": "ataque"},
+            {"name": "chapeu", "shape": "sphere", "pos": [0, 1.12, 0], "scale": [1.0, 0.5, 1.0], "color": "#7A5A9A", "bone": "cabeca"},
+            {"name": "aba", "shape": "cylinder", "pos": [0, 1.0, 0], "scale": [1.05, 0.04, 1.05], "color": "#5E4478", "bone": "cabeca"},
+            {"name": "brilhoPinta1", "shape": "sphere", "pos": [0.25, 1.3, 0.2], "scale": [0.14, 0.08, 0.14], "color": "#D08CFF", "bone": "cabeca"},
+            {"name": "brilhoPinta2", "shape": "sphere", "pos": [-0.28, 1.26, -0.05], "scale": [0.12, 0.08, 0.12], "color": "#D08CFF", "bone": "cabeca"},
+            {"name": "brilhoPinta3", "shape": "sphere", "pos": [0.05, 1.36, -0.25], "scale": [0.12, 0.08, 0.12], "color": "#D08CFF", "bone": "cabeca"},
+            {"name": "brilhoPinta4", "shape": "sphere", "pos": [-0.1, 1.3, 0.3], "scale": [0.1, 0.07, 0.1], "color": "#D08CFF", "bone": "cabeca"}
+          ]}
+        },
+        {
+          "id": "guardiao_das_raizes", "name": "Guardião das Raízes", "role": "Elite",
+          "description": "Gigante de madeira e pedra; golpes pesados e raízes que prendem quem está perto.",
+          "effect": "Root", "effectValue": 0, "effectDuration": 1.0, "effectColor": "#FF9A3C",
+          "model": {"height": 2.5, "parts": [
+            {"name": "pernaE", "shape": "cylinder", "pos": [-0.35, 0.45, 0], "scale": [0.36, 0.45, 0.36], "color": "#5A3A28", "bone": "raiz"},
+            {"name": "pernaD", "shape": "cylinder", "pos": [0.35, 0.45, 0], "scale": [0.36, 0.45, 0.36], "color": "#5A3A28", "bone": "raiz"},
+            {"name": "raiz1", "shape": "cube", "pos": [-0.55, 0.08, 0.25], "scale": [0.12, 0.12, 0.5], "rot": [0, 30, 0], "color": "#4A3020", "bone": "raiz"},
+            {"name": "raiz2", "shape": "cube", "pos": [0.55, 0.08, 0.2], "scale": [0.12, 0.12, 0.5], "rot": [0, -30, 0], "color": "#4A3020", "bone": "raiz"},
+            {"name": "raiz3", "shape": "cube", "pos": [0, 0.08, -0.45], "scale": [0.5, 0.12, 0.12], "color": "#4A3020", "bone": "raiz"},
+            {"name": "corpo", "shape": "cube", "pos": [0, 1.35, 0], "scale": [1.1, 0.95, 0.75], "color": "#6E6A5C", "bone": "corpo"},
+            {"name": "musgoCorpo", "shape": "cube", "pos": [0, 1.85, 0], "scale": [1.15, 0.12, 0.8], "color": "#4E7A3E", "bone": "corpo"},
+            {"name": "brilhoNucleo", "shape": "sphere", "pos": [0, 1.4, 0.36], "scale": [0.26, 0.26, 0.1], "color": "#5FE3F0", "bone": "corpo"},
+            {"name": "bracoE", "shape": "cylinder", "pos": [-0.75, 1.2, 0], "scale": [0.3, 0.5, 0.3], "color": "#5A3A28", "bone": "corpo"},
+            {"name": "punhoE", "shape": "cube", "pos": [-0.75, 0.66, 0], "scale": [0.42, 0.4, 0.42], "color": "#6E6A5C", "bone": "corpo"},
+            {"name": "cabeca", "shape": "cube", "pos": [0, 2.05, 0.05], "scale": [0.5, 0.42, 0.48], "color": "#5A3A28", "bone": "cabeca"},
+            {"name": "galhoE", "shape": "cylinder", "pos": [-0.2, 2.4, 0], "scale": [0.06, 0.22, 0.06], "rot": [0, 0, 25], "color": "#5A3A28", "bone": "cabeca"},
+            {"name": "galhoD", "shape": "cylinder", "pos": [0.22, 2.42, 0], "scale": [0.06, 0.22, 0.06], "rot": [0, 0, -25], "color": "#5A3A28", "bone": "cabeca"},
+            {"name": "brilhoOlhos", "shape": "cube", "pos": [0, 2.08, 0.3], "scale": [0.32, 0.06, 0.04], "color": "#5FE3F0", "bone": "cabeca"},
+            {"name": "bracoD", "shape": "cylinder", "pos": [0.75, 1.2, 0.05], "scale": [0.34, 0.55, 0.34], "color": "#5A3A28", "bone": "ataque"},
+            {"name": "punhoD", "shape": "cube", "pos": [0.78, 0.62, 0.1], "scale": [0.48, 0.44, 0.48], "color": "#6E6A5C", "bone": "ataque"}
+          ]}
+        },
+        {
+          "id": "sylvaron", "name": "Sylvaron, o Coração do Véu", "role": "Chefe",
+          "description": "PROPOSTA DE CHEFE. Dragão ancestral de escamas cobertas de mata e chifres de galhos; golpes em área que fazem brotar raízes.",
+          "effect": "Root", "effectValue": 0, "effectDuration": 1.2, "effectColor": "#FF9A3C",
+          "model": {"height": 3.5, "parts": [
+            {"name": "pernaFE", "shape": "cube", "pos": [-0.6, 0.5, 0.9], "scale": [0.4, 1.0, 0.45], "color": "#34502F", "bone": "raiz"},
+            {"name": "pernaFD", "shape": "cube", "pos": [0.6, 0.5, 0.9], "scale": [0.4, 1.0, 0.45], "color": "#34502F", "bone": "raiz"},
+            {"name": "pernaTE", "shape": "cube", "pos": [-0.65, 0.5, -0.9], "scale": [0.45, 1.0, 0.5], "color": "#34502F", "bone": "raiz"},
+            {"name": "pernaTD", "shape": "cube", "pos": [0.65, 0.5, -0.9], "scale": [0.45, 1.0, 0.5], "color": "#34502F", "bone": "raiz"},
+            {"name": "corpo", "shape": "capsule", "pos": [0, 1.45, 0], "scale": [1.4, 1.3, 1.3], "rot": [90, 0, 0], "color": "#3E5E3A", "bone": "corpo"},
+            {"name": "barriga", "shape": "capsule", "pos": [0, 1.15, 0.1], "scale": [1.0, 1.0, 0.9], "rot": [90, 0, 0], "color": "#9AA872", "bone": "corpo"},
+            {"name": "folhas1", "shape": "sphere", "pos": [0, 2.15, -0.3], "scale": [0.9, 0.45, 1.3], "color": "#4E8A3A", "bone": "corpo"},
+            {"name": "folhas2", "shape": "sphere", "pos": [0.3, 2.05, 0.6], "scale": [0.6, 0.35, 0.6], "color": "#5E9A44", "bone": "corpo"},
+            {"name": "asaE", "shape": "cube", "pos": [-1.3, 2.3, -0.2], "scale": [1.8, 0.08, 1.2], "rot": [0, 0, 25], "color": "#34502F", "bone": "corpo"},
+            {"name": "asaD", "shape": "cube", "pos": [1.3, 2.3, -0.2], "scale": [1.8, 0.08, 1.2], "rot": [0, 0, -25], "color": "#34502F", "bone": "corpo"},
+            {"name": "membranaE", "shape": "cube", "pos": [-1.35, 2.25, -0.45], "scale": [1.6, 0.05, 0.9], "rot": [0, 0, 22], "color": "#6E8E5A", "bone": "corpo"},
+            {"name": "membranaD", "shape": "cube", "pos": [1.35, 2.25, -0.45], "scale": [1.6, 0.05, 0.9], "rot": [0, 0, -22], "color": "#6E8E5A", "bone": "corpo"},
+            {"name": "brilhoPeito", "shape": "sphere", "pos": [0, 1.6, 1.2], "scale": [0.4, 0.4, 0.2], "color": "#5FE3F0", "bone": "corpo"},
+            {"name": "cauda1", "shape": "cube", "pos": [0, 1.4, -1.6], "scale": [0.6, 0.5, 0.9], "rot": [15, 0, 0], "color": "#3E5E3A", "bone": "corpo"},
+            {"name": "cauda2", "shape": "cube", "pos": [0, 1.15, -2.3], "scale": [0.4, 0.35, 0.8], "rot": [20, 0, 0], "color": "#3E5E3A", "bone": "corpo"},
+            {"name": "cauda3", "shape": "cube", "pos": [0, 0.95, -2.9], "scale": [0.22, 0.2, 0.6], "color": "#3E5E3A", "bone": "corpo"},
+            {"name": "folhaCauda", "shape": "sphere", "pos": [0, 1.05, -3.25], "scale": [0.4, 0.2, 0.4], "color": "#4E8A3A", "bone": "corpo"},
+            {"name": "pescoco", "shape": "cube", "pos": [0, 2.1, 1.35], "scale": [0.6, 0.6, 1.0], "rot": [-35, 0, 0], "color": "#3E5E3A", "bone": "cabeca"},
+            {"name": "cabeca", "shape": "cube", "pos": [0, 2.65, 1.9], "scale": [0.75, 0.6, 0.9], "color": "#3E5E3A", "bone": "cabeca"},
+            {"name": "chifreE", "shape": "cylinder", "pos": [-0.3, 3.15, 1.75], "scale": [0.1, 0.4, 0.1], "rot": [-30, 0, -20], "color": "#6A4A30", "bone": "cabeca"},
+            {"name": "chifreD", "shape": "cylinder", "pos": [0.3, 3.15, 1.75], "scale": [0.1, 0.4, 0.1], "rot": [-30, 0, 20], "color": "#6A4A30", "bone": "cabeca"},
+            {"name": "galhoE", "shape": "cylinder", "pos": [-0.5, 3.35, 1.6], "scale": [0.06, 0.22, 0.06], "rot": [0, 0, -60], "color": "#6A4A30", "bone": "cabeca"},
+            {"name": "galhoD", "shape": "cylinder", "pos": [0.5, 3.35, 1.6], "scale": [0.06, 0.22, 0.06], "rot": [0, 0, 60], "color": "#6A4A30", "bone": "cabeca"},
+            {"name": "brilhoOlhoE", "shape": "sphere", "pos": [-0.25, 2.75, 2.33], "scale": [0.12, 0.12, 0.12], "color": "#5FE3F0", "bone": "cabeca"},
+            {"name": "brilhoOlhoD", "shape": "sphere", "pos": [0.25, 2.75, 2.33], "scale": [0.12, 0.12, 0.12], "color": "#5FE3F0", "bone": "cabeca"},
+            {"name": "mandibula", "shape": "cube", "pos": [0, 2.35, 2.1], "scale": [0.6, 0.18, 0.8], "color": "#2E4A2C", "bone": "ataque"},
+            {"name": "dentes", "shape": "cube", "pos": [0, 2.45, 2.42], "scale": [0.5, 0.06, 0.1], "color": "#E8E0D0", "bone": "ataque"}
+          ]}
+        }
+      ]
+    },
+    {
+      "map": "brasa_fria",
+      "species": [
+        {
+          "id": "cao_de_obsidiana", "name": "Cão de Obsidiana", "role": "Combatente",
+          "description": "Quadrúpede de rocha vulcânica com espinhos de gelo; ataques rápidos e agressivos.",
+          "model": {"height": 1.05, "parts": [
+            {"name": "corpo", "shape": "cube", "pos": [0, 0.62, 0], "scale": [0.46, 0.42, 0.95], "color": "#1E1C24", "bone": "corpo"},
+            {"name": "peito", "shape": "cube", "pos": [0, 0.66, 0.38], "scale": [0.52, 0.5, 0.4], "color": "#2A2632", "bone": "corpo"},
+            {"name": "brilhoRacha", "shape": "cube", "pos": [0, 0.84, 0], "scale": [0.08, 0.02, 0.8], "color": "#FF8A2B", "bone": "corpo"},
+            {"name": "brilhoRacha2", "shape": "cube", "pos": [0.235, 0.62, 0.1], "scale": [0.02, 0.25, 0.06], "color": "#FF8A2B", "bone": "corpo"},
+            {"name": "espinhoGelo1", "shape": "cylinder", "pos": [0, 0.95, 0.15], "scale": [0.1, 0.18, 0.1], "rot": [-20, 0, 0], "color": "#9FD0EA", "bone": "corpo"},
+            {"name": "espinhoGelo2", "shape": "cylinder", "pos": [0, 0.93, -0.15], "scale": [0.1, 0.18, 0.1], "rot": [-35, 0, 0], "color": "#9FD0EA", "bone": "corpo"},
+            {"name": "espinhoGelo3", "shape": "cylinder", "pos": [0, 0.9, -0.38], "scale": [0.08, 0.14, 0.08], "rot": [-45, 0, 0], "color": "#9FD0EA", "bone": "corpo"},
+            {"name": "pernaFE", "shape": "cube", "pos": [-0.16, 0.22, 0.32], "scale": [0.14, 0.44, 0.16], "color": "#1E1C24", "bone": "raiz"},
+            {"name": "pernaFD", "shape": "cube", "pos": [0.16, 0.22, 0.32], "scale": [0.14, 0.44, 0.16], "color": "#1E1C24", "bone": "raiz"},
+            {"name": "pernaTE", "shape": "cube", "pos": [-0.16, 0.22, -0.32], "scale": [0.14, 0.44, 0.16], "color": "#1E1C24", "bone": "raiz"},
+            {"name": "pernaTD", "shape": "cube", "pos": [0.16, 0.22, -0.32], "scale": [0.14, 0.44, 0.16], "color": "#1E1C24", "bone": "raiz"},
+            {"name": "cabeca", "shape": "cube", "pos": [0, 0.82, 0.62], "scale": [0.32, 0.3, 0.36], "color": "#2A2632", "bone": "cabeca"},
+            {"name": "chifreGeloE", "shape": "cylinder", "pos": [-0.12, 1.0, 0.56], "scale": [0.06, 0.12, 0.06], "rot": [-30, 0, -15], "color": "#9FD0EA", "bone": "cabeca"},
+            {"name": "chifreGeloD", "shape": "cylinder", "pos": [0.12, 1.0, 0.56], "scale": [0.06, 0.12, 0.06], "rot": [-30, 0, 15], "color": "#9FD0EA", "bone": "cabeca"},
+            {"name": "brilhoOlhoE", "shape": "sphere", "pos": [-0.09, 0.88, 0.8], "scale": [0.06, 0.06, 0.06], "color": "#FF8A2B", "bone": "cabeca"},
+            {"name": "brilhoOlhoD", "shape": "sphere", "pos": [0.09, 0.88, 0.8], "scale": [0.06, 0.06, 0.06], "color": "#FF8A2B", "bone": "cabeca"},
+            {"name": "focinho", "shape": "cube", "pos": [0, 0.74, 0.86], "scale": [0.22, 0.16, 0.22], "color": "#1E1C24", "bone": "ataque"},
+            {"name": "brilhoBoca", "shape": "cube", "pos": [0, 0.69, 0.9], "scale": [0.18, 0.03, 0.16], "color": "#FF8A2B", "bone": "ataque"},
+            {"name": "cauda", "shape": "cube", "pos": [0, 0.7, -0.6], "scale": [0.1, 0.1, 0.35], "rot": [-30, 0, 0], "color": "#1E1C24", "bone": "corpo"}
+          ]}
+        },
+        {
+          "id": "espectro_da_brasa", "name": "Espectro da Brasa", "role": "Conjurador",
+          "description": "Elemental que flutua envolto num manto; dispara fogo azulado de longe.",
+          "effect": "Slow", "effectValue": 0.15, "effectDuration": 1.2, "effectColor": "#7FD8FF",
+          "model": {"height": 2.0, "parts": [
+            {"name": "manto", "shape": "capsule", "pos": [0, 0.95, 0], "scale": [0.6, 0.55, 0.55], "color": "#2E3A5A", "bone": "flutua"},
+            {"name": "mantoBaixo", "shape": "cylinder", "pos": [0, 0.5, 0], "scale": [0.5, 0.25, 0.5], "color": "#24304A", "bone": "flutua"},
+            {"name": "brilhoNucleo", "shape": "sphere", "pos": [0, 1.05, 0.28], "scale": [0.22, 0.22, 0.22], "color": "#A8E0FF", "bone": "flutua"},
+            {"name": "capuz", "shape": "sphere", "pos": [0, 1.55, 0], "scale": [0.55, 0.6, 0.55], "color": "#24304A", "bone": "cabeca"},
+            {"name": "brilhoRosto", "shape": "sphere", "pos": [0, 1.52, 0.18], "scale": [0.3, 0.3, 0.2], "color": "#5FB8FF", "bone": "cabeca"},
+            {"name": "brilhoChamaCabeca", "shape": "sphere", "pos": [0, 1.95, -0.05], "scale": [0.2, 0.35, 0.2], "color": "#5FB8FF", "bone": "cabeca"},
+            {"name": "bracoE", "shape": "cube", "pos": [-0.38, 1.15, 0.1], "scale": [0.1, 0.4, 0.1], "rot": [30, 0, 20], "color": "#2E3A5A", "bone": "ataque"},
+            {"name": "bracoD", "shape": "cube", "pos": [0.38, 1.15, 0.1], "scale": [0.1, 0.4, 0.1], "rot": [30, 0, -20], "color": "#2E3A5A", "bone": "ataque"},
+            {"name": "brilhoChamaE", "shape": "sphere", "pos": [-0.45, 1.0, 0.28], "scale": [0.18, 0.28, 0.18], "color": "#5FB8FF", "bone": "ataque"},
+            {"name": "brilhoChamaD", "shape": "sphere", "pos": [0.45, 1.0, 0.28], "scale": [0.18, 0.28, 0.18], "color": "#5FB8FF", "bone": "ataque"}
+          ]}
+        },
+        {
+          "id": "colosso_da_forja", "name": "Colosso da Forja", "role": "Elite",
+          "description": "Gigante de obsidiana coberto de gelo; golpes lentos de muito dano que deixam o alvo lento.",
+          "effect": "Slow", "effectValue": 0.35, "effectDuration": 2, "effectColor": "#8CFF7A",
+          "model": {"height": 2.5, "parts": [
+            {"name": "pernaE", "shape": "cube", "pos": [-0.32, 0.45, 0], "scale": [0.4, 0.9, 0.45], "color": "#232029", "bone": "raiz"},
+            {"name": "pernaD", "shape": "cube", "pos": [0.32, 0.45, 0], "scale": [0.4, 0.9, 0.45], "color": "#232029", "bone": "raiz"},
+            {"name": "corpo", "shape": "cube", "pos": [0, 1.45, 0], "scale": [1.2, 1.0, 0.75], "color": "#2A2630", "bone": "corpo"},
+            {"name": "brilhoForja", "shape": "sphere", "pos": [0, 1.45, 0.38], "scale": [0.35, 0.35, 0.1], "color": "#FF8A2B", "bone": "corpo"},
+            {"name": "brilhoRacha", "shape": "cube", "pos": [0.25, 1.2, 0.38], "scale": [0.04, 0.4, 0.02], "rot": [0, 0, 20], "color": "#FF8A2B", "bone": "corpo"},
+            {"name": "geloOmbroE", "shape": "cube", "pos": [-0.72, 2.0, 0], "scale": [0.6, 0.4, 0.7], "rot": [0, 0, 15], "color": "#BFE0F0", "bone": "corpo"},
+            {"name": "geloOmbroD", "shape": "cube", "pos": [0.72, 2.0, 0], "scale": [0.6, 0.4, 0.7], "rot": [0, 0, -15], "color": "#BFE0F0", "bone": "corpo"},
+            {"name": "bracoE", "shape": "cube", "pos": [-0.82, 1.3, 0], "scale": [0.36, 0.8, 0.4], "color": "#232029", "bone": "corpo"},
+            {"name": "punhoE", "shape": "cube", "pos": [-0.85, 0.75, 0.05], "scale": [0.5, 0.45, 0.5], "color": "#2A2630", "bone": "corpo"},
+            {"name": "cabeca", "shape": "cube", "pos": [0, 2.15, 0.1], "scale": [0.42, 0.38, 0.42], "color": "#232029", "bone": "cabeca"},
+            {"name": "brilhoOlhos", "shape": "cube", "pos": [0, 2.18, 0.32], "scale": [0.26, 0.05, 0.03], "color": "#FF8A2B", "bone": "cabeca"},
+            {"name": "coroaGelo", "shape": "cylinder", "pos": [0, 2.42, 0.05], "scale": [0.12, 0.15, 0.12], "color": "#BFE0F0", "bone": "cabeca"},
+            {"name": "bracoD", "shape": "cube", "pos": [0.82, 1.3, 0], "scale": [0.36, 0.8, 0.4], "color": "#232029", "bone": "ataque"},
+            {"name": "punhoD", "shape": "cube", "pos": [0.85, 0.75, 0.05], "scale": [0.55, 0.5, 0.55], "color": "#2A2630", "bone": "ataque"},
+            {"name": "geloPunhoD", "shape": "cylinder", "pos": [0.85, 0.75, 0.35], "scale": [0.14, 0.12, 0.14], "rot": [90, 0, 0], "color": "#BFE0F0", "bone": "ataque"}
+          ]}
+        },
+        {
+          "id": "varkhun", "name": "Varkhûn, a Chama Eterna", "role": "Chefe",
+          "description": "PROPOSTA DE CHEFE. Titã aprisionado sob o templo, metade gelo, metade fogo; alterna golpes de gelo (lentidão) e de fogo (dano extra) em volta de si.",
+          "effect": "FrostFire", "effectValue": 0.4, "effectDuration": 2, "effectColor": "#FF5FD2",
+          "model": {"height": 3.9, "parts": [
+            {"name": "pernaE", "shape": "cube", "pos": [-0.55, 0.7, 0], "scale": [0.65, 1.4, 0.7], "color": "#232029", "bone": "raiz"},
+            {"name": "pernaD", "shape": "cube", "pos": [0.55, 0.7, 0], "scale": [0.65, 1.4, 0.7], "color": "#232029", "bone": "raiz"},
+            {"name": "corpo", "shape": "cube", "pos": [0, 2.0, 0], "scale": [1.9, 1.4, 1.1], "color": "#2A2630", "bone": "corpo"},
+            {"name": "geloLado", "shape": "cube", "pos": [-0.75, 2.1, 0.05], "scale": [0.6, 1.3, 1.15], "color": "#A8D8F0", "bone": "corpo"},
+            {"name": "brilhoFogoLado", "shape": "cube", "pos": [0.75, 2.1, 0.56], "scale": [0.5, 1.1, 0.04], "color": "#FF7A2B", "bone": "corpo"},
+            {"name": "brilhoNucleo", "shape": "sphere", "pos": [0, 2.05, 0.58], "scale": [0.5, 0.5, 0.15], "color": "#FFD36A", "bone": "corpo"},
+            {"name": "corrente1", "shape": "cube", "pos": [0, 1.5, 0.6], "scale": [2.0, 0.1, 0.1], "rot": [0, 0, 15], "color": "#4A4450", "bone": "corpo"},
+            {"name": "corrente2", "shape": "cube", "pos": [0, 2.5, 0.6], "scale": [2.0, 0.1, 0.1], "rot": [0, 0, -20], "color": "#4A4450", "bone": "corpo"},
+            {"name": "ombroGelo", "shape": "cube", "pos": [-1.25, 2.8, 0], "scale": [0.8, 0.6, 0.9], "rot": [0, 0, 20], "color": "#A8D8F0", "bone": "corpo"},
+            {"name": "ombroFogo", "shape": "sphere", "pos": [1.25, 2.75, 0], "scale": [0.8, 0.6, 0.8], "color": "#3A2A26", "bone": "corpo"},
+            {"name": "brilhoChamaOmbro", "shape": "sphere", "pos": [1.25, 3.15, 0], "scale": [0.4, 0.6, 0.4], "color": "#FF7A2B", "bone": "corpo"},
+            {"name": "bracoE", "shape": "cube", "pos": [-1.2, 1.85, 0], "scale": [0.55, 1.2, 0.6], "color": "#232029", "bone": "corpo"},
+            {"name": "punhoGelo", "shape": "cube", "pos": [-1.25, 1.05, 0.1], "scale": [0.75, 0.7, 0.75], "color": "#A8D8F0", "bone": "corpo"},
+            {"name": "cabeca", "shape": "cube", "pos": [0, 3.1, 0.15], "scale": [0.7, 0.65, 0.65], "color": "#232029", "bone": "cabeca"},
+            {"name": "chifreGelo", "shape": "cylinder", "pos": [-0.45, 3.55, 0.1], "scale": [0.12, 0.35, 0.12], "rot": [0, 0, 30], "color": "#A8D8F0", "bone": "cabeca"},
+            {"name": "brilhoChifreFogo", "shape": "cylinder", "pos": [0.45, 3.55, 0.1], "scale": [0.12, 0.35, 0.12], "rot": [0, 0, -30], "color": "#FF9A3C", "bone": "cabeca"},
+            {"name": "brilhoOlhos", "shape": "cube", "pos": [0, 3.15, 0.48], "scale": [0.45, 0.08, 0.03], "color": "#FFD36A", "bone": "cabeca"},
+            {"name": "bracoD", "shape": "cube", "pos": [1.2, 1.85, 0], "scale": [0.55, 1.2, 0.6], "color": "#232029", "bone": "ataque"},
+            {"name": "brilhoPunhoFogo", "shape": "cube", "pos": [1.25, 1.05, 0.1], "scale": [0.75, 0.7, 0.75], "color": "#FF7A2B", "bone": "ataque"}
+          ]}
+        }
+      ]
+    },
+    {
+      "map": "cidadela_partida",
+      "species": [
+        {
+          "id": "sentinela_fragmentada", "name": "Sentinela Fragmentada", "role": "Combatente",
+          "description": "Soldado de pedra reanimado por magia arcana, com espada e pedaços soltos no ar.",
+          "model": {"height": 1.95, "parts": [
+            {"name": "pernaE", "shape": "cube", "pos": [-0.15, 0.4, 0], "scale": [0.2, 0.8, 0.24], "color": "#C9C0AE", "bone": "raiz"},
+            {"name": "pernaD", "shape": "cube", "pos": [0.15, 0.4, 0], "scale": [0.2, 0.8, 0.24], "color": "#C9C0AE", "bone": "raiz"},
+            {"name": "quadril", "shape": "cube", "pos": [0, 0.85, 0], "scale": [0.5, 0.2, 0.3], "color": "#8A7A68", "bone": "corpo"},
+            {"name": "corpo", "shape": "cube", "pos": [0, 1.25, 0], "scale": [0.55, 0.55, 0.34], "color": "#C9C0AE", "bone": "corpo"},
+            {"name": "brilhoFenda", "shape": "cube", "pos": [0, 1.25, 0.175], "scale": [0.06, 0.35, 0.02], "color": "#9A6BFF", "bone": "corpo"},
+            {"name": "fragmento1", "shape": "cube", "pos": [0.4, 1.6, -0.05], "scale": [0.14, 0.12, 0.12], "rot": [20, 30, 10], "color": "#C9C0AE", "bone": "flutua"},
+            {"name": "fragmento2", "shape": "cube", "pos": [-0.42, 1.35, -0.1], "scale": [0.1, 0.1, 0.1], "rot": [10, 45, 0], "color": "#C9C0AE", "bone": "flutua"},
+            {"name": "escudoQuebrado", "shape": "cube", "pos": [-0.48, 1.15, 0.05], "scale": [0.06, 0.4, 0.35], "color": "#8A7A68", "bone": "corpo"},
+            {"name": "bracoE", "shape": "cube", "pos": [-0.38, 1.2, 0], "scale": [0.16, 0.55, 0.18], "color": "#C9C0AE", "bone": "corpo"},
+            {"name": "cabeca", "shape": "cube", "pos": [0, 1.72, 0], "scale": [0.3, 0.32, 0.3], "color": "#C9C0AE", "bone": "cabeca"},
+            {"name": "elmo", "shape": "cube", "pos": [0, 1.88, 0], "scale": [0.34, 0.08, 0.34], "color": "#8A7A68", "bone": "cabeca"},
+            {"name": "brilhoOlhos", "shape": "cube", "pos": [0, 1.74, 0.155], "scale": [0.2, 0.04, 0.02], "color": "#9A6BFF", "bone": "cabeca"},
+            {"name": "bracoD", "shape": "cube", "pos": [0.38, 1.2, 0.05], "scale": [0.16, 0.55, 0.18], "color": "#C9C0AE", "bone": "ataque"},
+            {"name": "espadaGuarda", "shape": "cube", "pos": [0.4, 1.0, 0.15], "scale": [0.25, 0.06, 0.06], "color": "#8A7A68", "bone": "ataque"},
+            {"name": "espadaLamina", "shape": "cube", "pos": [0.4, 1.0, 0.58], "scale": [0.06, 0.08, 0.8], "color": "#B8C0C8", "bone": "ataque"}
+          ]}
+        },
+        {
+          "id": "oraculo_arcano", "name": "Oráculo Arcano", "role": "Conjurador",
+          "description": "Constructo flutuante de pedra e ouro em volta de um orbe arcano; dispara feixes de energia.",
+          "effect": "Slow", "effectValue": 0.15, "effectDuration": 1.2, "effectColor": "#B07CFF",
+          "model": {"height": 1.9, "parts": [
+            {"name": "brilhoOrbe", "shape": "sphere", "pos": [0, 1.3, 0], "scale": [0.45, 0.45, 0.45], "color": "#9A6BFF", "bone": "flutua"},
+            {"name": "anel1", "shape": "cube", "pos": [0.42, 1.3, 0], "scale": [0.12, 0.12, 0.12], "rot": [0, 45, 0], "color": "#F2B84B", "bone": "flutua"},
+            {"name": "anel2", "shape": "cube", "pos": [-0.42, 1.3, 0], "scale": [0.12, 0.12, 0.12], "rot": [0, 45, 0], "color": "#F2B84B", "bone": "flutua"},
+            {"name": "anel3", "shape": "cube", "pos": [0, 1.3, -0.42], "scale": [0.12, 0.12, 0.12], "rot": [0, 45, 0], "color": "#F2B84B", "bone": "flutua"},
+            {"name": "cascoBaixo", "shape": "cube", "pos": [0, 0.9, 0], "scale": [0.4, 0.12, 0.4], "rot": [0, 45, 0], "color": "#E2D9C8", "bone": "flutua"},
+            {"name": "ponta", "shape": "cylinder", "pos": [0, 0.72, 0], "scale": [0.12, 0.15, 0.12], "color": "#F2B84B", "bone": "flutua"},
+            {"name": "cascoCima", "shape": "cube", "pos": [0, 1.7, 0], "scale": [0.5, 0.12, 0.5], "rot": [0, 45, 0], "color": "#E2D9C8", "bone": "cabeca"},
+            {"name": "brilhoRuna", "shape": "cube", "pos": [0, 1.78, 0], "scale": [0.15, 0.03, 0.15], "color": "#F2B84B", "bone": "cabeca"},
+            {"name": "placaE", "shape": "cube", "pos": [-0.42, 1.3, 0.1], "scale": [0.08, 0.5, 0.3], "color": "#E2D9C8", "bone": "ataque"},
+            {"name": "placaD", "shape": "cube", "pos": [0.42, 1.3, 0.1], "scale": [0.08, 0.5, 0.3], "color": "#E2D9C8", "bone": "ataque"}
+          ]}
+        },
+        {
+          "id": "guardiao_real", "name": "Guardião Real", "role": "Elite",
+          "description": "Armadura encantada enorme, com escudo e martelo; o golpe pesado atordoa por pouco tempo.",
+          "effect": "Stun", "effectValue": 0, "effectDuration": 0.6, "effectColor": "#8CFF3C",
+          "model": {"height": 2.8, "parts": [
+            {"name": "pernaE", "shape": "cube", "pos": [-0.3, 0.5, 0], "scale": [0.36, 1.0, 0.4], "color": "#8A93A3", "bone": "raiz"},
+            {"name": "pernaD", "shape": "cube", "pos": [0.3, 0.5, 0], "scale": [0.36, 1.0, 0.4], "color": "#8A93A3", "bone": "raiz"},
+            {"name": "saia", "shape": "cube", "pos": [0, 1.05, 0], "scale": [0.95, 0.3, 0.6], "color": "#4A5060", "bone": "corpo"},
+            {"name": "corpo", "shape": "cube", "pos": [0, 1.6, 0], "scale": [1.0, 0.85, 0.62], "color": "#8A93A3", "bone": "corpo"},
+            {"name": "frisoOuro", "shape": "cube", "pos": [0, 1.6, 0.32], "scale": [0.2, 0.7, 0.02], "color": "#F2B84B", "bone": "corpo"},
+            {"name": "ombroE", "shape": "sphere", "pos": [-0.6, 2.05, 0], "scale": [0.5, 0.4, 0.5], "color": "#8A93A3", "bone": "corpo"},
+            {"name": "ombroD", "shape": "sphere", "pos": [0.6, 2.05, 0], "scale": [0.5, 0.4, 0.5], "color": "#8A93A3", "bone": "corpo"},
+            {"name": "escudo", "shape": "cube", "pos": [-0.75, 1.45, 0.3], "scale": [0.12, 1.2, 0.8], "color": "#4A5060", "bone": "corpo"},
+            {"name": "escudoOuro", "shape": "cube", "pos": [-0.82, 1.45, 0.3], "scale": [0.04, 0.5, 0.4], "color": "#F2B84B", "bone": "corpo"},
+            {"name": "cabeca", "shape": "cube", "pos": [0, 2.35, 0], "scale": [0.46, 0.5, 0.46], "color": "#8A93A3", "bone": "cabeca"},
+            {"name": "brilhoViseira", "shape": "cube", "pos": [0, 2.36, 0.235], "scale": [0.32, 0.06, 0.02], "color": "#9A6BFF", "bone": "cabeca"},
+            {"name": "pluma", "shape": "cube", "pos": [0, 2.72, -0.05], "scale": [0.1, 0.3, 0.5], "color": "#B5502F", "bone": "cabeca"},
+            {"name": "bracoD", "shape": "cube", "pos": [0.7, 1.55, 0], "scale": [0.3, 0.75, 0.34], "color": "#8A93A3", "bone": "ataque"},
+            {"name": "marteloCabo", "shape": "cylinder", "pos": [0.72, 1.3, 0.45], "scale": [0.08, 0.5, 0.08], "rot": [60, 0, 0], "color": "#4A5060", "bone": "ataque"},
+            {"name": "marteloCabeca", "shape": "cube", "pos": [0.72, 1.55, 0.95], "scale": [0.4, 0.4, 0.6], "color": "#8A93A3", "bone": "ataque"}
+          ]}
+        },
+        {
+          "id": "aetherion", "name": "Aetherion, o Rei Fragmentado", "role": "Chefe",
+          "description": "PROPOSTA DE CHEFE. Soberano de pedra e armadura em pedaços flutuando em volta de um núcleo arcano; golpes em área que atordoam.",
+          "effect": "Stun", "effectValue": 0, "effectDuration": 0.8, "effectColor": "#8CFF3C",
+          "model": {"height": 3.9, "parts": [
+            {"name": "fragPerna1", "shape": "cube", "pos": [-0.25, 0.4, 0], "scale": [0.3, 0.3, 0.3], "rot": [10, 45, 0], "color": "#E2D9C8", "bone": "flutua"},
+            {"name": "fragPerna2", "shape": "cube", "pos": [0.25, 0.8, 0.05], "scale": [0.35, 0.3, 0.35], "rot": [40, 10, 30], "color": "#E2D9C8", "bone": "flutua"},
+            {"name": "fragPerna3", "shape": "cube", "pos": [-0.45, 1.2, 0.1], "scale": [0.35, 0.35, 0.35], "rot": [20, 30, 10], "color": "#6E7790", "bone": "flutua"},
+            {"name": "corpo", "shape": "cube", "pos": [0, 2.1, 0], "scale": [1.2, 1.1, 0.7], "color": "#6E7790", "bone": "flutua"},
+            {"name": "brilhoNucleo", "shape": "sphere", "pos": [0, 2.1, 0.36], "scale": [0.5, 0.5, 0.15], "color": "#9A6BFF", "bone": "flutua"},
+            {"name": "capa", "shape": "cube", "pos": [0, 1.8, -0.42], "scale": [1.3, 1.8, 0.1], "rot": [10, 0, 0], "color": "#4A3A6E", "bone": "flutua"},
+            {"name": "ombroE", "shape": "cube", "pos": [-0.85, 2.65, 0], "scale": [0.6, 0.35, 0.7], "rot": [0, 0, 15], "color": "#6E7790", "bone": "flutua"},
+            {"name": "ombroD", "shape": "cube", "pos": [0.85, 2.65, 0], "scale": [0.6, 0.35, 0.7], "rot": [0, 0, -15], "color": "#6E7790", "bone": "flutua"},
+            {"name": "bracoE", "shape": "cube", "pos": [-0.95, 1.95, 0.1], "scale": [0.3, 0.9, 0.35], "color": "#6E7790", "bone": "flutua"},
+            {"name": "maoE", "shape": "sphere", "pos": [-1.0, 1.4, 0.2], "scale": [0.35, 0.35, 0.35], "color": "#E2D9C8", "bone": "flutua"},
+            {"name": "brilhoMaoE", "shape": "sphere", "pos": [-1.0, 1.4, 0.42], "scale": [0.2, 0.2, 0.2], "color": "#9A6BFF", "bone": "flutua"},
+            {"name": "cabeca", "shape": "cube", "pos": [0, 3.05, 0.05], "scale": [0.55, 0.6, 0.55], "color": "#E2D9C8", "bone": "cabeca"},
+            {"name": "brilhoOlhos", "shape": "cube", "pos": [0, 3.05, 0.33], "scale": [0.36, 0.07, 0.03], "color": "#9A6BFF", "bone": "cabeca"},
+            {"name": "coroaBase", "shape": "cylinder", "pos": [0, 3.42, 0.05], "scale": [0.62, 0.06, 0.62], "color": "#F2B84B", "bone": "cabeca"},
+            {"name": "coroaPonta1", "shape": "cube", "pos": [0, 3.6, 0.3], "scale": [0.1, 0.3, 0.06], "color": "#F2B84B", "bone": "cabeca"},
+            {"name": "coroaPonta2", "shape": "cube", "pos": [0.28, 3.6, 0.05], "scale": [0.06, 0.3, 0.1], "color": "#F2B84B", "bone": "cabeca"},
+            {"name": "coroaPonta3", "shape": "cube", "pos": [-0.28, 3.6, 0.05], "scale": [0.06, 0.3, 0.1], "color": "#F2B84B", "bone": "cabeca"},
+            {"name": "coroaPonta4", "shape": "cube", "pos": [0, 3.6, -0.22], "scale": [0.1, 0.3, 0.06], "color": "#F2B84B", "bone": "cabeca"},
+            {"name": "bracoD", "shape": "cube", "pos": [0.95, 1.95, 0.1], "scale": [0.3, 0.9, 0.35], "color": "#6E7790", "bone": "ataque"},
+            {"name": "espadaGuarda", "shape": "cube", "pos": [1.0, 1.6, 0.25], "scale": [0.5, 0.1, 0.1], "color": "#F2B84B", "bone": "ataque"},
+            {"name": "espadaLamina", "shape": "cube", "pos": [1.0, 1.6, 1.05], "scale": [0.12, 0.15, 1.6], "color": "#C8D0E0", "bone": "ataque"},
+            {"name": "brilhoEspada", "shape": "cube", "pos": [1.0, 1.6, 1.05], "scale": [0.04, 0.17, 1.5], "color": "#9A6BFF", "bone": "ataque"}
+          ]}
+        }
+      ]
+    }
+  ]
+}

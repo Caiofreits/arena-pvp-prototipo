@@ -21,12 +21,16 @@ namespace Arena.Game
 
         public ChampionData Data { get; private set; }
         public ChampionClass Class { get; private set; }
+        /// <summary>Classe secundária dos campeões mistos; null na classe única.</summary>
+        public ChampionClass? SecondaryClass { get; private set; }
         public GameDatabase Db { get; private set; }
         public readonly Experience Xp = new Experience();
         public readonly Wallet Wallet = new Wallet();
         public Inventory Inventory { get; private set; }
         public Vector3 SpawnPoint { get; private set; }
         public bool IsLocalPlayer { get; private set; }
+        /// <summary>Apelido do jogador que controla o campeão (placar).</summary>
+        public string Nickname = "";
 
         public int Kills;
         public int Deaths;
@@ -52,7 +56,8 @@ namespace Arena.Game
         public bool SpecialUnlocked => Level >= LevelGrowth.SpecialUnlockLevel;
         /// <summary>Dano do ataque básico: base × crescimento por nível + Dano dos itens.</summary>
         public float BasicDamage => Data.basicAttack.damage * LevelGrowth.DamageScaleAt(Level) + _stats.Get(StatType.Damage);
-        public float AttackInterval => Data.basicAttack.interval / (1f + _stats.Get(StatType.AttackSpeed));
+        /// <summary>Itens até +50% de velocidade de ataque; a aceleração das especiais de Suporte soma por cima.</summary>
+        public float AttackInterval => AttackSpeedRules.Interval(Data.basicAttack.interval, _stats.Get(StatType.AttackSpeed), Status.AttackSpeedBonus);
         public float MoveSpeed => Data.moveSpeed * (1f + _stats.Get(StatType.MoveSpeed)) * (1f + Status.SpeedBonus) *
                                   (1f - Mathf.Clamp01(Status.Slow));
         public float BasicRange => Data.basicAttack.range;
@@ -79,7 +84,8 @@ namespace Arena.Game
             Db = db;
             Team = team;
             Class = GameDatabase.Parse<ChampionClass>(data.championClass);
-            Inventory = new Inventory(Class);
+            SecondaryClass = string.IsNullOrEmpty(data.secondaryClass) ? (ChampionClass?)null : GameDatabase.Parse<ChampionClass>(data.secondaryClass);
+            Inventory = new Inventory(Class, SecondaryClass);
             SpawnPoint = spawnPoint;
             IsLocalPlayer = isLocalPlayer;
             name = data.name + (isLocalPlayer ? " (você)" : " (bot)");
@@ -138,17 +144,45 @@ namespace Arena.Game
         public void SetAttackHeld(bool held) => _attackHeld = held;
 
         /// <summary>Usa a habilidade do espaço (0, 1 ou 2 = especial). A mira é automática no alvo mais próximo.</summary>
-        public bool TryCast(int slot)
+        public bool TryCast(int slot) => CastInternal(slot, false, Vector3.zero, 0f);
+
+        /// <summary>
+        /// Usa a habilidade mirada pelo jogador: <paramref name="direction"/> no chão, sem depender de para onde o campeão
+        /// está virado. <paramref name="aimLength"/> (0 a 1) decide a distância das habilidades com ponto no chão.
+        /// </summary>
+        public bool TryCastAimed(int slot, Vector3 direction, float aimLength)
         {
-            if (IsDead || Busy || slot < 0 || slot > 2) return false;
+            direction.y = 0f;
+            if (direction.sqrMagnitude < 0.0001f) return TryCast(slot);
+            return CastInternal(slot, true, direction.normalized, aimLength);
+        }
+
+        /// <summary>A habilidade do espaço pode ser mirada (avanços, lançamentos e áreas no chão).</summary>
+        public bool CanAim(int slot) => slot >= 0 && slot <= 2 && Abilities[slot] != null && AbilityRunner.IsAimable(Abilities[slot]);
+
+        private bool CastInternal(int slot, bool aimed, Vector3 direction, float aimLength)
+        {
+            if (IsDead || Busy || slot < 0 || slot > 2 || Status.Stunned) return false;
             var ability = Abilities[slot];
             if (ability == null || CooldownLeft[slot] > 0f) return false;
+            // Preso não sai do lugar: investidas, teleportes e saltos ficam travados; o resto pode.
+            if (Status.Rooted && AbilityRunner.MovesCaster(ability)) return false;
             if (slot == SlotSpecial && !SpecialUnlocked) return false;
 
             float aimRange = Mathf.Max(ability.range, ability.radius) + 1f;
             var target = Combat.NearestEnemy(transform.position, aimRange, Team);
             Vector3 aimPoint;
-            if (target != null)
+            if (aimed && AbilityRunner.IsAimable(ability))
+            {
+                // Mira manual: vira para a direção escolhida e segura o corpo nela durante o golpe.
+                Face(direction);
+                _faceLock = AttackFaceLock;
+                float distance = AbilityRunner.UsesGroundPoint(ability)
+                    ? AimRules.PointDistance(ability.range, aimLength)
+                    : Mathf.Max(ability.range, 0.1f);
+                aimPoint = transform.position + direction * distance;
+            }
+            else if (target != null)
             {
                 Vector3 to = target.transform.position - transform.position;
                 to.y = 0f;
@@ -201,7 +235,11 @@ namespace Arena.Game
             if (IsDead) return;
             float dt = Time.deltaTime;
 
-            for (int i = 0; i < 3; i++) if (CooldownLeft[i] > 0f) CooldownLeft[i] -= dt;
+            // Aceleração do Suporte: só as habilidades 1 e 2 recarregam mais rápido; a especial não.
+            float abilityStep = AttackSpeedRules.CooldownStep(dt, Status.CooldownRateBonus);
+            if (CooldownLeft[SlotAbility1] > 0f) CooldownLeft[SlotAbility1] -= abilityStep;
+            if (CooldownLeft[SlotAbility2] > 0f) CooldownLeft[SlotAbility2] -= abilityStep;
+            if (CooldownLeft[SlotSpecial] > 0f) CooldownLeft[SlotSpecial] -= dt;
             if (BasicCooldownLeft > 0f) BasicCooldownLeft -= dt;
             if (_shieldItemCooldown > 0f) _shieldItemCooldown -= dt;
             if (_eclipseCooldown > 0f) _eclipseCooldown -= dt;
@@ -222,7 +260,7 @@ namespace Arena.Game
 
         private void Move(float dt)
         {
-            Vector3 dir = new Vector3(_moveInput.x, 0f, _moveInput.y);
+            Vector3 dir = Status.Rooted ? Vector3.zero : new Vector3(_moveInput.x, 0f, _moveInput.y);
             Vector3 velocity = dir * MoveSpeed + _push;
             bool moving = dir.sqrMagnitude > 0.01f;
             if (moving)
@@ -258,7 +296,7 @@ namespace Arena.Game
 
         private void TryBasicAttack()
         {
-            if (BasicCooldownLeft > 0f || Busy) return;
+            if (BasicCooldownLeft > 0f || Busy || Status.Stunned) return;
             var target = Combat.NearestEnemy(transform.position, BasicRange + 0.5f, Team);
             if (target == null) return;
             Face(target.transform.position - transform.position);
@@ -389,6 +427,12 @@ namespace Arena.Game
             if (Status.Reveal()) _passives.OnRevealed();
         }
 
+        /// <summary>Revelado por especial: sai da invisibilidade e não consegue sumir de novo por <paramref name="seconds"/>.</summary>
+        public void RevealFor(float seconds)
+        {
+            if (Status.RevealFor(seconds)) _passives.OnRevealed();
+        }
+
         /// <summary>Último campeão inimigo que causou dano nos últimos 10 s.</summary>
         public Champion KillCredit()
         {
@@ -471,6 +515,7 @@ namespace Arena.Game
             ResetHealth(MaxHealth);
             Teleport(SpawnPoint);
             _recentAttackers.Clear();
+            _passives.OnRespawn();
             NextHitBonus = 0f;
             StillTime = 0f;
             _faceLock = 0f;
@@ -498,6 +543,17 @@ namespace Arena.Game
                                   (Status.Invisible || !VisionSystem.IsVisibleTo(MatchManager.LocalTeam, this));
             _hiddenForLocal = hiddenForLocal;
             foreach (var r in _renderers) r.enabled = !hiddenForLocal;
+
+            // Borun: a casca engrossa com a Memória das Eras e com a Casca Milenar (até 12% maior).
+            float growth = _passives.BarkGrowth;
+            if (growth > 0f || _visual.localScale.x != 1f)
+            {
+                float target = 1f + BarkScale * growth;
+                float scale = Mathf.MoveTowards(_visual.localScale.x, target, Time.deltaTime * 0.5f);
+                _visual.localScale = new Vector3(scale, scale, scale);
+            }
         }
+
+        private const float BarkScale = 0.12f;
     }
 }

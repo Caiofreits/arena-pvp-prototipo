@@ -30,6 +30,9 @@ namespace Arena.Game
                 case "Projectile": s.Pose = "throw"; s.Impact = "burst"; break;
                 case "GroundCircle": s.Pose = "raise"; s.Impact = "pillar"; s.Shake = 0.25f; break;
                 case "GroundRain": s.Pose = "raise"; s.Impact = "shards"; break;
+                case "SupportPulse": s.Pose = "raise"; s.Impact = "ring"; break;
+                case "LeapStrike": s.Pose = "slam"; s.Trail = true; s.Impact = "burst"; s.Shake = 0.4f; break;
+                case "LineBursts": s.Pose = "throw"; s.Impact = "burst"; break;
             }
             if (ability.isSpecial) { s.Shake = Mathf.Max(s.Shake, 0.6f); s.Particles = 14; }
             return s.Apply(ability.vfx);

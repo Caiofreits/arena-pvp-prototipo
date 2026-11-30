@@ -1,4 +1,7 @@
+using System.Collections.Generic;
 using Arena.Core;
+using Arena.Core.Data;
+using Arena.Core.Mobs;
 using UnityEngine;
 
 namespace Arena.Game
@@ -10,20 +13,25 @@ namespace Arena.Game
         Grande,
         GuardaDeLoja,
         GuardiaoAvancado,
+        /// <summary>Chefe do mapa (PROPOSTA para validar; ver <see cref="BossDirector"/>).</summary>
+        Chefe,
     }
 
-    /// <summary>Configuração de cada tipo de mob (GDD, Fontes de gold e experiência).</summary>
+    /// <summary>Configuração de cada mob em jogo (GDD, Fontes de gold e experiência; números dos acampamentos em mobs.json).</summary>
     public struct MobProfile
     {
         public float Health;
         public float Damage;
         public float AttackInterval;
+        public float Range;
+        public float MoveSpeed;
         public float Gold;
         public int Xp;
         public float Respawn;
         public float Scale;
         public Color Color;
 
+        /// <summary>Números fixos (guardas de loja seguem as regras de loja do GDD; os outros são reserva se faltar mobs.json).</summary>
         public static MobProfile For(MobKind kind)
         {
             switch (kind)
@@ -36,87 +44,178 @@ namespace Arena.Game
                     return new MobProfile { Health = 1800, Damage = 70, AttackInterval = 1.3f, Gold = 120, Xp = 150, Respawn = 90, Scale = 1.4f, Color = new Color(0.35f, 0.5f, 0.25f) };
                 case MobKind.GuardaDeLoja:
                     return new MobProfile { Health = 600, Damage = 30, AttackInterval = 1f, Gold = 30, Xp = 30, Respawn = 50, Scale = 0.9f, Color = new Color(0.6f, 0.6f, 0.65f) };
+                case MobKind.Chefe:
+                    return new MobProfile { Health = 6000, Damage = 110, AttackInterval = 1.5f, Gold = 0, Xp = 300, Respawn = 0, Scale = 2f, Color = new Color(0.5f, 0.3f, 0.7f) };
                 default:
                     return new MobProfile { Health = 3000, Damage = 0, AttackInterval = 1.2f, Gold = 200, Xp = 150, Respawn = 90, Scale = 1.6f, Color = new Color(0.85f, 0.7f, 0.2f) };
             }
+        }
+
+        /// <summary>Números do papel vindos de mobs.json (acampamentos e chefe).</summary>
+        public static MobProfile From(MobRoleData d, MobProfile fallback)
+        {
+            if (d == null) return fallback;
+            return new MobProfile
+            {
+                Health = d.health > 0f ? d.health : fallback.Health,
+                Damage = d.damage,
+                AttackInterval = d.interval > 0.1f ? d.interval : fallback.AttackInterval,
+                Range = d.range > 0f ? d.range : fallback.Range,
+                MoveSpeed = d.moveSpeed > 0f ? d.moveSpeed : fallback.MoveSpeed,
+                Gold = d.gold,
+                Xp = d.xp,
+                Respawn = d.respawn,
+                Scale = d.scale > 0f ? d.scale : fallback.Scale,
+                Color = fallback.Color,
+            };
         }
     }
 
     /// <summary>
     /// Mob simples: fica no acampamento, persegue quem o atacou até a coleira e volta curando.
-    /// Guardas de loja também atacam quem estiver comprando na loja deles.
-    /// O guardião avançado (só nas lojas míticas) tem golpe em área de até 35% da vida máxima, recarga de 6 a 8 s
+    /// Cada mapa tem 4 mobs próprios (mobs.json): combatente (corpo a corpo), conjurador (projétil de longe, pode deixar lento),
+    /// elite (golpe pesado em área com efeito) e chefe. Acampamento pequeno = 2 combatentes + 1 conjurador;
+    /// médio = elite; grande = elite reforçado. Guardas de loja usam o visual do combatente do mapa e o guardião
+    /// avançado o do elite, mantendo as regras de antes:
+    /// o guardião avançado (só nas lojas míticas) tem golpe em área de até 35% da vida máxima, recarga de 6 a 8 s
     /// e aviso de 1 s; ataque básico de 3% da vida máxima do alvo (8% no crítico).
     /// </summary>
     public sealed class Mob : Damageable
     {
         private const float Leash = 9f;
-        private const float AttackRange = 2.2f;
         private const float AdvancedAoeRadius = 4f;
         private const float AdvancedAoeFraction = 0.35f;
+        /// <summary>Sem campeão a menos disto, o mob dorme: sem IA e sem animação (desempenho com 40 a 60 mobs).</summary>
+        public const float SleepDistance = 25f;
+        /// <summary>Dormindo e sem campeão a menos disto, o modelo some (fora da câmera e dentro da névoa).</summary>
+        public const float HideDistance = 50f;
+        private const float SleepCheckInterval = 0.5f;
 
         public MobKind Kind { get; private set; }
+        public MobRole Role { get; private set; }
+        public MobSpeciesData Species { get; private set; }
         public MobProfile Profile { get; private set; }
         public ShopStation GuardedShop { get; private set; }
         public Vector3 Home { get; private set; }
         public float RespawnTimeLeft { get; private set; }
 
+        /// <summary>Chamado quando o mob morre (o chefe usa para dar a recompensa ao time). O campeão pode ser nulo.</summary>
+        public System.Action<Mob, Champion> Killed;
+
         public override StatBlock Stats => _stats;
-        public override string DisplayName => Kind.ToString();
+        public override string DisplayName => Species != null && !string.IsNullOrEmpty(Species.name) ? Species.name : Kind.ToString();
 
         private readonly StatBlock _stats = new StatBlock();
         private Damageable _target;
         private float _attackTimer;
         private float _aoeTimer;
+        private float _specialTimer;
+        private int _specialCount;
         private bool _returning;
         private GameObject _body;
+        private MobRig _rig;
+        private bool _asleep;
+        private bool _hidden;
+        private float _sleepCheck;
+        private MobRoleData _roleData;
+        private MobEffect _effect;
+        private Color _effectColor;
+
+        private static readonly List<Damageable> Hits = new List<Damageable>(8);
 
         /// <summary>Mobs vivos na cena (o bot percorre esta lista em vez de procurar na cena toda).</summary>
-        public static readonly System.Collections.Generic.List<Mob> All = new System.Collections.Generic.List<Mob>();
+        public static readonly List<Mob> All = new List<Mob>();
 
         private void OnEnable() => All.Add(this);
         private void OnDisable() => All.Remove(this);
 
-        public static Mob Spawn(MobKind kind, Vector3 position, Transform parent, ShopStation guardedShop = null)
+        /// <param name="slot">Posição no acampamento (no pequeno, a terceira é o conjurador).</param>
+        public static Mob Spawn(MobKind kind, Vector3 position, Transform parent, ShopStation guardedShop = null, int slot = 0)
         {
             var go = new GameObject("Mob " + kind);
             go.transform.SetParent(parent, false);
             go.transform.position = position;
             var mob = go.AddComponent<Mob>();
-            mob.Setup(kind, guardedShop);
+            mob.Setup(kind, guardedShop, slot);
             return mob;
         }
 
-        private void Setup(MobKind kind, ShopStation guardedShop)
+        private static MobRole RoleFor(MobKind kind, int slot)
+        {
+            switch (kind)
+            {
+                case MobKind.Pequeno: return MobCampRules.RoleForSmallCampSlot(slot);
+                case MobKind.Medio: return MobRole.Elite;
+                case MobKind.Grande: return MobRole.EliteReforcado;
+                case MobKind.GuardiaoAvancado: return MobRole.Elite;
+                case MobKind.Chefe: return MobRole.Chefe;
+                default: return MobRole.Combatente;
+            }
+        }
+
+        private bool IsGuard => Kind == MobKind.GuardaDeLoja || Kind == MobKind.GuardiaoAvancado;
+        private bool HasSpecial => _roleData != null && _roleData.specialCooldown > 0f && _roleData.specialRadius > 0f;
+
+        private void Setup(MobKind kind, ShopStation guardedShop, int slot)
         {
             Kind = kind;
-            Profile = MobProfile.For(kind);
+            Role = RoleFor(kind, slot);
+            Species = MobCatalog.Species(Role);
+            var fallback = MobProfile.For(kind);
+            fallback.Range = 2.2f;
+            fallback.MoveSpeed = 4f;
+            // Guardas mantêm as regras de loja; acampamentos e chefe usam os números do papel em mobs.json.
+            _roleData = IsGuard ? null : MobCatalog.Stats(Role);
+            Profile = IsGuard ? fallback : MobProfile.From(_roleData, fallback);
+            _effect = Species != null ? MobCampRules.ParseEffect(Species.effect) : MobEffect.None;
+            _effectColor = Species != null ? Prims.Hex(Species.effectColor, new Color(1f, 0.3f, 0.3f)) : new Color(1f, 0.3f, 0.3f);
             GuardedShop = guardedShop;
             Home = transform.position;
             Team = -1;
+
             var collider = gameObject.AddComponent<CapsuleCollider>();
             collider.center = new Vector3(0f, Profile.Scale, 0f);
             collider.height = 2f * Profile.Scale;
             collider.radius = 0.5f * Profile.Scale;
-            _body = Prims.Create(kind == MobKind.GuardiaoAvancado ? PrimitiveType.Cube : PrimitiveType.Sphere, "Corpo",
-                transform.position + Vector3.up * Profile.Scale, Vector3.one * (Profile.Scale * 1.4f), Profile.Color, transform, false);
+
+            float visualScale = Role == MobRole.EliteReforcado ? 1.2f : Kind == MobKind.GuardiaoAvancado ? 1.15f : 1f;
+            _rig = MobModel.Build(Species, transform, visualScale);
+            if (_rig != null)
+            {
+                _body = _rig.gameObject;
+                gameObject.name = DisplayName;
+            }
+            else
+            {
+                // Sem modelo no arquivo: o bloco simples de antes.
+                _body = Prims.Create(kind == MobKind.GuardiaoAvancado ? PrimitiveType.Cube : PrimitiveType.Sphere, "Corpo",
+                    transform.position + Vector3.up * Profile.Scale, Vector3.one * (Profile.Scale * 1.4f), Profile.Color, transform, false);
+            }
             ResetHealth(Profile.Health);
             _aoeTimer = Random.Range(6f, 8f);
+            _specialTimer = HasSpecial ? _roleData.specialCooldown * 0.5f : 0f;
+            // Espalha a conferência de sono entre os quadros.
+            _sleepCheck = Random.Range(0f, SleepCheckInterval);
         }
 
         protected override void OnDamaged(DamageInfo info)
         {
             if (info.Source != null && info.Source != this && info.Source.IsHero && _target == null && !_returning)
                 _target = info.Source;
+            if (_rig != null) _rig.Flinch();
+            Wake();
         }
 
         protected override void Die(DamageInfo killingBlow)
         {
             base.Die(killingBlow);
-            if (killingBlow.Source is Champion killer && MatchManager.Instance != null)
+            var killer = killingBlow.Source as Champion;
+            if (killer != null && MatchManager.Instance != null)
                 MatchManager.Instance.RewardMobKill(killer, this);
+            if (Killed != null) Killed(this, killer);
             RespawnTimeLeft = Profile.Respawn;
             _target = null;
+            StopAllCoroutines();
             _body.SetActive(false);
             GetComponent<Collider>().enabled = false;
         }
@@ -127,11 +226,26 @@ namespace Arena.Game
             float dt = Time.deltaTime;
             if (IsDead)
             {
+                // O chefe não renasce sozinho: quem decide é o BossDirector.
+                if (Kind == MobKind.Chefe) return;
                 RespawnTimeLeft -= dt;
                 if (RespawnTimeLeft <= 0f) Revive();
                 return;
             }
 
+            // Dorme longe de todos os campeões (só fora de combate); confere a cada 0,5 s, não a cada quadro.
+            if (_target == null && !_returning)
+            {
+                _sleepCheck -= dt;
+                if (_sleepCheck <= 0f)
+                {
+                    _sleepCheck = SleepCheckInterval;
+                    UpdateSleep();
+                }
+                if (_asleep) return;
+            }
+
+            if (_rig != null) _rig.MoveAmount = 0f;
             if (_target == null && GuardedShop != null) _target = GuardedShop.CurrentBuyerNearby();
 
             if (_target != null && (_target.IsDead || !_target.IsTargetableBy(Team) ||
@@ -150,6 +264,8 @@ namespace Arena.Game
             }
 
             if (_target == null) return;
+            // Atordoado por especial de Controle: não anda nem ataca.
+            if (Status.Stunned) return;
 
             if (Kind == MobKind.GuardiaoAvancado)
             {
@@ -162,14 +278,86 @@ namespace Arena.Game
             }
 
             float distance = Combat.FlatDistance(transform.position, _target.transform.position);
-            if (distance > AttackRange) MoveTowards(_target.transform.position, dt);
+            if (HasSpecial)
+            {
+                _specialTimer -= dt;
+                if (_specialTimer <= 0f && distance <= _roleData.specialRadius + 1f)
+                {
+                    _specialTimer = _roleData.specialCooldown;
+                    StartCoroutine(SpecialStrike());
+                }
+            }
+
+            if (distance > Profile.Range) MoveTowards(_target.transform.position, dt);
+            else FaceTowards(_target.transform.position);
             _attackTimer -= dt;
-            if (distance <= AttackRange + 0.3f && _attackTimer <= 0f)
+            if (distance <= Profile.Range + 0.3f && _attackTimer <= 0f)
             {
                 _attackTimer = Profile.AttackInterval;
-                BasicHit(_target);
+                if (_rig != null) _rig.PlayAttack();
+                if (Role == MobRole.Conjurador && !IsGuard) RangedHit(_target);
+                else BasicHit(_target);
             }
         }
+
+        /// <summary>Distância (no plano) até o campeão mais próximo, vivo ou não; infinita fora de partida.</summary>
+        private float NearestChampionDistance()
+        {
+            var match = MatchManager.Instance;
+            if (match == null) return -1f;
+            float best = float.MaxValue;
+            var champions = match.Champions;
+            for (int i = 0; i < champions.Count; i++)
+            {
+                var c = champions[i];
+                if (c == null) continue;
+                float d = Combat.FlatDistance(c.transform.position, transform.position);
+                if (d < best) best = d;
+            }
+            return best;
+        }
+
+        private void UpdateSleep()
+        {
+            float d = NearestChampionDistance();
+            // Fora de partida (menu, capturas) ninguém dorme.
+            if (d < 0f || d < SleepDistance)
+            {
+                Wake();
+                return;
+            }
+            if (!_asleep)
+            {
+                _asleep = true;
+                if (_rig != null) _rig.enabled = false;
+            }
+            bool hide = d > HideDistance;
+            if (hide != _hidden)
+            {
+                _hidden = hide;
+                if (_body != null) _body.SetActive(!hide);
+            }
+        }
+
+        private void Wake()
+        {
+            if (_asleep)
+            {
+                _asleep = false;
+                if (_rig != null) _rig.enabled = true;
+            }
+            if (_hidden)
+            {
+                _hidden = false;
+                if (_body != null && !IsDead) _body.SetActive(true);
+            }
+        }
+
+        /// <summary>Verdadeiro se o mob está dormindo (longe de todos os campeões).</summary>
+        public bool Asleep => _asleep;
+
+        private float ArmoredDamage(float amount, Damageable target, DamageType type) =>
+            amount * (1f - DamageCalculator.EffectiveArmor(_stats, target.Stats, type));
 
         private void BasicHit(Damageable target)
         {
@@ -183,11 +371,89 @@ namespace Arena.Game
             float dealt = target.ReceiveDamage(new DamageInfo
             {
                 Source = this,
-                Amount = amount * (1f - DamageCalculator.EffectiveArmor(_stats, target.Stats, DamageType.Physical)),
+                Amount = ArmoredDamage(amount, target, DamageType.Physical),
                 Kind = DamageKind.Mob,
                 Type = DamageType.Physical,
                 Crit = crit,
             });
+            ShowDamage(target, dealt, crit);
+        }
+
+        /// <summary>Conjurador: projétil de longe (dano mágico na hora; a esfera é só visual) e lentidão se a espécie tiver.</summary>
+        private void RangedHit(Damageable target)
+        {
+            MobBolt.Fire(transform.position + Vector3.up * (Profile.Scale * 1.4f), target.transform, _effectColor);
+            float dealt = target.ReceiveDamage(new DamageInfo
+            {
+                Source = this,
+                Amount = ArmoredDamage(Profile.Damage, target, DamageType.Magic),
+                Kind = DamageKind.Mob,
+                Type = DamageType.Magic,
+            });
+            if (_effect == MobEffect.Slow && Species != null && Species.effectValue > 0f)
+                target.Status.AddSlow(Species.effectValue, Species.effectDuration);
+            ShowDamage(target, dealt, false);
+        }
+
+        /// <summary>
+        /// Golpe especial do elite e do chefe: aviso no chão, depois dano em área com o efeito da espécie
+        /// (raízes prendem, gelo deixa lento, arcano atordoa; o Varkhûn alterna gelo e fogo).
+        /// </summary>
+        private System.Collections.IEnumerator SpecialStrike()
+        {
+            Vector3 center = transform.position;
+            float radius = _roleData.specialRadius;
+            float warning = Mathf.Max(0.3f, _roleData.specialWarning);
+            bool fire = MobCampRules.IsFireCast(_effect, _specialCount);
+            _specialCount++;
+            Color color = fire ? new Color(1f, 0.45f, 0.15f) : _effectColor;
+            GroundTelegraph.Show(center, radius, warning, color, false);
+            if (_rig != null) _rig.PlaySpecial(warning);
+            yield return new WaitForSeconds(warning);
+            if (IsDead) yield break;
+
+            float amount = MobCampRules.SpecialDamage(Profile.Damage, _roleData.specialMultiplier, fire);
+            Combat.EnemiesInRadius(center, radius, Team, Hits);
+            for (int i = 0; i < Hits.Count; i++)
+            {
+                var enemy = Hits[i];
+                if (!enemy.IsHero) continue;
+                if (Combat.FlatDistance(enemy.transform.position, center) > radius ||
+                    Mathf.Abs(enemy.transform.position.y - center.y) > 1.5f) continue;
+                float dealt = enemy.ReceiveDamage(new DamageInfo
+                {
+                    Source = this,
+                    Amount = ArmoredDamage(amount, enemy, DamageType.Physical),
+                    Kind = DamageKind.Mob,
+                    Type = DamageType.Physical,
+                });
+                ApplyEffect(enemy, fire);
+                ShowDamage(enemy, dealt, fire);
+            }
+        }
+
+        private void ApplyEffect(Damageable enemy, bool fire)
+        {
+            if (Species == null) return;
+            switch (_effect)
+            {
+                case MobEffect.Slow:
+                    enemy.Status.AddSlow(Species.effectValue, Species.effectDuration);
+                    break;
+                case MobEffect.Root:
+                    enemy.Status.AddRoot(Species.effectDuration);
+                    break;
+                case MobEffect.Stun:
+                    enemy.Status.AddStun(Species.effectDuration);
+                    break;
+                case MobEffect.FrostFire:
+                    if (!fire) enemy.Status.AddSlow(Species.effectValue, Species.effectDuration);
+                    break;
+            }
+        }
+
+        private static void ShowDamage(Damageable target, float dealt, bool crit)
+        {
             if (!(target is Champion tc) || tc.VisibleToLocal) FloatingText.Spawn(target.transform.position, dealt, crit, DamageKind.Mob);
         }
 
@@ -196,6 +462,7 @@ namespace Arena.Game
             Vector3 center = transform.position;
             // Sem o miolo das especiais: o golpe do guardião tira 35% em todo o disco, sem queda na borda.
             GroundTelegraph.Show(center, AdvancedAoeRadius, 1f, new Color(1f, 0.2f, 0.2f), false);
+            if (_rig != null) _rig.PlaySpecial(1f);
             yield return new WaitForSeconds(1f);
             if (IsDead) yield break;
             foreach (var enemy in Combat.EnemiesInRadius(center, AdvancedAoeRadius, Team, heroesOnly: true))
@@ -211,20 +478,30 @@ namespace Arena.Game
                     Kind = DamageKind.Mob,
                     Type = DamageType.True,
                 });
-                if (!(enemy is Champion ec) || ec.VisibleToLocal) FloatingText.Spawn(enemy.transform.position, dealt, false, DamageKind.Mob);
+                ShowDamage(enemy, dealt, false);
             }
+        }
+
+        private void FaceTowards(Vector3 point)
+        {
+            Vector3 to = point - transform.position;
+            to.y = 0f;
+            if (to.sqrMagnitude < 0.01f) return;
+            transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(to.normalized, Vector3.up), 1f - Mathf.Exp(-12f * Time.deltaTime));
         }
 
         private void MoveTowards(Vector3 destination, float dt)
         {
             Vector3 to = destination - transform.position;
             to.y = 0f;
-            if (to.sqrMagnitude < 0.01f) return;
-            Vector3 next = transform.position + Vector3.ClampMagnitude(to.normalized * 4f * dt, to.magnitude);
+            if (to.sqrMagnitude < 0.01f || Status.Rooted) return;
+            float speed = Profile.MoveSpeed > 0f ? Profile.MoveSpeed : 4f;
+            Vector3 next = transform.position + Vector3.ClampMagnitude(to.normalized * speed * dt, to.magnitude);
             // Acompanha o relevo (platôs e rampas) ao perseguir.
             next.y = ArenaGround.HeightAt(next);
             transform.position = next;
             transform.rotation = Quaternion.LookRotation(to.normalized, Vector3.up);
+            if (_rig != null) _rig.MoveAmount = 1f;
         }
 
         private void Revive()
@@ -233,12 +510,29 @@ namespace Arena.Game
             ResetHealth(Profile.Health);
             Status.Clear();
             _body.SetActive(true);
+            _hidden = false;
+            _sleepCheck = 0f;
             GetComponent<Collider>().enabled = true;
             _returning = false;
             // Timers zerados: um guardião que morreu com o golpe em área quase pronto não o solta ao renascer.
             _target = null;
             _attackTimer = 0f;
             _aoeTimer = Random.Range(6f, 8f);
+            _specialTimer = HasSpecial ? _roleData.specialCooldown * 0.5f : 0f;
+        }
+
+        /// <summary>Some do acampamento enquanto o chefe ocupa o lugar (o elite reforçado do acampamento grande).</summary>
+        public void SetSuppressed(bool suppressed)
+        {
+            if (suppressed)
+            {
+                StopAllCoroutines();
+                _target = null;
+                gameObject.SetActive(false);
+                return;
+            }
+            gameObject.SetActive(true);
+            Revive();
         }
 
         /// <summary>Mobs são neutros: qualquer time pode atacá-los.</summary>

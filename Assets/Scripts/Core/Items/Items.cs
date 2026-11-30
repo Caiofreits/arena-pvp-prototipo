@@ -84,10 +84,18 @@ namespace Arena.Core
 
         private readonly List<OwnedItem> _items = new List<OwnedItem>();
         private readonly ChampionClass _ownerClass;
+        private readonly ChampionClass? _secondaryClass;
 
-        public Inventory(ChampionClass ownerClass)
+        public Inventory(ChampionClass ownerClass, ChampionClass? secondaryClass = null)
         {
             _ownerClass = ownerClass;
+            _secondaryClass = secondaryClass;
+        }
+
+        /// <summary>True se o dono pode usar o item: sem restrição, ou restrito à classe principal ou à secundária.</summary>
+        public bool ClassAllows(ItemDefinition def)
+        {
+            return !def.ClassRestriction.HasValue || ChampionClasses.Allows(_ownerClass, _secondaryClass, def.ClassRestriction.Value);
         }
 
         public IReadOnlyList<OwnedItem> Items => _items;
@@ -131,7 +139,7 @@ namespace Arena.Core
 
         public AddResult CanAdd(ItemDefinition def)
         {
-            if (def.ClassRestriction.HasValue && def.ClassRestriction.Value != _ownerClass)
+            if (!ClassAllows(def))
                 return AddResult.WrongClass;
             if (def.Slot == SlotType.Consumivel)
                 return Consumables < MaxConsumables ? AddResult.Added : AddResult.NoFreeSlot;

@@ -37,7 +37,11 @@ namespace Arena.Game
             _chipTag.normal.textColor = new Color(0.08f, 0.08f, 0.1f);
             _chipValue = new GUIStyle(_label) { fontSize = Mathf.RoundToInt(17 * S), alignment = TextAnchor.MiddleLeft };
             _gain = new GUIStyle(_small) { richText = true };
+            _tabLevel = new GUIStyle(_small) { alignment = TextAnchor.LowerRight, fontStyle = FontStyle.Bold, fontSize = Mathf.RoundToInt(11 * S) };
+            _tabStatsStyle = new GUIStyle(_small) { fontSize = Mathf.RoundToInt(12 * S) };
         }
+
+        private GUIStyle _tabLevel, _tabStatsStyle;
 
         private GUIStyle _gold, _hpText, _chipTag, _chipValue, _gain;
 
@@ -48,6 +52,7 @@ namespace Arena.Game
             EnsureStyles();
             PlayerControls.BlockedRect = Rect.zero;
 
+            HandleTabKey();
             DrawTop(match);
             DrawPlayerPanel();
             DrawFeed(match);
@@ -65,6 +70,7 @@ namespace Arena.Game
             DrawButtons();
             DrawInventory();
             DrawShop(match);
+            if (_tabOpen) DrawScoreboard(match);
         }
 
         private void DrawTop(MatchManager match)
@@ -78,7 +84,114 @@ namespace Arena.Game
                 "<color=#66B3FF>" + st.Kills(0) + "</color>   " + clock + "   <color=#FF6666>" + st.Kills(1) + "</color>",
                 new GUIStyle(_center) { richText = true });
             GUI.Label(new Rect(Screen.width / 2f - 170 * S, 36 * S, 340 * S, 26 * S),
-                "Meta: " + st.Rules.KillTarget + " abates  ·  gold x" + GoldRules.Multiplier(st.Elapsed).ToString("0.0"), new GUIStyle(_small) { alignment = TextAnchor.MiddleCenter });
+                "Meta: " + st.Rules.KillTarget + " abates  ·  gold x" + GoldRules.Multiplier(st.Elapsed).ToString("0.0") + "  ·  toque: placar", new GUIStyle(_small) { alignment = TextAnchor.MiddleCenter });
+            // Tocar no placar abre e fecha o placar completo (tab).
+            if (st.Phase != MatchPhase.Ended && GUI.Button(new Rect(Screen.width / 2f - 170 * S, 8 * S, 340 * S, 58 * S), GUIContent.none, GUIStyle.none))
+                _tabOpen = !_tabOpen;
+        }
+
+        // ---------- placar completo (tab) ----------
+
+        private bool _tabOpen;
+        private float _tabTimer;
+        private readonly System.Collections.Generic.Dictionary<Champion, string> _tabLine = new System.Collections.Generic.Dictionary<Champion, string>();
+        private readonly System.Collections.Generic.Dictionary<Champion, string> _tabStats = new System.Collections.Generic.Dictionary<Champion, string>();
+        private readonly System.Collections.Generic.List<Champion> _tabOrder = new System.Collections.Generic.List<Champion>();
+        private static readonly StatType[] AllStats = (StatType[])System.Enum.GetValues(typeof(StatType));
+
+        /// <summary>Tab no teclado abre e fecha o placar completo (evento do IMGUI: funciona com os dois sistemas de entrada).</summary>
+        private void HandleTabKey()
+        {
+            var e = Event.current;
+            if (e.type == EventType.KeyDown && e.keyCode == KeyCode.Tab)
+            {
+                _tabOpen = !_tabOpen;
+                e.Use();
+            }
+        }
+
+        /// <summary>Textos do placar montados 4 vezes por segundo (chamado do Update), não a cada OnGUI.</summary>
+        private void RefreshScoreboard(MatchManager match)
+        {
+            _tabTimer -= Time.unscaledDeltaTime;
+            if (_tabTimer > 0f && _tabOrder.Count > 0) return;
+            _tabTimer = 0.25f;
+            _tabOrder.Clear();
+            // Você primeiro, depois seus aliados e por fim os inimigos.
+            _tabOrder.Add(Player);
+            foreach (var c in match.Champions) if (c != Player && c.Team == Player.Team) _tabOrder.Add(c);
+            foreach (var c in match.Champions) if (c.Team != Player.Team) _tabOrder.Add(c);
+
+            var sb = new System.Text.StringBuilder();
+            foreach (var c in _tabOrder)
+            {
+                // Pede o retrato aqui (Update), não no OnGUI: a primeira vez monta o modelo e a câmera.
+                ChampionPortraits.Get(c.Data);
+                string nick = string.IsNullOrEmpty(c.Nickname) ? "" : c.Nickname + (c == Player ? " (você)" : "") + "  ·  ";
+                string name = nick + c.Data.name.Split(',')[0];
+                _tabLine[c] = name + "   nv " + c.Level + "   " + c.Kills + " / " + c.Deaths + " / " + c.AssistCount +
+                              "   dano " + Mathf.RoundToInt(c.DamageDealtToHeroes) + (c.IsDead ? "   (morto)" : "");
+                // Atributos vindos dos itens (já com os tetos do GDD aplicados).
+                sb.Length = 0;
+                foreach (var stat in AllStats)
+                {
+                    float v = c.Stats.Get(stat);
+                    if (v <= 0f) continue;
+                    if (sb.Length > 0) sb.Append("  ·  ");
+                    sb.Append(ItemText.StatName(stat)).Append(' ').Append(ItemText.FormatValue(stat, v));
+                }
+                _tabStats[c] = sb.Length > 0 ? sb.ToString() : "Sem atributos de itens ainda.";
+            }
+        }
+
+        /// <summary>
+        /// Placar completo: para cada jogador, nível, A/M/A (abates, mortes, assistências), dano em heróis, itens e os
+        /// atributos que os itens dão. Seu time em azul, inimigos em vermelho.
+        /// </summary>
+        private void DrawScoreboard(MatchManager match)
+        {
+            float w = Mathf.Min(Screen.width - 40 * S, 900 * S);
+            float rowH = 74 * S, headerH = 40 * S;
+            float h = headerH + _tabOrder.Count * rowH + 16 * S;
+            var rect = new Rect(Screen.width / 2f - w / 2f, 74 * S, w, h);
+            PlayerControls.BlockedRect = rect;
+            Box(rect, new Color(0.03f, 0.03f, 0.07f, 0.92f));
+            GUI.Label(new Rect(rect.x + 14 * S, rect.y + 6 * S, w, 30 * S), "Placar   ·   A/M/A = abates / mortes / assistências", _label);
+            if (GUI.Button(new Rect(rect.xMax - 44 * S, rect.y + 6 * S, 36 * S, 30 * S), "X", _button)) _tabOpen = false;
+
+            float y = rect.y + headerH;
+            float tile = 30 * S, gap = 4 * S;
+            foreach (var c in _tabOrder)
+            {
+                if (!_tabLine.TryGetValue(c, out var line)) continue;
+                bool ally = c.Team == Player.Team;
+                var row = new Rect(rect.x + 8 * S, y, w - 16 * S, rowH - 6 * S);
+                Box(row, c == Player ? new Color(1f, 1f, 1f, 0.10f) : new Color(1f, 1f, 1f, 0.04f));
+                Box(new Rect(row.x, row.y, 5 * S, row.height), ally ? new Color(0.4f, 0.7f, 1f) : new Color(1f, 0.4f, 0.4f));
+                // Rosto do campeão (filmado do modelo 3D) com moldura na cor do time.
+                float face = row.height - 8 * S;
+                var faceRect = new Rect(row.x + 12 * S, row.y + 4 * S, face, face);
+                Box(new Rect(faceRect.x - 2 * S, faceRect.y - 2 * S, face + 4 * S, face + 4 * S), ally ? new Color(0.4f, 0.7f, 1f) : new Color(1f, 0.4f, 0.4f));
+                var portrait = ChampionPortraits.Get(c.Data);
+                if (portrait != null) GUI.DrawTexture(faceRect, portrait, ScaleMode.ScaleAndCrop);
+                if (c.IsDead) Box(faceRect, new Color(0f, 0f, 0f, 0.55f));
+                float left = faceRect.xMax + 10 * S;
+                GUI.Label(new Rect(left, row.y + 2 * S, row.xMax - left - 6 * S, 26 * S), line, _small);
+
+                // Itens: ícones na ordem do inventário.
+                float ix = left, iy = row.y + 30 * S;
+                var items = c.Inventory.Items;
+                for (int i = 0; i < items.Count; i++)
+                {
+                    var r = new Rect(ix + i * (tile + gap), iy, tile, tile);
+                    GUI.DrawTexture(r, ItemIcons.Get(items[i].Definition));
+                    if (items[i].Level > 1)
+                        GUI.Label(new Rect(r.x, r.yMax - 14 * S, r.width - 2 * S, 14 * S), "+" + (items[i].Level - 1), _tabLevel);
+                }
+                float statsX = ix + 7 * (tile + gap) + 8 * S;
+                GUI.Label(new Rect(statsX, iy - 2 * S, row.xMax - statsX - 6 * S, tile + 6 * S), _tabStats[c], _tabStatsStyle);
+                y += rowH;
+            }
         }
 
         // ---------- painel do jogador: vida, nível, gold e atributos ----------
@@ -119,6 +232,8 @@ namespace Arena.Game
         private void Update()
         {
             if (Player == null || Player.Data == null) return;
+            ChampionPortraits.Tick();
+            if (_tabOpen && MatchManager.Instance != null) RefreshScoreboard(MatchManager.Instance);
             // A faixa branca atrás da vida mostra o dano que acabou de entrar e desce devagar.
             float hp = Player.MaxHealth > 0f ? Player.Health / Player.MaxHealth : 0f;
             _healthTrail = _healthTrail < 0f || hp > _healthTrail ? hp : Mathf.MoveTowards(_healthTrail, hp, Time.deltaTime * 0.6f);
@@ -377,7 +492,7 @@ namespace Arena.Game
             foreach (var o in shop.Orders)
             {
                 if (o.State != PurchaseState.Claimable) continue;
-                bool usable = !o.Item.ClassRestriction.HasValue || o.Item.ClassRestriction.Value == Player.Class;
+                bool usable = Player.Inventory.ClassAllows(o.Item);
                 string blocked = usable ? WhyCannotClaim(shop, o) : null;
                 GUI.enabled = blocked == null;
                 if (GUI.Button(new Rect(rect.x + 12 * S, y, gridWidth, 28 * S),
@@ -395,7 +510,7 @@ namespace Arena.Game
             var items = _shopItems;
             items.Clear();
             foreach (var item in Player.Db.ItemOrder)
-                if ((!item.ClassRestriction.HasValue || item.ClassRestriction.Value == Player.Class) && ShopTabs.Contains(_shopTab, item))
+                if (Player.Inventory.ClassAllows(item) && ShopTabs.Contains(_shopTab, item))
                     items.Add(item);
             if ((_selected == null || !items.Contains(_selected)) && items.Count > 0) _selected = items[0];
             if (items.Count == 0)
@@ -487,7 +602,7 @@ namespace Arena.Game
             {
                 int count = 0;
                 foreach (var item in Player.Db.ItemOrder)
-                    if ((!item.ClassRestriction.HasValue || item.ClassRestriction.Value == Player.Class) && ShopTabs.Contains(tabs[t], item))
+                    if (Player.Inventory.ClassAllows(item) && ShopTabs.Contains(tabs[t], item))
                         count++;
                 // O texto só é montado de novo quando a contagem muda.
                 if (_tabLabels[t] == null || _tabCounts[t] != count)

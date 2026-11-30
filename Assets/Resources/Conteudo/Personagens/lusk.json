@@ -1,0 +1,110 @@
+{
+  "order": 23,
+  "champion": {
+    "id": "lusk",
+    "name": "Lusk, o Arremessador",
+    "championClass": "Assassino",
+    "secondaryClass": "Berserker",
+    "healthLevel1": 1800,
+    "moveSpeed": 5.2,
+    "color": "#6A7A3A",
+    "basicAttack": {
+      "name": "Machadinha",
+      "damage": 58,
+      "interval": 0.9,
+      "range": 5.0,
+      "damageType": "Physical",
+      "vfx": {"pose": "throw", "impact": "burst", "color": "#E0E0C0", "accent": "#FFFFFF", "particles": 3}
+    },
+    "abilities": [
+      "lusk_machadinha_bumerangue",
+      "lusk_chuva_de_machadinhas"
+    ],
+    "passives": [
+      "avanco",
+      "sede_de_batalha"
+    ],
+    "special": "esp_tempestade_de_machados",
+    "description": "Lenhador das fronteiras que nunca fica sem machadinha para jogar.",
+    "price": 450,
+    "model": {
+      "height": 2.0,
+      "parts": [
+        {"name": "pernaE", "shape": "cube", "pos": [-0.2, 0.4, 0], "scale": [0.26, 0.8, 0.3], "color": "#3A3A26", "bone": "raiz"},
+        {"name": "pernaD", "shape": "cube", "pos": [0.2, 0.4, 0], "scale": [0.26, 0.8, 0.3], "color": "#3A3A26", "bone": "raiz"},
+        {"name": "botaE", "shape": "cube", "pos": [-0.2, 0.09, 0.05], "scale": [0.3, 0.18, 0.4], "color": "#2A2418", "bone": "raiz"},
+        {"name": "botaD", "shape": "cube", "pos": [0.2, 0.09, 0.05], "scale": [0.3, 0.18, 0.4], "color": "#2A2418", "bone": "raiz"},
+        {"name": "tronco", "shape": "cube", "pos": [0, 1.13, 0], "scale": [0.8, 0.7, 0.46], "color": "#6A7A3A", "bone": "tronco"},
+        {"name": "cinto", "shape": "cube", "pos": [0, 0.82, 0], "scale": [0.84, 0.13, 0.5], "color": "#4A3520", "bone": "tronco"},
+        {"name": "cabeca", "shape": "cube", "pos": [0, 1.69, 0], "scale": [0.4, 0.4, 0.4], "color": "#D8A880", "bone": "cabeca"},
+        {"name": "bracoE", "shape": "cube", "pos": [-0.52, 1.07, 0], "scale": [0.22, 0.62, 0.26], "color": "#D8A880", "bone": "bracoE"},
+        {"name": "bracoD", "shape": "cube", "pos": [0.52, 1.07, 0], "scale": [0.22, 0.62, 0.26], "color": "#D8A880", "bone": "bracoD"},
+        {"name": "bandana", "shape": "cube", "pos": [0, 1.84, 0], "scale": [0.42, 0.1, 0.42], "color": "#C83A2A", "bone": "cabeca"},
+        {"name": "no da bandana", "shape": "cube", "pos": [0, 1.8, -0.24], "scale": [0.12, 0.16, 0.06], "rot": [20, 0, 0], "color": "#C83A2A", "bone": "cabeca"},
+        {"name": "cabelo", "shape": "cube", "pos": [0, 1.92, 0], "scale": [0.4, 0.06, 0.4], "color": "#4A2E1A", "bone": "cabeca"},
+        {"name": "barba", "shape": "cube", "pos": [0, 1.54, 0.18], "scale": [0.36, 0.14, 0.08], "color": "#4A2E1A", "bone": "cabeca"},
+        {"name": "colete de couro", "shape": "cube", "pos": [0, 1.13, 0.235], "scale": [0.5, 0.66, 0.02], "color": "#4A3520", "bone": "tronco"},
+        {"name": "alca", "shape": "cube", "pos": [0, 1.13, 0.245], "scale": [0.07, 0.86, 0.02], "rot": [0, 0, 38], "color": "#2A1E14", "bone": "tronco"},
+        {"name": "bracadeiraE", "shape": "cube", "pos": [-0.52, 0.86, 0], "scale": [0.25, 0.16, 0.29], "color": "#4A3520", "bone": "bracoE"},
+        {"name": "bracadeiraD", "shape": "cube", "pos": [0.52, 0.86, 0], "scale": [0.25, 0.16, 0.29], "color": "#4A3520", "bone": "bracoD"},
+        {"name": "cabo do cinto 1", "shape": "cube", "pos": [-0.34, 0.66, 0.2], "scale": [0.05, 0.36, 0.05], "color": "#6A4A2A", "bone": "tronco"},
+        {"name": "lamina do cinto 1", "shape": "cube", "pos": [-0.41, 0.8, 0.2], "scale": [0.14, 0.12, 0.03], "color": "#C9D2E0", "bone": "tronco"},
+        {"name": "cabo do cinto 2", "shape": "cube", "pos": [0.34, 0.66, 0.2], "scale": [0.05, 0.36, 0.05], "color": "#6A4A2A", "bone": "tronco"},
+        {"name": "lamina do cinto 2", "shape": "cube", "pos": [0.41, 0.8, 0.2], "scale": [0.14, 0.12, 0.03], "color": "#C9D2E0", "bone": "tronco"},
+        {"name": "cabo da machadinha direita", "shape": "cube", "pos": [0.52, 0.74, 0.22], "scale": [0.05, 0.05, 0.42], "color": "#6A4A2A", "bone": "arma"},
+        {"name": "lamina da machadinha direita", "shape": "cube", "pos": [0.52, 0.84, 0.4], "scale": [0.03, 0.2, 0.16], "color": "#C9D2E0", "bone": "arma"},
+        {"name": "cabo da machadinha esquerda", "shape": "cube", "pos": [-0.52, 0.74, 0.22], "scale": [0.05, 0.05, 0.42], "color": "#6A4A2A", "bone": "bracoE"},
+        {"name": "lamina da machadinha esquerda", "shape": "cube", "pos": [-0.52, 0.84, 0.4], "scale": [0.03, 0.2, 0.16], "color": "#C9D2E0", "bone": "bracoE"}
+      ]
+    }
+  },
+  "abilities": [
+    {
+      "id": "lusk_machadinha_bumerangue",
+      "name": "Machadinha Bumerangue",
+      "shape": "Projectile",
+      "baseDamage": 120,
+      "ratio": 0.6,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 7,
+      "range": 8,
+      "radius": 0.6,
+      "description": "Machadinha em linha de 8 m que acerta o primeiro inimigo.",
+      "vfx": {"pose": "throw", "impact": "burst", "color": "#6A7A3A", "accent": "#E0E0C0", "trail": true}
+    },
+    {
+      "id": "lusk_chuva_de_machadinhas",
+      "name": "Chuva de Machadinhas",
+      "shape": "GroundRain",
+      "baseDamage": 60,
+      "ratio": 0.25,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 12,
+      "range": 7,
+      "radius": 2.5,
+      "duration": 1.2,
+      "hits": 3,
+      "description": "Três machadinhas caem numa área de 2,5 m.",
+      "vfx": {"pose": "throw", "impact": "shards", "color": "#E0E0C0", "accent": "#6A7A3A"}
+    },
+    {
+      "id": "esp_tempestade_de_machados",
+      "name": "Tempestade de Machados",
+      "shape": "SelfPulse",
+      "baseDamage": 140,
+      "ratio": 0.33,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 70,
+      "radius": 4.5,
+      "duration": 1.5,
+      "tickInterval": 0.5,
+      "isSpecial": true,
+      "specialKind": "Damage",
+      "description": "Gira lançando machados num raio de 4,5 m por 1,5 s (3 golpes).",
+      "vfx": {"pose": "spin", "swing": "arc", "impact": "shards", "color": "#6A7A3A", "accent": "#E0E0C0", "particles": 14, "shake": 0.6}
+    }
+  ]
+}

@@ -1,0 +1,103 @@
+{
+  "order": 12,
+  "champion": {
+    "id": "seln",
+    "name": "Seln, a Sem-Rosto",
+    "championClass": "Assassino",
+    "healthLevel1": 1550,
+    "moveSpeed": 5.6,
+    "color": "#3A3A4A",
+    "basicAttack": {
+      "name": "Estocada",
+      "damage": 78,
+      "interval": 0.85,
+      "range": 2.0,
+      "damageType": "Physical",
+      "vfx": {"pose": "thrust", "impact": "burst", "color": "#D0D0E0", "accent": "#FFFFFF", "swing": "thrust", "particles": 3}
+    },
+    "abilities": [
+      "seln_marca_da_lamina",
+      "seln_execucao"
+    ],
+    "passives": [
+      "instinto_de_caca",
+      "avanco"
+    ],
+    "special": "esp_sentenca",
+    "description": "Executora sem rosto que escolhe um alvo e não o solta.",
+    "price": 450,
+    "model": {
+      "height": 1.85,
+      "parts": [
+        {"name": "pernaE", "shape": "cube", "pos": [-0.17, 0.38, 0], "scale": [0.22, 0.76, 0.24], "color": "#1E1E28", "bone": "raiz"},
+        {"name": "pernaD", "shape": "cube", "pos": [0.17, 0.38, 0], "scale": [0.22, 0.76, 0.24], "color": "#1E1E28", "bone": "raiz"},
+        {"name": "botaE", "shape": "cube", "pos": [-0.17, 0.08, 0.04], "scale": [0.25, 0.16, 0.32], "color": "#141418", "bone": "raiz"},
+        {"name": "botaD", "shape": "cube", "pos": [0.17, 0.08, 0.04], "scale": [0.25, 0.16, 0.32], "color": "#141418", "bone": "raiz"},
+        {"name": "tronco", "shape": "cube", "pos": [0, 1.05, 0], "scale": [0.62, 0.62, 0.36], "color": "#3A3A4A", "bone": "tronco"},
+        {"name": "cinto", "shape": "cube", "pos": [0, 0.77, 0], "scale": [0.66, 0.1, 0.4], "color": "#8A1A2A", "bone": "tronco"},
+        {"name": "cabeca", "shape": "sphere", "pos": [0, 1.56, 0], "scale": [0.36, 0.38, 0.36], "color": "#D8B898", "bone": "cabeca"},
+        {"name": "bracoE", "shape": "cube", "pos": [-0.44, 0.98, 0], "scale": [0.16, 0.56, 0.18], "color": "#3A3A4A", "bone": "bracoE"},
+        {"name": "bracoD", "shape": "cube", "pos": [0.44, 0.98, 0], "scale": [0.16, 0.56, 0.18], "color": "#3A3A4A", "bone": "bracoD"},
+        {"name": "capuz", "shape": "sphere", "pos": [0, 1.6, -0.06], "scale": [0.44, 0.46, 0.42], "color": "#26262F", "bone": "cabeca"},
+        {"name": "mascara branca", "shape": "sphere", "pos": [0, 1.55, 0.1], "scale": [0.3, 0.34, 0.2], "color": "#EDE8DE", "bone": "cabeca"},
+        {"name": "risco da mascara", "shape": "cube", "pos": [0, 1.55, 0.2], "scale": [0.02, 0.2, 0.02], "color": "#8A1A2A", "bone": "cabeca"},
+        {"name": "capa", "shape": "cube", "pos": [0, 0.98, -0.22], "scale": [0.72, 1.1, 0.05], "rot": [-6, 0, 0], "color": "#26262F", "bone": "tronco"},
+        {"name": "gola da capa", "shape": "cube", "pos": [0, 1.38, -0.04], "scale": [0.6, 0.12, 0.38], "color": "#26262F", "bone": "tronco"},
+        {"name": "faixa vermelha", "shape": "cube", "pos": [0.08, 0.62, 0.2], "scale": [0.1, 0.3, 0.03], "color": "#8A1A2A", "bone": "tronco"},
+        {"name": "bainha", "shape": "cube", "pos": [-0.34, 0.66, 0], "scale": [0.06, 0.08, 0.7], "rot": [25, 0, 0], "color": "#1A1A20", "bone": "tronco"},
+        {"name": "ombreiraE", "shape": "cube", "pos": [-0.42, 1.32, 0], "scale": [0.22, 0.07, 0.24], "rot": [0, 0, 12], "color": "#55556A", "bone": "tronco"},
+        {"name": "ombreiraD", "shape": "cube", "pos": [0.42, 1.32, 0], "scale": [0.22, 0.07, 0.24], "rot": [0, 0, -12], "color": "#55556A", "bone": "tronco"},
+        {"name": "guarda da espada", "shape": "cube", "pos": [0.48, 0.74, 0.16], "scale": [0.14, 0.03, 0.1], "color": "#8A1A2A", "bone": "arma"},
+        {"name": "punho da espada", "shape": "cube", "pos": [0.48, 0.74, 0.04], "scale": [0.05, 0.05, 0.18], "color": "#1A1A20", "bone": "arma"},
+        {"name": "lamina longa", "shape": "cube", "pos": [0.48, 0.76, 0.66], "scale": [0.03, 0.07, 0.9], "rot": [-4, 0, 0], "color": "#DCE2EA", "bone": "arma"}
+      ]
+    }
+  },
+  "abilities": [
+    {
+      "id": "seln_marca_da_lamina",
+      "name": "Marca da Lâmina",
+      "shape": "TeleportBehind",
+      "baseDamage": 0,
+      "ratio": 0,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 10,
+      "range": 7,
+      "description": "Surge atrás do inimigo mais próximo a até 7 m; o próximo golpe causa +40%.",
+      "vfx": {"pose": "crouch", "impact": "shards", "color": "#3A3A4A", "accent": "#D0D0E0", "trail": true}
+    },
+    {
+      "id": "seln_execucao",
+      "name": "Execução",
+      "shape": "Cone",
+      "baseDamage": 185,
+      "ratio": 0.85,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 11,
+      "range": 2.5,
+      "angle": 60,
+      "hits": 1,
+      "description": "Golpe preciso em cone curto de 2,5 m.",
+      "vfx": {"pose": "slash", "impact": "burst", "color": "#D0D0E0", "accent": "#FFFFFF", "swing": "arc"}
+    },
+    {
+      "id": "esp_sentenca",
+      "name": "Sentença",
+      "shape": "GroundCircle",
+      "baseDamage": 460,
+      "ratio": 1.1,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 80,
+      "range": 8,
+      "radius": 3,
+      "delay": 1,
+      "isSpecial": true,
+      "specialKind": "Damage",
+      "description": "Marca uma área de 3 m sobre o alvo, até 8 m, e corta 1 s depois.",
+      "vfx": {"pose": "slash", "swing": "arc", "impact": "shards", "color": "#3A3A4A", "accent": "#E0E0FF", "particles": 16, "shake": 0.8}
+    }
+  ]
+}

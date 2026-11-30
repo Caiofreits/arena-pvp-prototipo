@@ -1,0 +1,112 @@
+{
+  "order": 28,
+  "champion": {
+    "id": "olwen",
+    "name": "Olwen Punho-Rúnico",
+    "championClass": "Mago",
+    "secondaryClass": "Berserker",
+    "healthLevel1": 1650,
+    "moveSpeed": 5.1,
+    "color": "#3A8A8A",
+    "basicAttack": {
+      "name": "Soco Rúnico",
+      "damage": 68,
+      "interval": 0.9,
+      "range": 2.2,
+      "damageType": "Magic",
+      "vfx": {"pose": "thrust", "impact": "burst", "color": "#A0F0F0", "accent": "#FFFFFF", "swing": "thrust", "particles": 3}
+    },
+    "abilities": [
+      "olwen_palma_explosiva",
+      "olwen_tres_runas"
+    ],
+    "passives": [
+      "fluxo",
+      "pele_de_ferro"
+    ],
+    "special": "esp_mantra_runico",
+    "description": "Monge que grava runas nos punhos e luta corpo a corpo com magia.",
+    "price": 450,
+    "model": {
+      "height": 2.05,
+      "parts": [
+        {"name": "pernaE", "shape": "cube", "pos": [-0.2, 0.4, 0], "scale": [0.26, 0.8, 0.3], "color": "#2A4A4A", "bone": "raiz"},
+        {"name": "pernaD", "shape": "cube", "pos": [0.2, 0.4, 0], "scale": [0.26, 0.8, 0.3], "color": "#2A4A4A", "bone": "raiz"},
+        {"name": "botaE", "shape": "cube", "pos": [-0.2, 0.09, 0.05], "scale": [0.3, 0.18, 0.4], "color": "#1E2E2E", "bone": "raiz"},
+        {"name": "botaD", "shape": "cube", "pos": [0.2, 0.09, 0.05], "scale": [0.3, 0.18, 0.4], "color": "#1E2E2E", "bone": "raiz"},
+        {"name": "tronco", "shape": "cube", "pos": [0, 1.13, 0], "scale": [0.8, 0.7, 0.46], "color": "#3A8A8A", "bone": "tronco"},
+        {"name": "cinto", "shape": "cube", "pos": [0, 0.82, 0], "scale": [0.84, 0.13, 0.5], "color": "#D9B44A", "bone": "tronco"},
+        {"name": "cabeca", "shape": "cube", "pos": [0, 1.69, 0], "scale": [0.4, 0.4, 0.4], "color": "#B88A60", "bone": "cabeca"},
+        {"name": "bracoE", "shape": "cube", "pos": [-0.52, 1.07, 0], "scale": [0.22, 0.62, 0.26], "color": "#B88A60", "bone": "bracoE"},
+        {"name": "bracoD", "shape": "cube", "pos": [0.52, 1.07, 0], "scale": [0.22, 0.62, 0.26], "color": "#B88A60", "bone": "bracoD"},
+        {"name": "gola do quimono", "shape": "cube", "pos": [0, 1.3, 0.2], "scale": [0.1, 0.5, 0.06], "rot": [0, 0, 20], "color": "#E8DCC0", "bone": "tronco"},
+        {"name": "ponta da faixa", "shape": "cube", "pos": [0.24, 0.66, 0.24], "scale": [0.1, 0.3, 0.02], "rot": [0, 0, -10], "color": "#D9B44A", "bone": "tronco"},
+        {"name": "tatuagem runica", "shape": "cube", "pos": [0, 1.86, 0.17], "scale": [0.08, 0.08, 0.06], "rot": [0, 0, 45], "color": "#7FFFE0", "bone": "cabeca"},
+        {"name": "sobrancelhas", "shape": "cube", "pos": [0, 1.76, 0.205], "scale": [0.26, 0.03, 0.02], "color": "#3A2A1E", "bone": "cabeca"},
+        {"name": "barbicha", "shape": "cube", "pos": [0, 1.5, 0.17], "scale": [0.14, 0.14, 0.06], "color": "#3A2A1E", "bone": "cabeca"},
+        {"name": "colar de contas", "shape": "cube", "pos": [0, 1.42, 0.2], "scale": [0.56, 0.06, 0.08], "color": "#6A4A2A", "bone": "tronco"},
+        {"name": "runa flutuante 1", "shape": "cube", "pos": [-0.36, 1.86, -0.34], "scale": [0.14, 0.14, 0.05], "rot": [0, 0, 45], "color": "#7FFFE0", "bone": "tronco"},
+        {"name": "runa flutuante 2", "shape": "cube", "pos": [0, 1.98, -0.38], "scale": [0.14, 0.14, 0.05], "rot": [0, 0, 45], "color": "#7FFFE0", "bone": "tronco"},
+        {"name": "runa flutuante 3", "shape": "cube", "pos": [0.36, 1.86, -0.34], "scale": [0.14, 0.14, 0.05], "rot": [0, 0, 45], "color": "#7FFFE0", "bone": "tronco"},
+        {"name": "mangaE", "shape": "cube", "pos": [-0.52, 1.24, 0], "scale": [0.28, 0.28, 0.32], "color": "#3A8A8A", "bone": "bracoE"},
+        {"name": "mangaD", "shape": "cube", "pos": [0.52, 1.24, 0], "scale": [0.28, 0.28, 0.32], "color": "#3A8A8A", "bone": "bracoD"},
+        {"name": "punho runico direito", "shape": "cube", "pos": [0.52, 0.74, 0.04], "scale": [0.3, 0.24, 0.3], "color": "#2A6A6A", "bone": "arma"},
+        {"name": "runa do punho direito", "shape": "cube", "pos": [0.52, 0.74, 0.2], "scale": [0.12, 0.12, 0.03], "rot": [0, 0, 45], "color": "#7FFFE0", "bone": "arma"},
+        {"name": "faixa do punho direito", "shape": "cube", "pos": [0.52, 0.9, 0], "scale": [0.26, 0.08, 0.28], "color": "#E8DCC0", "bone": "arma"},
+        {"name": "punho runico esquerdo", "shape": "cube", "pos": [-0.52, 0.74, 0.04], "scale": [0.3, 0.24, 0.3], "color": "#2A6A6A", "bone": "bracoE"},
+        {"name": "runa do punho esquerdo", "shape": "cube", "pos": [-0.52, 0.74, 0.2], "scale": [0.12, 0.12, 0.03], "rot": [0, 0, 45], "color": "#7FFFE0", "bone": "bracoE"},
+        {"name": "faixa do punho esquerdo", "shape": "cube", "pos": [-0.52, 0.9, 0], "scale": [0.26, 0.08, 0.28], "color": "#E8DCC0", "bone": "bracoE"}
+      ]
+    }
+  },
+  "abilities": [
+    {
+      "id": "olwen_palma_explosiva",
+      "name": "Palma Explosiva",
+      "shape": "Dash",
+      "baseDamage": 120,
+      "ratio": 0.6,
+      "scalesWith": "Hybrid",
+      "damageType": "Magic",
+      "cooldown": 8,
+      "range": 4,
+      "radius": 1.2,
+      "description": "Avança 4 m e explode a palma no primeiro inimigo.",
+      "vfx": {"pose": "lunge", "impact": "burst", "color": "#3A8A8A", "accent": "#A0F0F0", "trail": true}
+    },
+    {
+      "id": "olwen_tres_runas",
+      "name": "Três Runas",
+      "shape": "SelfPulse",
+      "baseDamage": 55,
+      "ratio": 0.25,
+      "scalesWith": "Hybrid",
+      "damageType": "Magic",
+      "cooldown": 12,
+      "radius": 3,
+      "duration": 1.5,
+      "tickInterval": 0.5,
+      "slow": 0.15,
+      "slowDuration": 0.6,
+      "description": "Três runas explodem em volta em 1,5 s (raio de 3 m); 15% de lentidão.",
+      "vfx": {"pose": "spin", "impact": "ring", "color": "#A0F0F0", "accent": "#3A8A8A"}
+    },
+    {
+      "id": "esp_mantra_runico",
+      "name": "Mantra Rúnico",
+      "shape": "SupportPulse",
+      "baseDamage": 0,
+      "ratio": 0,
+      "scalesWith": "Hybrid",
+      "damageType": "Magic",
+      "cooldown": 85,
+      "radius": 6,
+      "allyAttackSpeed": 0.3,
+      "allyCooldownRate": 0.4,
+      "isSpecial": true,
+      "specialKind": "Support",
+      "description": "Ele e os aliados a até 6 m ganham +30% de velocidade de ataque (acima do teto) e recargas das habilidades 1 e 2 40% mais rápidas por 5 s.",
+      "vfx": {"pose": "raise", "impact": "ring", "color": "#3A8A8A", "accent": "#C0FFF0", "particles": 14}
+    }
+  ]
+}

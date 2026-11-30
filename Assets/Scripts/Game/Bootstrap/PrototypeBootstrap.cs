@@ -6,14 +6,14 @@ using UnityEngine;
 namespace Arena.Game
 {
     /// <summary>
-    /// Monta o protótipo 1x1 inteiro por código: mapa pequeno (60 x 30 m), 6 lojas comuns, 1 loja mítica
-    /// no centro, acampamentos de mobs, o jogador e um bot. Basta uma cena vazia com este componente
+    /// Monta o protótipo 1x1 inteiro por código: arena do tamanho do modo (120 x 60 m no 1x1; dá para ver a de
+    /// 160 x 80 m pelo botão de teste no menu), lojas, acampamentos, grupos soltos de mobs, o jogador e um bot. Basta uma cena vazia com este componente
     /// (menu Arena > Criar cena do protótipo). O cenário de cada mapa vem de <see cref="ArenaMapBuilder"/>.
     /// </summary>
     public sealed class PrototypeBootstrap : MonoBehaviour
     {
-        public const float MapLength = ArenaLayout.Length;
-        public const float MapWidth = ArenaLayout.Width;
+        /// <summary>Jogadores por time no protótipo (1x1). Decide o tamanho da arena e o gold por mob.</summary>
+        public const int PlayersPerTeam = 1;
 
         [Tooltip("Taxa de quadros alvo. O GDD pede 60 por padrão e 120 como opção.")]
         public int TargetFrameRate = 60;
@@ -22,6 +22,11 @@ namespace Arena.Game
         private bool _started;
         private Transform _world;
         private int _mapIndex;
+        /// <summary>Teste: mostra a arena grande (3x3 a 5x5) mesmo no 1x1.</summary>
+        private bool _largeArena;
+        // Com 30 personagens a loja mostra uma página de cartões por vez.
+        private const int CardsPerPage = 4;
+        private int _page;
 
         private static Vector3 SpawnBlue => ArenaLayout.SpawnBlue;
         private static Vector3 SpawnRed => ArenaLayout.SpawnRed;
@@ -30,8 +35,10 @@ namespace Arena.Game
         {
             Application.targetFrameRate = TargetFrameRate;
             QualitySettings.vSyncCount = 0;
+            RenderProfiles.ApplySaved();
             Time.timeScale = 1f;
             _db = GameData.Load();
+            ArenaLayout.Configure(ArenaSizeRules.ForPlayersPerTeam(PlayersPerTeam));
             BuildWorld();
             BuildPreviews();
         }
@@ -47,17 +54,36 @@ namespace Arena.Game
             var profile = ProfileStore.Current;
 
             GUI.Label(new Rect(0, 20 * s, Screen.width, 44 * s), "Arena PvP: protótipo 1x1", title);
-            GUI.Label(new Rect(0, 62 * s, Screen.width, 30 * s), "Loja de personagens", new GUIStyle(title) { fontSize = Mathf.RoundToInt(20 * s) });
+            string shopTitle = PageCount > 1 ? "Loja de personagens  ·  página " + (_page + 1) + " de " + PageCount : "Loja de personagens";
+            GUI.Label(new Rect(0, 62 * s, Screen.width, 30 * s), shopTitle, new GUIStyle(title) { fontSize = Mathf.RoundToInt(20 * s) });
             var money = new GUIStyle(title) { fontSize = Mathf.RoundToInt(20 * s), alignment = TextAnchor.MiddleRight };
             money.normal.textColor = new Color(1f, 0.85f, 0.4f);
             GUI.Label(new Rect(0, 20 * s, Screen.width - 24 * s, 34 * s), ProfileRules.CurrencyName + ": " + profile.Currency, money);
+            // Apelido do jogador (aparece no placar da partida).
+            GUI.Label(new Rect(24 * s, 20 * s, 90 * s, 30 * s), "Apelido", new GUIStyle(small) { alignment = TextAnchor.MiddleLeft });
+            ProfileStore.Nickname = GUI.TextField(new Rect(100 * s, 22 * s, 180 * s, 28 * s), ProfileStore.Nickname, ProfileStore.NicknameMaxLength,
+                new GUIStyle(GUI.skin.textField) { fontSize = Mathf.RoundToInt(16 * s) });
 
             // Cartões: modelo 3D girando, nome, classe e o botão de jogar ou comprar.
             float w = 250 * s, h = 360 * s, gap = 18 * s, top = 100 * s;
             var champions = _db.ChampionOrder;
-            float total = champions.Count * w + (champions.Count - 1) * gap;
+            int pages = PageCount;
+            _page = Mathf.Clamp(_page, 0, pages - 1);
+            int first = _page * CardsPerPage;
+            int last = Mathf.Min(champions.Count, first + CardsPerPage);
+            int shown = last - first;
+            float total = shown * w + (shown - 1) * gap;
             float x = Screen.width / 2f - total / 2f;
-            for (int i = 0; i < champions.Count; i++)
+            if (pages > 1)
+            {
+                var arrow = new GUIStyle(button) { fontSize = Mathf.RoundToInt(26 * s) };
+                GUI.enabled = _page > 0;
+                if (GUI.Button(new Rect(x - 64 * s, top + h / 2f - 30 * s, 48 * s, 60 * s), "<", arrow)) _page--;
+                GUI.enabled = _page < pages - 1;
+                if (GUI.Button(new Rect(x + total + 16 * s, top + h / 2f - 30 * s, 48 * s, 60 * s), ">", arrow)) _page++;
+                GUI.enabled = true;
+            }
+            for (int i = first; i < last; i++)
             {
                 var c = champions[i];
                 var card = new Rect(x, top, w, h);
@@ -65,10 +91,11 @@ namespace Arena.Game
                 if (_previews != null && i < _previews.Count && _previews[i].Texture != null)
                     GUI.DrawTexture(new Rect(x + 8 * s, top + 8 * s, w - 16 * s, 190 * s), _previews[i].Texture, ScaleMode.ScaleAndCrop);
                 GUI.Label(new Rect(x, top + 202 * s, w, 28 * s), c.name, new GUIStyle(title) { fontSize = Mathf.RoundToInt(17 * s) });
-                GUI.Label(new Rect(x + 8 * s, top + 228 * s, w - 16 * s, 64 * s), c.championClass + "\n" + c.description, small);
+                string classes = string.IsNullOrEmpty(c.secondaryClass) ? c.championClass : c.championClass + " / " + c.secondaryClass;
+                GUI.Label(new Rect(x + 8 * s, top + 228 * s, w - 16 * s, 64 * s), classes + "\n" + c.description, small);
 
                 var buttonRect = new Rect(x + 16 * s, top + h - 58 * s, w - 32 * s, 46 * s);
-                if (profile.Owns(c.id, c.price))
+                if (ProfileStore.UnlockAllForTesting || profile.Owns(c.id, c.price))
                 {
                     if (GUI.Button(buttonRect, "Jogar", button)) StartMatch(c);
                 }
@@ -87,7 +114,7 @@ namespace Arena.Game
 
             GUI.Label(new Rect(0, 470 * s, Screen.width, 50 * s),
                 "Cada partida terminada dá " + ProfileRules.CurrencyName + " (mais na vitória e para o MVP).\n" +
-                "Teclado: WASD move, J ataca, K e L habilidades, Espaço especial, Q frasco, E abre o baú.",
+                "Teclado: WASD move, J ataca, K e L habilidades, Espaço especial (segure e use o mouse para mirar), Q frasco, E abre o baú.",
                 small);
 
             // Escolha do mapa: o cenário troca na hora, atrás do menu.
@@ -112,6 +139,22 @@ namespace Arena.Game
                 ProfileStore.GiveForTesting(500);
             if (GUI.Button(new Rect(170 * s, Screen.height - 40 * s, 150 * s, 30 * s), "Teste: zerar conta", testStyle))
                 ProfileStore.ResetForTesting();
+            // Libera os 30 para testar sem gastar Essência (não compra nada; desligar volta ao que a conta tem).
+            if (GUI.Button(new Rect(546 * s, Screen.height - 40 * s, 190 * s, 30 * s),
+                    "Teste: todos liberados: " + (ProfileStore.UnlockAllForTesting ? "Sim" : "Não"), testStyle))
+                ProfileStore.ToggleUnlockAllForTesting();
+            // Tamanho da arena: o 1x1 usa a pequena; este botão mostra a grande (a dos modos 3x3 a 5x5) para teste.
+            string arenaLabel = "Arena: " + ArenaLayout.Length + " x " + ArenaLayout.Width + (ArenaLayout.Size == ArenaSize.Grande ? " (3x3+)" : " (1x1, 2x2)");
+            if (GUI.Button(new Rect(328 * s, Screen.height - 40 * s, 210 * s, 30 * s), arenaLabel, testStyle))
+            {
+                _largeArena = !_largeArena;
+                ArenaLayout.Configure(_largeArena ? ArenaSize.Grande : ArenaSizeRules.ForPlayersPerTeam(PlayersPerTeam));
+                BuildWorld();
+            }
+            // Perfil de gráficos do URP (Leve: sem sombra; Alto: sombra do sol e MSAA). Fica salvo no aparelho.
+            if (GUI.Button(new Rect(Screen.width - 182 * s, Screen.height - 40 * s, 170 * s, 30 * s),
+                    "Gráficos: " + (RenderProfiles.High ? "Alto" : "Leve"), testStyle))
+                RenderProfiles.Toggle();
         }
 
         // ---------- vitrine da loja: cada personagem num pedestal, longe do mapa, filmado numa textura ----------
@@ -128,6 +171,7 @@ namespace Arena.Game
         }
 
         private List<Preview> _previews;
+        private int PageCount => Mathf.Max(1, (_db.ChampionOrder.Count + CardsPerPage - 1) / CardsPerPage);
         private static readonly Vector3 ShowcaseOrigin = new Vector3(3000f, 0f, 3000f);
 
         private void BuildPreviews()
@@ -163,7 +207,7 @@ namespace Arena.Game
                 if (data.abilities != null) foreach (var id in data.abilities) AddPose(poses, _db.Ability(id)?.vfx?.pose);
                 AddPose(poses, _db.Ability(data.special)?.vfx?.pose);
                 p.Poses = poses.ToArray();
-                p.NextPose = 1.5f + i * 0.6f;
+                p.NextPose = 1.5f + (i % CardsPerPage) * 0.6f;
                 _previews.Add(p);
             }
         }
@@ -176,8 +220,14 @@ namespace Arena.Game
         private void Update()
         {
             if (_started || _previews == null) return;
-            foreach (var p in _previews)
+            // Só a página aberta é filmada e animada: 30 câmeras ligadas pesariam no celular.
+            int first = _page * CardsPerPage;
+            for (int i = 0; i < _previews.Count; i++)
             {
+                var p = _previews[i];
+                bool visible = i >= first && i < first + CardsPerPage;
+                if (p.Camera.enabled != visible) p.Camera.enabled = visible;
+                if (!visible) continue;
                 p.Rig.transform.Rotate(0f, 35f * Time.deltaTime, 0f);
                 p.NextPose -= Time.deltaTime;
                 if (p.NextPose <= 0f && p.Poses.Length > 0)
@@ -218,6 +268,8 @@ namespace Arena.Game
 
             var player = SpawnChampion(playerChoice, 0, SpawnBlue, true);
             var bot = SpawnChampion(botChoice, 1, SpawnRed, false);
+            player.Nickname = ProfileStore.Nickname;
+            bot.Nickname = "Bot";
             bot.gameObject.AddComponent<SimpleBot>();
             manager.Register(player);
             manager.Register(bot);
@@ -239,7 +291,20 @@ namespace Arena.Game
             follow.Target = player.transform;
             cam.transform.position = player.transform.position + follow.Offset;
 
+            manager.MobGoldMultiplier = MobGoldMultiplier(ArenaLayout.Size, PlayersPerTeam);
             manager.Begin(MatchRules.Prototype1v1());
+        }
+
+        /// <summary>Gold por mob ajustado ao tamanho e ao modo (regra no Core), com os números de mobs.json.</summary>
+        public static float MobGoldMultiplier(ArenaSize size, int playersPerTeam)
+        {
+            var fighter = MobCatalog.Stats(Arena.Core.Mobs.MobRole.Combatente);
+            var caster = MobCatalog.Stats(Arena.Core.Mobs.MobRole.Conjurador);
+            var elite = MobCatalog.Stats(Arena.Core.Mobs.MobRole.Elite);
+            var reinforced = MobCatalog.Stats(Arena.Core.Mobs.MobRole.EliteReforcado);
+            if (fighter == null || caster == null || elite == null || reinforced == null) return 1f;
+            var rates = CampGoldRates.From(fighter.gold, caster.gold, fighter.respawn, elite.gold, elite.respawn, reinforced.gold, reinforced.respawn);
+            return ArenaSizeRules.MobGoldMultiplier(size, playersPerTeam, rates);
         }
 
         private Champion SpawnChampion(ChampionData data, int team, Vector3 spawn, bool local)
@@ -264,8 +329,9 @@ namespace Arena.Game
                 cam.transform.LookAt(Vector3.zero);
             }
 
-            // Chão, bordas, obstáculos, arbustos, luz e névoa do mapa escolhido.
+            // Chão, bordas, obstáculos, arbustos, luz e névoa do mapa escolhido; os mobs seguem o mesmo mapa.
             ArenaMapBuilder.Build(MapThemes.All[_mapIndex], _world);
+            MobCatalog.CurrentMap = MapThemes.All[_mapIndex].Id;
 
             // Áreas de renascimento (sem loja e sem cura, como no GDD).
             Prims.Create(PrimitiveType.Cylinder, "Renascimento azul", SpawnBlue + Vector3.up * 0.02f, new Vector3(5f, 0.01f, 5f),
@@ -273,21 +339,51 @@ namespace Arena.Game
             Prims.Create(PrimitiveType.Cylinder, "Renascimento vermelho", SpawnRed + Vector3.up * 0.02f, new Vector3(5f, 0.01f, 5f),
                 new Color(0.8f, 0.25f, 0.25f), _world, false);
 
-            // Lojas: 6 comuns espelhadas e 1 mítica no centro.
+            // Lojas comuns espelhadas (com guardas) e míticas (com guardião avançado): no centro na arena pequena,
+            // no eixo central norte e sul na grande.
             foreach (var p in ArenaLayout.CommonShops) ShopStation.Create(ShopKind.Comum, p, _world);
-            ShopStation.Create(ShopKind.Mitica, ArenaLayout.MythicShop, _world);
+            foreach (var p in ArenaLayout.MythicShops) ShopStation.Create(ShopKind.Mitica, p, _world);
 
-            // Acampamentos de mobs.
-            foreach (var camp in ArenaLayout.Camps) SpawnCamp(camp.Center, camp.Kind, camp.Count);
+            // Acampamentos de mobs (pequeno: 2 combatentes + 1 conjurador; médio: elite; grande: elite reforçado).
+            Mob northElite = null, southElite = null;
+            Vector3 northCamp = Vector3.zero, southCamp = Vector3.zero;
+            foreach (var camp in ArenaLayout.Camps)
+            {
+                Mob first = SpawnCamp(camp.Center, camp.Kind, camp.Count);
+                if (!camp.BossCamp) continue;
+                if (camp.Center.z >= 0f) { northElite = first; northCamp = camp.Center; }
+                else { southElite = first; southCamp = camp.Center; }
+            }
+            // Grupos soltos pelos caminhos: 1 combatente + 1 conjurador (mesma coleira e renascimento do pequeno).
+            foreach (var p in ArenaLayout.RoamingGroups) SpawnRoamingGroup(p);
+            // Chefe (PROPOSTA): nasce num acampamento grande durante a partida.
+            BossDirector.Create(_world, northElite, northCamp, southElite, southCamp);
         }
 
-        private void SpawnCamp(Vector3 center, MobKind kind, int count)
+        private void SpawnRoamingGroup(Vector3 center)
         {
+            // Mesmo giro do resto do mapa: o lado vermelho é o azul girado 180°.
+            float side = center.x > 0f || (center.x == 0f && center.z < 0f) ? -1f : 1f;
+            var offset = new Vector3(0.9f * side, 0f, 0.5f * side);
+            // Vaga 0 = combatente, vaga 2 = conjurador (regra do acampamento pequeno).
+            Mob.Spawn(MobKind.Pequeno, center + offset, _world, null, 0);
+            Mob.Spawn(MobKind.Pequeno, center - offset, _world, null, MobCampRulesSmallCaster);
+        }
+
+        private const int MobCampRulesSmallCaster = Arena.Core.Mobs.MobCampRules.SmallCampSize - 1;
+
+        private Mob SpawnCamp(Vector3 center, MobKind kind, int count)
+        {
+            Mob first = null;
             for (int i = 0; i < count; i++)
             {
-                Vector3 offset = count == 1 ? Vector3.zero : Quaternion.Euler(0f, 360f / count * i, 0f) * Vector3.forward * 1.5f;
-                Mob.Spawn(kind, center + offset, _world);
+                // O lado vermelho é o azul girado 180° (mesma simetria do mapa): o conjurador fica no mesmo lugar relativo.
+                float baseAngle = center.x > 0f || (center.x == 0f && center.z < 0f) ? 180f : 0f;
+                Vector3 offset = count == 1 ? Vector3.zero : Quaternion.Euler(0f, baseAngle + 360f / count * i, 0f) * Vector3.forward * 1.5f;
+                var mob = Mob.Spawn(kind, center + offset, _world, null, i);
+                if (first == null) first = mob;
             }
+            return first;
         }
     }
 }

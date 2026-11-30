@@ -1,0 +1,112 @@
+{
+  "order": 25,
+  "champion": {
+    "id": "hrolda",
+    "name": "Hrolda Escudo-Rubro",
+    "championClass": "Berserker",
+    "secondaryClass": "Mago",
+    "healthLevel1": 2000,
+    "moveSpeed": 4.9,
+    "color": "#A02828",
+    "basicAttack": {
+      "name": "Golpe de Escudo",
+      "damage": 85,
+      "interval": 1.1,
+      "range": 2.2,
+      "damageType": "Physical",
+      "vfx": {"pose": "slam", "impact": "burst", "color": "#FFB0A0", "accent": "#FFFFFF"}
+    },
+    "abilities": [
+      "hrolda_investida_de_escudo",
+      "hrolda_runa_de_brasa"
+    ],
+    "passives": [
+      "pele_de_ferro",
+      "escudo_de_mana"
+    ],
+    "special": "esp_muralha_rubra",
+    "description": "Escudeira rúnica: bate com o escudo e queima quem fica perto.",
+    "price": 450,
+    "model": {
+      "height": 2.0,
+      "parts": [
+        {"name": "pernaE", "shape": "cube", "pos": [-0.2, 0.4, 0], "scale": [0.26, 0.8, 0.3], "color": "#3A1A1A", "bone": "raiz"},
+        {"name": "pernaD", "shape": "cube", "pos": [0.2, 0.4, 0], "scale": [0.26, 0.8, 0.3], "color": "#3A1A1A", "bone": "raiz"},
+        {"name": "botaE", "shape": "cube", "pos": [-0.2, 0.09, 0.05], "scale": [0.3, 0.18, 0.4], "color": "#2A1410", "bone": "raiz"},
+        {"name": "botaD", "shape": "cube", "pos": [0.2, 0.09, 0.05], "scale": [0.3, 0.18, 0.4], "color": "#2A1410", "bone": "raiz"},
+        {"name": "tronco", "shape": "cube", "pos": [0, 1.13, 0], "scale": [0.8, 0.7, 0.46], "color": "#A02828", "bone": "tronco"},
+        {"name": "cinto", "shape": "cube", "pos": [0, 0.82, 0], "scale": [0.84, 0.13, 0.5], "color": "#5A3A22", "bone": "tronco"},
+        {"name": "cabeca", "shape": "cube", "pos": [0, 1.69, 0], "scale": [0.4, 0.4, 0.4], "color": "#E8C4A0", "bone": "cabeca"},
+        {"name": "bracoE", "shape": "cube", "pos": [-0.52, 1.07, 0], "scale": [0.22, 0.62, 0.26], "color": "#E8C4A0", "bone": "bracoE"},
+        {"name": "bracoD", "shape": "cube", "pos": [0.52, 1.07, 0], "scale": [0.22, 0.62, 0.26], "color": "#E8C4A0", "bone": "bracoD"},
+        {"name": "cota de malha", "shape": "cube", "pos": [0, 0.72, 0], "scale": [0.78, 0.2, 0.44], "color": "#8A8A90", "bone": "tronco"},
+        {"name": "elmo", "shape": "cube", "pos": [0, 1.88, 0], "scale": [0.44, 0.1, 0.44], "color": "#8A8A90", "bone": "cabeca"},
+        {"name": "asa do elmo E", "shape": "cube", "pos": [-0.26, 1.96, -0.02], "scale": [0.04, 0.2, 0.14], "rot": [0, 0, 25], "color": "#E8E8E8", "bone": "cabeca"},
+        {"name": "asa do elmo D", "shape": "cube", "pos": [0.26, 1.96, -0.02], "scale": [0.04, 0.2, 0.14], "rot": [0, 0, -25], "color": "#E8E8E8", "bone": "cabeca"},
+        {"name": "tranca E", "shape": "cube", "pos": [-0.22, 1.5, 0.04], "scale": [0.07, 0.38, 0.07], "color": "#E8C060", "bone": "cabeca"},
+        {"name": "tranca D", "shape": "cube", "pos": [0.22, 1.5, 0.04], "scale": [0.07, 0.38, 0.07], "color": "#E8C060", "bone": "cabeca"},
+        {"name": "runa do peito", "shape": "cube", "pos": [0, 1.24, 0.235], "scale": [0.12, 0.12, 0.02], "rot": [0, 0, 45], "color": "#FF9A4A", "bone": "tronco"},
+        {"name": "capa", "shape": "cube", "pos": [0, 1, -0.25], "scale": [0.74, 1, 0.05], "rot": [-5, 0, 0], "color": "#6A1A1A", "bone": "tronco"},
+        {"name": "ombreira de peleE", "shape": "sphere", "pos": [-0.5, 1.48, 0], "scale": [0.42, 0.24, 0.44], "color": "#8A6A4A", "bone": "tronco"},
+        {"name": "ombreira de peleD", "shape": "sphere", "pos": [0.5, 1.48, 0], "scale": [0.42, 0.24, 0.44], "color": "#8A6A4A", "bone": "tronco"},
+        {"name": "escudo", "shape": "cylinder", "pos": [-0.66, 1, 0.1], "scale": [0.72, 0.04, 0.72], "rot": [0, 0, 90], "color": "#A02828", "bone": "bracoE"},
+        {"name": "borda do escudo", "shape": "cylinder", "pos": [-0.68, 1, 0.1], "scale": [0.62, 0.04, 0.62], "rot": [0, 0, 90], "color": "#C83A3A", "bone": "bracoE"},
+        {"name": "runa do escudo", "shape": "cube", "pos": [-0.71, 1, 0.1], "scale": [0.02, 0.18, 0.18], "rot": [45, 0, 0], "color": "#FF9A4A", "bone": "bracoE"},
+        {"name": "punho da espada", "shape": "cube", "pos": [0.52, 0.74, 0.06], "scale": [0.06, 0.06, 0.18], "color": "#3A2418", "bone": "arma"},
+        {"name": "guarda da espada", "shape": "cube", "pos": [0.52, 0.74, 0.17], "scale": [0.24, 0.05, 0.06], "color": "#D9B44A", "bone": "arma"},
+        {"name": "lamina", "shape": "cube", "pos": [0.52, 0.74, 0.52], "scale": [0.04, 0.12, 0.64], "color": "#D0D6DE", "bone": "arma"},
+        {"name": "runa da lamina", "shape": "cube", "pos": [0.52, 0.74, 0.5], "scale": [0.05, 0.03, 0.46], "color": "#FF9A4A", "bone": "arma"}
+      ]
+    }
+  },
+  "abilities": [
+    {
+      "id": "hrolda_investida_de_escudo",
+      "name": "Investida de Escudo",
+      "shape": "Dash",
+      "baseDamage": 110,
+      "ratio": 0.6,
+      "scalesWith": "Hybrid",
+      "damageType": "Physical",
+      "cooldown": 9,
+      "range": 4.5,
+      "radius": 1.3,
+      "knockback": 1.5,
+      "description": "Avança 4,5 m com o escudo e empurra o primeiro inimigo.",
+      "vfx": {"pose": "lunge", "impact": "burst", "color": "#A02828", "accent": "#FFD08A", "trail": true, "shake": 0.3}
+    },
+    {
+      "id": "hrolda_runa_de_brasa",
+      "name": "Runa de Brasa",
+      "shape": "SelfPulse",
+      "baseDamage": 50,
+      "ratio": 0.25,
+      "scalesWith": "Hybrid",
+      "damageType": "Magic",
+      "cooldown": 13,
+      "radius": 3,
+      "duration": 1.5,
+      "tickInterval": 0.5,
+      "description": "A runa do escudo queima em volta por 1,5 s (raio de 3 m).",
+      "vfx": {"pose": "raise", "impact": "ring", "color": "#FF6A3A", "accent": "#FFE0A0"}
+    },
+    {
+      "id": "esp_muralha_rubra",
+      "name": "Muralha Rubra",
+      "shape": "SupportPulse",
+      "baseDamage": 0,
+      "ratio": 0,
+      "scalesWith": "Hybrid",
+      "damageType": "Magic",
+      "cooldown": 85,
+      "radius": 6,
+      "innerRadius": 3,
+      "allyDamageReduction": 0.12,
+      "root": 0.5,
+      "isSpecial": true,
+      "specialKind": "Support",
+      "description": "Ela e os aliados a até 6 m recebem 12% menos dano por 4 s, e inimigos a até 3 m ficam presos por 0,5 s.",
+      "vfx": {"pose": "slam", "impact": "pillar", "color": "#A02828", "accent": "#FFC080", "particles": 14, "shake": 0.5}
+    }
+  ]
+}

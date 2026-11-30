@@ -1,0 +1,109 @@
+{
+  "order": 24,
+  "champion": {
+    "id": "gruk",
+    "name": "Gruk Lança-Trovão",
+    "championClass": "Assassino",
+    "secondaryClass": "Berserker",
+    "healthLevel1": 1800,
+    "moveSpeed": 5.1,
+    "color": "#4A6A8A",
+    "basicAttack": {
+      "name": "Ponta de Lança",
+      "damage": 68,
+      "interval": 0.95,
+      "range": 3.0,
+      "damageType": "Physical",
+      "vfx": {"pose": "thrust", "impact": "burst", "color": "#C8E0FF", "accent": "#FFFFFF", "swing": "thrust"}
+    },
+    "abilities": [
+      "gruk_lanca_trovao",
+      "gruk_salto_ate_a_lanca"
+    ],
+    "passives": [
+      "furia",
+      "instinto_de_caca"
+    ],
+    "special": "esp_lanca_do_ceu",
+    "description": "Lanceiro da tempestade: arremessa, corre atrás da lança e arremessa de novo.",
+    "price": 450,
+    "model": {
+      "height": 2.0,
+      "parts": [
+        {"name": "pernaE", "shape": "cube", "pos": [-0.2, 0.4, 0], "scale": [0.26, 0.8, 0.3], "color": "#2A3440", "bone": "raiz"},
+        {"name": "pernaD", "shape": "cube", "pos": [0.2, 0.4, 0], "scale": [0.26, 0.8, 0.3], "color": "#2A3440", "bone": "raiz"},
+        {"name": "botaE", "shape": "cube", "pos": [-0.2, 0.09, 0.05], "scale": [0.3, 0.18, 0.4], "color": "#1E242C", "bone": "raiz"},
+        {"name": "botaD", "shape": "cube", "pos": [0.2, 0.09, 0.05], "scale": [0.3, 0.18, 0.4], "color": "#1E242C", "bone": "raiz"},
+        {"name": "tronco", "shape": "cube", "pos": [0, 1.13, 0], "scale": [0.8, 0.7, 0.46], "color": "#4A6A8A", "bone": "tronco"},
+        {"name": "cinto", "shape": "cube", "pos": [0, 0.82, 0], "scale": [0.84, 0.13, 0.5], "color": "#5A3E22", "bone": "tronco"},
+        {"name": "cabeca", "shape": "cube", "pos": [0, 1.69, 0], "scale": [0.4, 0.4, 0.4], "color": "#7A9A6A", "bone": "cabeca"},
+        {"name": "bracoE", "shape": "cube", "pos": [-0.52, 1.07, 0], "scale": [0.22, 0.62, 0.26], "color": "#7A9A6A", "bone": "bracoE"},
+        {"name": "bracoD", "shape": "cube", "pos": [0.52, 1.07, 0], "scale": [0.22, 0.62, 0.26], "color": "#7A9A6A", "bone": "bracoD"},
+        {"name": "moicano", "shape": "cube", "pos": [0, 1.94, -0.02], "scale": [0.08, 0.14, 0.38], "color": "#1E242C", "bone": "cabeca"},
+        {"name": "presa E", "shape": "cube", "pos": [-0.1, 1.58, 0.21], "scale": [0.05, 0.1, 0.04], "rot": [0, 0, 10], "color": "#F0ECD8", "bone": "cabeca"},
+        {"name": "presa D", "shape": "cube", "pos": [0.1, 1.58, 0.21], "scale": [0.05, 0.1, 0.04], "rot": [0, 0, -10], "color": "#F0ECD8", "bone": "cabeca"},
+        {"name": "olhoE", "shape": "cube", "pos": [-0.09, 1.74, 0.205], "scale": [0.07, 0.04, 0.02], "color": "#FFF07A", "bone": "cabeca"},
+        {"name": "olhoD", "shape": "cube", "pos": [0.09, 1.74, 0.205], "scale": [0.07, 0.04, 0.02], "color": "#FFF07A", "bone": "cabeca"},
+        {"name": "pintura do raio", "shape": "cube", "pos": [0, 1.2, 0.235], "scale": [0.08, 0.3, 0.02], "rot": [0, 0, 25], "color": "#FFF07A", "bone": "tronco"},
+        {"name": "colar de dentes", "shape": "cube", "pos": [0, 1.45, 0.2], "scale": [0.5, 0.06, 0.1], "color": "#E8DCC0", "bone": "tronco"},
+        {"name": "saiote", "shape": "cube", "pos": [0, 0.66, 0.02], "scale": [0.86, 0.26, 0.52], "color": "#3A4A5A", "bone": "tronco"},
+        {"name": "aljava de lancas", "shape": "cylinder", "pos": [-0.14, 1.12, -0.28], "scale": [0.14, 0.36, 0.14], "rot": [0, 0, 20], "color": "#5A3E22", "bone": "tronco"},
+        {"name": "ombreiraE", "shape": "cube", "pos": [-0.5, 1.48, 0], "scale": [0.32, 0.12, 0.36], "rot": [0, 0, 18], "color": "#3A4A5A", "bone": "tronco"},
+        {"name": "ombreiraD", "shape": "cube", "pos": [0.5, 1.48, 0], "scale": [0.32, 0.12, 0.36], "rot": [0, 0, -18], "color": "#3A4A5A", "bone": "tronco"},
+        {"name": "haste da lanca", "shape": "cylinder", "pos": [0.52, 0.76, 0.3], "scale": [0.05, 0.7, 0.05], "rot": [90, 0, 0], "color": "#6A4A2A", "bone": "arma"},
+        {"name": "ponta da lanca", "shape": "cube", "pos": [0.52, 0.76, 1.06], "scale": [0.04, 0.12, 0.22], "rot": [45, 0, 0], "color": "#FFF07A", "bone": "arma"},
+        {"name": "fita azul", "shape": "cube", "pos": [0.52, 0.7, 0.88], "scale": [0.02, 0.16, 0.06], "color": "#7FC8FF", "bone": "arma"},
+        {"name": "contrapeso", "shape": "sphere", "pos": [0.52, 0.76, -0.4], "scale": [0.1, 0.1, 0.1], "color": "#4A6A8A", "bone": "arma"}
+      ]
+    }
+  },
+  "abilities": [
+    {
+      "id": "gruk_lanca_trovao",
+      "name": "Lança Trovão",
+      "shape": "Projectile",
+      "baseDamage": 130,
+      "ratio": 0.65,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 8,
+      "range": 9,
+      "radius": 0.6,
+      "slow": 0.2,
+      "slowDuration": 1.0,
+      "description": "Arremessa a lança em linha de 9 m; deixa 20% mais lento.",
+      "vfx": {"pose": "throw", "impact": "burst", "color": "#C8E0FF", "accent": "#4A6A8A", "trail": true, "particles": 8}
+    },
+    {
+      "id": "gruk_salto_ate_a_lanca",
+      "name": "Salto até a Lança",
+      "shape": "Dash",
+      "baseDamage": 100,
+      "ratio": 0.5,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 10,
+      "range": 6,
+      "radius": 1.2,
+      "description": "Avança 6 m golpeando o primeiro inimigo.",
+      "vfx": {"pose": "lunge", "impact": "burst", "color": "#4A6A8A", "accent": "#C8E0FF", "trail": true}
+    },
+    {
+      "id": "esp_lanca_do_ceu",
+      "name": "Lança do Céu",
+      "shape": "GroundCircle",
+      "baseDamage": 450,
+      "ratio": 1.05,
+      "scalesWith": "Damage",
+      "damageType": "Physical",
+      "cooldown": 75,
+      "range": 9,
+      "radius": 3.5,
+      "delay": 0.8,
+      "isSpecial": true,
+      "specialKind": "Damage",
+      "description": "Lança uma lança que cai do céu numa área de 3,5 m até 9 m, 0,8 s depois.",
+      "vfx": {"pose": "throw", "impact": "pillar", "color": "#4A6A8A", "accent": "#C0E0FF", "particles": 16, "shake": 1}
+    }
+  ]
+}

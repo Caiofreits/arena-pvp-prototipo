@@ -1,0 +1,114 @@
+{
+  "order": 16,
+  "champion": {
+    "id": "maelis",
+    "name": "Maelis, a Tecelã de Brumas",
+    "championClass": "Mago",
+    "healthLevel1": 1540,
+    "moveSpeed": 4.9,
+    "color": "#6FA8C8",
+    "basicAttack": {
+      "name": "Gota Gélida",
+      "damage": 55,
+      "interval": 1.0,
+      "range": 6.0,
+      "damageType": "Magic",
+      "vfx": {"pose": "throw", "impact": "burst", "color": "#C8F0FF", "accent": "#FFFFFF", "swing": "none", "particles": 4}
+    },
+    "abilities": [
+      "maelis_bruma_cortante",
+      "maelis_sopro_glacial"
+    ],
+    "passives": [
+      "escudo_de_mana",
+      "eco_arcano"
+    ],
+    "special": "esp_nova_glacial",
+    "description": "Maga do frio que tece névoa e trava quem tenta chegar perto.",
+    "price": 450,
+    "model": {
+      "height": 2.15,
+      "parts": [
+        {"name": "manto", "shape": "cylinder", "pos": [0, 0.5, 0], "scale": [0.75, 0.5, 0.75], "color": "#3A6A88", "bone": "raiz"},
+        {"name": "barra do manto", "shape": "cylinder", "pos": [0, 0.05, 0], "scale": [0.79, 0.05, 0.79], "color": "#BFE6F5", "bone": "raiz"},
+        {"name": "tronco", "shape": "cube", "pos": [0, 1.15, 0], "scale": [0.6, 0.6, 0.38], "color": "#6FA8C8", "bone": "tronco"},
+        {"name": "faixa", "shape": "cube", "pos": [0, 0.95, 0], "scale": [0.64, 0.1, 0.42], "color": "#E8F4FA", "bone": "tronco"},
+        {"name": "cabeca", "shape": "sphere", "pos": [0, 1.62, 0], "scale": [0.36, 0.38, 0.36], "color": "#F0D8C8", "bone": "cabeca"},
+        {"name": "bracoE", "shape": "cube", "pos": [-0.47, 1.05, 0], "scale": [0.17, 0.56, 0.2], "color": "#6FA8C8", "bone": "bracoE"},
+        {"name": "bracoD", "shape": "cube", "pos": [0.47, 1.05, 0], "scale": [0.17, 0.56, 0.2], "color": "#6FA8C8", "bone": "bracoD"},
+        {"name": "maoE", "shape": "cube", "pos": [-0.47, 0.74, 0], "scale": [0.13, 0.1, 0.15], "color": "#F0D8C8", "bone": "bracoE"},
+        {"name": "maoD", "shape": "cube", "pos": [0.47, 0.74, 0], "scale": [0.13, 0.1, 0.15], "color": "#F0D8C8", "bone": "bracoD"},
+        {"name": "cabelo", "shape": "sphere", "pos": [0, 1.67, -0.05], "scale": [0.4, 0.32, 0.4], "color": "#D8ECF8", "bone": "cabeca"},
+        {"name": "cabelo longo", "shape": "cube", "pos": [0, 1.36, -0.18], "scale": [0.36, 0.6, 0.06], "color": "#D8ECF8", "bone": "cabeca"},
+        {"name": "coroa de gelo 1", "shape": "cube", "pos": [-0.1, 1.84, 0.06], "scale": [0.05, 0.14, 0.05], "rot": [0, 45, 10], "color": "#BFF0FF", "bone": "cabeca"},
+        {"name": "coroa de gelo 2", "shape": "cube", "pos": [0, 1.88, 0.08], "scale": [0.06, 0.2, 0.06], "rot": [0, 45, 0], "color": "#BFF0FF", "bone": "cabeca"},
+        {"name": "coroa de gelo 3", "shape": "cube", "pos": [0.1, 1.84, 0.06], "scale": [0.05, 0.14, 0.05], "rot": [0, 45, -10], "color": "#BFF0FF", "bone": "cabeca"},
+        {"name": "gola", "shape": "cube", "pos": [0, 1.4, 0], "scale": [0.5, 0.08, 0.42], "color": "#BFE6F5", "bone": "tronco"},
+        {"name": "cristal do peito", "shape": "cube", "pos": [0, 1.22, 0.2], "scale": [0.09, 0.14, 0.03], "rot": [0, 0, 45], "color": "#BFF0FF", "bone": "tronco"},
+        {"name": "bruma 1", "shape": "sphere", "pos": [-0.36, 0.2, 0.3], "scale": [0.3, 0.14, 0.3], "color": "#D8ECF8", "bone": "raiz"},
+        {"name": "bruma 2", "shape": "sphere", "pos": [0.34, 0.16, -0.32], "scale": [0.34, 0.14, 0.3], "color": "#D8ECF8", "bone": "raiz"},
+        {"name": "cristal do ombroE", "shape": "cube", "pos": [-0.4, 1.46, 0], "scale": [0.1, 0.24, 0.1], "rot": [0, -45, 20], "color": "#BFF0FF", "bone": "tronco"},
+        {"name": "cristal do ombroD", "shape": "cube", "pos": [0.4, 1.46, 0], "scale": [0.1, 0.24, 0.1], "rot": [0, 45, -20], "color": "#BFF0FF", "bone": "tronco"},
+        {"name": "cajado", "shape": "cylinder", "pos": [0.51, 1, 0.16], "scale": [0.05, 0.85, 0.05], "color": "#8AA8B8", "bone": "arma"},
+        {"name": "garra do cajado", "shape": "cube", "pos": [0.51, 1.84, 0.16], "scale": [0.18, 0.06, 0.18], "rot": [0, 45, 0], "color": "#8AA8B8", "bone": "arma"},
+        {"name": "cristal do cajado", "shape": "cube", "pos": [0.51, 2.02, 0.16], "scale": [0.14, 0.32, 0.14], "rot": [0, 45, 0], "color": "#BFF0FF", "bone": "arma"},
+        {"name": "lasca flutuante 1", "shape": "cube", "pos": [-0.56, 0.98, 0.3], "scale": [0.07, 0.14, 0.07], "rot": [20, 45, 0], "color": "#BFF0FF", "bone": "bracoE"},
+        {"name": "lasca flutuante 2", "shape": "cube", "pos": [-0.66, 0.86, 0.18], "scale": [0.05, 0.1, 0.05], "rot": [-20, 45, 0], "color": "#BFF0FF", "bone": "bracoE"}
+      ]
+    }
+  },
+  "abilities": [
+    {
+      "id": "maelis_bruma_cortante",
+      "name": "Bruma Cortante",
+      "shape": "GroundRain",
+      "baseDamage": 45,
+      "ratio": 0.15,
+      "scalesWith": "MagicPower",
+      "damageType": "Magic",
+      "cooldown": 12,
+      "range": 7,
+      "radius": 3,
+      "duration": 2,
+      "hits": 5,
+      "description": "Cinco impactos de névoa em 2 s numa área de 3 m, até 7 m de distância.",
+      "vfx": {"pose": "raise", "impact": "shards", "color": "#C8F0FF", "accent": "#6FA8C8", "particles": 8}
+    },
+    {
+      "id": "maelis_sopro_glacial",
+      "name": "Sopro Glacial",
+      "shape": "Cone",
+      "baseDamage": 130,
+      "ratio": 0.5,
+      "scalesWith": "MagicPower",
+      "damageType": "Magic",
+      "cooldown": 8,
+      "range": 5,
+      "angle": 70,
+      "hits": 1,
+      "slow": 0.3,
+      "slowDuration": 1.5,
+      "description": "Cone de 5 m que deixa 30% mais lento por 1,5 s.",
+      "vfx": {"pose": "throw", "impact": "burst", "color": "#A8E8FF", "accent": "#FFFFFF", "swing": "arc"}
+    },
+    {
+      "id": "esp_nova_glacial",
+      "name": "Nova Glacial",
+      "shape": "SelfPulse",
+      "baseDamage": 190,
+      "ratio": 0.4,
+      "scalesWith": "MagicPower",
+      "damageType": "Magic",
+      "cooldown": 70,
+      "radius": 4.5,
+      "duration": 0.5,
+      "tickInterval": 0.5,
+      "slow": 0.35,
+      "slowDuration": 2,
+      "isSpecial": true,
+      "specialKind": "Control",
+      "description": "Explosão de gelo de 4,5 m em volta de si; 35% de lentidão por 2 s.",
+      "vfx": {"pose": "slam", "impact": "ring", "color": "#A8E8FF", "accent": "#FFFFFF", "particles": 18, "shake": 0.7}
+    }
+  ]
+}

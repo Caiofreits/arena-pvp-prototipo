@@ -1,0 +1,115 @@
+{
+  "order": 18,
+  "champion": {
+    "id": "vellum",
+    "name": "Vellum, o Escriba",
+    "championClass": "Mago",
+    "healthLevel1": 1450,
+    "moveSpeed": 4.8,
+    "color": "#A07AC8",
+    "basicAttack": {
+      "name": "Pena Rúnica",
+      "damage": 55,
+      "interval": 1.0,
+      "range": 6.5,
+      "damageType": "Magic",
+      "vfx": {"pose": "throw", "impact": "burst", "color": "#E0D0FF", "accent": "#FFFFFF", "swing": "none", "particles": 4}
+    },
+    "abilities": [
+      "vellum_runa_armada",
+      "vellum_selo"
+    ],
+    "passives": [
+      "eco_arcano",
+      "escudo_de_mana"
+    ],
+    "special": "esp_pagina_proibida",
+    "description": "Escriba que prepara o chão com runas e espera o inimigo pisar.",
+    "price": 450,
+    "model": {
+      "height": 2.1,
+      "parts": [
+        {"name": "manto", "shape": "cylinder", "pos": [0, 0.5, 0], "scale": [0.75, 0.5, 0.75], "color": "#4A3A6A", "bone": "raiz"},
+        {"name": "barra do manto", "shape": "cylinder", "pos": [0, 0.05, 0], "scale": [0.79, 0.05, 0.79], "color": "#D8C8A0", "bone": "raiz"},
+        {"name": "tronco", "shape": "cube", "pos": [0, 1.15, 0], "scale": [0.6, 0.6, 0.38], "color": "#A07AC8", "bone": "tronco"},
+        {"name": "faixa", "shape": "cube", "pos": [0, 0.95, 0], "scale": [0.64, 0.1, 0.42], "color": "#5A3A22", "bone": "tronco"},
+        {"name": "cabeca", "shape": "sphere", "pos": [0, 1.62, 0], "scale": [0.36, 0.38, 0.36], "color": "#E8C8A8", "bone": "cabeca"},
+        {"name": "bracoE", "shape": "cube", "pos": [-0.47, 1.05, 0], "scale": [0.17, 0.56, 0.2], "color": "#A07AC8", "bone": "bracoE"},
+        {"name": "bracoD", "shape": "cube", "pos": [0.47, 1.05, 0], "scale": [0.17, 0.56, 0.2], "color": "#A07AC8", "bone": "bracoD"},
+        {"name": "maoE", "shape": "cube", "pos": [-0.47, 0.74, 0], "scale": [0.13, 0.1, 0.15], "color": "#E8C8A8", "bone": "bracoE"},
+        {"name": "maoD", "shape": "cube", "pos": [0.47, 0.74, 0], "scale": [0.13, 0.1, 0.15], "color": "#E8C8A8", "bone": "bracoD"},
+        {"name": "gorro", "shape": "sphere", "pos": [0, 1.74, -0.04], "scale": [0.38, 0.22, 0.38], "color": "#5A4A7A", "bone": "cabeca"},
+        {"name": "ponta do gorro", "shape": "sphere", "pos": [0.06, 1.78, -0.22], "scale": [0.14, 0.14, 0.14], "color": "#5A4A7A", "bone": "cabeca"},
+        {"name": "oculos", "shape": "cube", "pos": [0, 1.63, 0.17], "scale": [0.24, 0.03, 0.02], "color": "#D9B44A", "bone": "cabeca"},
+        {"name": "lente E", "shape": "cylinder", "pos": [-0.07, 1.63, 0.18], "scale": [0.08, 0.01, 0.08], "rot": [90, 0, 0], "color": "#F0F4FF", "bone": "cabeca"},
+        {"name": "lente D", "shape": "cylinder", "pos": [0.07, 1.63, 0.18], "scale": [0.08, 0.01, 0.08], "rot": [90, 0, 0], "color": "#F0F4FF", "bone": "cabeca"},
+        {"name": "barbicha", "shape": "cube", "pos": [0, 1.46, 0.15], "scale": [0.14, 0.12, 0.06], "color": "#A89880", "bone": "cabeca"},
+        {"name": "pergaminho das costas", "shape": "cylinder", "pos": [0, 1.15, -0.26], "scale": [0.14, 0.34, 0.14], "rot": [0, 0, 70], "color": "#E8DCC0", "bone": "tronco"},
+        {"name": "tampa E", "shape": "cylinder", "pos": [-0.32, 1.27, -0.26], "scale": [0.16, 0.02, 0.16], "rot": [0, 0, 70], "color": "#5A3A22", "bone": "tronco"},
+        {"name": "tampa D", "shape": "cylinder", "pos": [0.32, 1.03, -0.26], "scale": [0.16, 0.02, 0.16], "rot": [0, 0, 70], "color": "#5A3A22", "bone": "tronco"},
+        {"name": "tinteiro", "shape": "cube", "pos": [0.2, 0.95, 0.24], "scale": [0.08, 0.1, 0.08], "color": "#1E1A2A", "bone": "tronco"},
+        {"name": "pagina 1", "shape": "cube", "pos": [-0.5, 1.6, 0.2], "scale": [0.14, 0.18, 0.01], "rot": [10, 20, 15], "color": "#F0E8D0", "bone": "tronco"},
+        {"name": "pagina 2", "shape": "cube", "pos": [0.55, 1.62, -0.1], "scale": [0.14, 0.18, 0.01], "rot": [-10, -25, -12], "color": "#F0E8D0", "bone": "tronco"},
+        {"name": "runa da pagina", "shape": "cube", "pos": [-0.5, 1.6, 0.21], "scale": [0.05, 0.05, 0.01], "rot": [10, 20, 60], "color": "#C89AFF", "bone": "tronco"},
+        {"name": "pena de escrever", "shape": "cube", "pos": [0.51, 0.86, 0.2], "scale": [0.03, 0.34, 0.07], "rot": [25, 0, 0], "color": "#F0F0F0", "bone": "arma"},
+        {"name": "ponta da pena", "shape": "cube", "pos": [0.51, 0.7, 0.14], "scale": [0.02, 0.06, 0.02], "rot": [25, 0, 0], "color": "#1E1A2A", "bone": "arma"},
+        {"name": "capa do livro", "shape": "cube", "pos": [-0.52, 0.82, 0.24], "scale": [0.1, 0.44, 0.34], "color": "#5A3A22", "bone": "bracoE"},
+        {"name": "paginas do livro", "shape": "cube", "pos": [-0.52, 0.82, 0.25], "scale": [0.11, 0.4, 0.3], "color": "#F0E8D0", "bone": "bracoE"},
+        {"name": "selo do livro", "shape": "cube", "pos": [-0.58, 0.82, 0.24], "scale": [0.02, 0.12, 0.12], "rot": [45, 0, 0], "color": "#C89AFF", "bone": "bracoE"}
+      ]
+    }
+  },
+  "abilities": [
+    {
+      "id": "vellum_runa_armada",
+      "name": "Runa Armada",
+      "shape": "GroundCircle",
+      "baseDamage": 190,
+      "ratio": 0.75,
+      "scalesWith": "MagicPower",
+      "damageType": "Magic",
+      "cooldown": 9,
+      "range": 7,
+      "radius": 2.5,
+      "delay": 1.5,
+      "slow": 0.3,
+      "slowDuration": 1.0,
+      "description": "Escreve uma runa de 2,5 m que explode 1,5 s depois e deixa 30% mais lento.",
+      "vfx": {"pose": "raise", "impact": "pillar", "color": "#A07AC8", "accent": "#E0D0FF", "shake": 0.2}
+    },
+    {
+      "id": "vellum_selo",
+      "name": "Selo",
+      "shape": "Projectile",
+      "baseDamage": 110,
+      "ratio": 0.5,
+      "scalesWith": "MagicPower",
+      "damageType": "Magic",
+      "cooldown": 7,
+      "range": 8,
+      "radius": 0.6,
+      "slow": 0.2,
+      "slowDuration": 1.0,
+      "description": "Selo em linha de 8 m que deixa 20% mais lento.",
+      "vfx": {"pose": "throw", "impact": "burst", "color": "#E0D0FF", "accent": "#A07AC8", "particles": 6}
+    },
+    {
+      "id": "esp_pagina_proibida",
+      "name": "Página Proibida",
+      "shape": "GroundCircle",
+      "baseDamage": 190,
+      "ratio": 0.45,
+      "scalesWith": "MagicPower",
+      "damageType": "Magic",
+      "cooldown": 85,
+      "range": 7,
+      "radius": 4.5,
+      "delay": 1,
+      "root": 1.5,
+      "isSpecial": true,
+      "specialKind": "Control",
+      "description": "Abre um círculo de 4,5 m até 7 m à frente; 1 s depois prende quem está dentro por 1,5 s.",
+      "vfx": {"pose": "raise", "impact": "pillar", "color": "#A07AC8", "accent": "#F0E0FF", "particles": 16, "shake": 0.6}
+    }
+  ]
+}

@@ -19,6 +19,12 @@ namespace Arena.Game
         public readonly List<ShopStation> Shops = new List<ShopStation>();
         public readonly List<string> Feed = new List<string>();
 
+        /// <summary>
+        /// Gold dos mobs de acampamento e dos grupos soltos para o tamanho da arena e o modo
+        /// (<see cref="ArenaSizeRules.MobGoldMultiplier"/>). Guardas de loja e chefe não mudam.
+        /// </summary>
+        public float MobGoldMultiplier = 1f;
+
         private readonly Dictionary<Champion, float> _respawnAt = new Dictionary<Champion, float>();
 
         private void Awake()
@@ -103,7 +109,8 @@ namespace Arena.Game
         public void RewardMobKill(Champion killer, Mob mob)
         {
             if (State == null) return;
-            killer.Wallet.Add(GoldRules.Apply(mob.Profile.Gold, State.Elapsed));
+            bool camp = mob.Kind == MobKind.Pequeno || mob.Kind == MobKind.Medio || mob.Kind == MobKind.Grande;
+            killer.Wallet.Add(GoldRules.Apply(mob.Profile.Gold * (camp ? MobGoldMultiplier : 1f), State.Elapsed));
             killer.AddXp(mob.Profile.Xp);
         }
 
