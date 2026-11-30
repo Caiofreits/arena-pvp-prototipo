@@ -11,7 +11,18 @@ Base do protótipo da arena PvP mobile descrita no [GDD (v0.2)](https://claude.a
 - **Quem cai e não volta é trocado por um bot:** o personagem para e, se o jogador não voltar em 20 s, sai da partida e um bot novo entra na base do time. O bot entra no nível médio dos jogadores; no início da partida (até 2 min) com 1 item, e do meio ao fim com a média de itens dos jogadores e 200 de gold. Se o jogador voltar depois, assume o personagem do bot. Os abates já feitos continuam no placar do time. No PC, **F9** simula cair e voltar.
 - **30 personagens** (Berserker, Assassino, Mago e classes mistas) com ataque básico, 2 habilidades, especial e 3 passivas cada, e modelo 3D próprio feito de peças (descrito no JSON).
 - **Animação própria de cada golpe:** pose do corpo, rastro, corte em meia-lua, ondas, colunas, lâminas e tremor de câmera, tudo configurável no JSON do personagem.
-- **Loja de personagens:** no menu, cada personagem gira num pedestal mostrando os movimentos dos golpes. Comprar usa Essência, a moeda ganha ao fim de cada partida (60, mais 40 na vitória e 20 para o MVP). Um personagem vem liberado e os outros custam 450; a conta começa com 500. Por enquanto a conta fica salva no aparelho.
+- **Telas fora da partida** (plano aprovado pelo Caio em 29/11, [proposta](https://claude.ai/artifact/HnFgkqMF6ZxyQQxsYVz4a9)), feitas em Canvas (uGUI) e com capturas em [docs/renderizacoes/telas](docs/renderizacoes/telas):
+  - **Boas-vindas** na primeira vez: apelido e um **treino** curto com Torvak (mover, atacar, habilidades, baú e luta contra um bot que só entra no fim), com opção de pular. Não dá Essência nem entra no histórico.
+  - **Tela inicial:** perfil e nível no topo, divisão, Essência, Amigos e Configurações; Campeões, Loja, Perfil e Ranking à esquerda; o campeão favorito em 3D no meio (gira com o dedo) com as vagas do grupo; modo e **Jogar** embaixo à direita.
+  - **Escolher modo:** Casual (1x1, 2x2, 3x3), Ranqueada (trancada até o nível de conta 10 com 3 campeões; 1x1 tem ranking próprio e 2x2/3x3 dividem o de equipe) e Personalizada.
+  - **Grupo e fila:** vagas do grupo, chat do grupo, Buscar partida (busca simulada enquanto não há servidor) e o aviso de **Partida encontrada** com 10 s para aceitar.
+  - **Sala personalizada:** times dos lados, mapa escolhido pelo dono, tamanho de 1x1 a 5x5, tempo e meta; vagas vazias com bots.
+  - **Voto do mapa** (10 s; empate sorteia entre os mais votados) e **seleção de campeões** (30 s, todos ao mesmo tempo, aliados visíveis e adversários escondidos; nunca dois iguais no mesmo time; na casual e na personalizada o mesmo campeão pode estar nos dois times, na ranqueada não).
+  - **Carregamento** com um cartão por jogador e o mapa votado; **fim de partida** com placar dos times, MVP, Essência parte por parte, experiência da conta e pontos da ranqueada; **Voltar ao grupo** mantém o grupo.
+  - **Campeões e loja** na mesma tela (filtros por classe, Meus e À venda) e a **apresentação de cada campeão**: modelo 3D grande, ataque básico, habilidades, especial e passivas; tocar numa habilidade mostra o golpe. Comprar usa Essência (60 por partida, mais 40 na vitória e 20 para o MVP; um campeão vem liberado, os outros custam 450, a conta começa com 500).
+  - **Perfil** (apelido, nível, divisões, estatísticas, mais jogados e as últimas 20 partidas), **Ranking** (Bronze a Diamante com III, II e I de 100 pontos, depois Mestre; 5 partidas de classificação; vitória +20, derrota −20, MVP +3) e **Amigos** (lista de exemplo até ter servidor).
+  - **Configurações:** 60 ou 120 fps, gráficos Leve ou Alto, Editar HUD, volumes, apelido, refazer o treino e a aba **Teste** (+500 Essência, +1.000 de experiência, liberar todos, zerar conta).
+  - Por enquanto a conta inteira (Essência, campeões, nível, histórico e rankings) fica salva no aparelho; contas, amigos, fila de verdade e ranking online chegam com o servidor.
 - **Uma especial por classe** a partir do nível 4: Onda Sísmica, Chuva de Adagas e Queda Estelar. Têm queda de dano do centro para a borda e teto de 85% da vida máxima do alvo.
 - **Economia:** acampamentos pequenos, médios e grandes, grupos soltos de mobs que patrulham os caminhos, um chefe (proposta) no meio da partida, gold passivo e gold que cresce com o tempo (1,0x, 1,3x e 1,6x), além de experiência e níveis até o 12, com crescimento gradual.
 - **Lojas em baús:** na arena pequena, 8 baús comuns e 1 mítico; na grande, 12 comuns e 2 míticos, todos guardados por mobs. Os guardas atacam quem compra e quem bate neles. A loja só abre quando você chega perto e toca no baú (ou no botão **Abrir baú**, ou **E** no teclado), e fecha ao sair do alcance. Só a mítica tem o guardião avançado, com golpe em área de 35% e aviso no chão. A compra é com risco: quem morre durante a entrega deixa o item na loja por 20 s para qualquer um resgatar.
@@ -21,7 +32,7 @@ Base do protótipo da arena PvP mobile descrita no [GDD (v0.2)](https://claude.a
 - **Minimapa** com a névoa e a visão do time.
 - **Câmera** isométrica, que olha um pouco à frente do movimento, sempre na distância mais afastada (sem troca de zoom).
 - **Ícones e detalhes dos itens:** cada item tem um ícone próprio, gerado por código. Na loja e no inventário, tocar num item mostra ao lado todos os atributos, o efeito, o ganho ao melhorar e o preço. Para usar arte de verdade, basta colocar `Assets/Resources/Conteudo/Itens/Icones/<id do item>.png`.
-- **Fim de partida** com a pontuação de destaque: 3×abates + 1,5×assistências + dano/1000 − mortes.
+- **Pontuação de destaque** no fim da partida: 3×abates + 1,5×assistências + dano/1000 − mortes.
 
 ## Como abrir
 
@@ -29,7 +40,8 @@ Base do protótipo da arena PvP mobile descrita no [GDD (v0.2)](https://claude.a
 2. No Unity Hub, clique em **Add > Add project from disk** e escolha esta pasta. Se o Hub oferecer outra versão 6000.0.x, pode aceitar.
 3. Quando aparecer o aviso do **Input System** perguntando se quer ativar o novo sistema de entrada, responda **Yes**. O editor vai reiniciar.
 4. No menu **Arena > Criar cena do protótipo**, a cena `Assets/Scenes/Prototipo1x1.unity` é criada e colocada no build.
-5. Aperte **Play**, compre ou escolha o personagem na loja, escolha o modo (1x1, 2x2, 3x3 ou Personalizada) na linha de baixo e jogue contra os bots. Os botões **Teste** no canto dão Essência, zeram a conta ou liberam todos os personagens.
+5. Aperte **Play**. Na primeira vez aparece a tela de boas-vindas (treino ou pular). Na tela inicial, toque no modo para trocar (Casual, Ranqueada ou Personalizada) e em **Jogar**. Em **Config. > Teste** há atalhos para ganhar Essência e experiência, liberar todos os campeões e zerar a conta.
+6. **Arena > Capturar telas fora da partida** refaz as imagens de docs/renderizacoes/telas com uma conta de exemplo (nada do seu PC é alterado).
 
 **Controles no editor:** WASD move, **J** (segurar) ataca, **K** e **L** usam as habilidades, **Espaço** usa a especial, **Q** usa o frasco, **E** abre o baú por perto, **T** troca o alvo travado e **Enter** abre o chat. O mouse funciona como um dedo, então dá para testar o analógico e os botões da tela.
 
@@ -43,7 +55,7 @@ Base do protótipo da arena PvP mobile descrita no [GDD (v0.2)](https://claude.a
 - **MIC e Áudio de equipe:** por enquanto só guardam o estado; a voz chega com a rede.
 - **Chat:** texto livre para a **Equipe** ou para **Todos** (os dois times) e mensagens rápidas. Enter envia, Esc fecha, e o teclado não move o campeão enquanto o chat está aberto. Por enquanto a mensagem só aparece nos seus avisos; com a rede ela vai para os outros.
 - **Trava de mira:** tocar num campeão inimigo trava nele (anel vermelho embaixo); tocar de novo solta. O ataque básico e o toque rápido das habilidades vão nele enquanto estiver no alcance. A trava solta quando ele morre, some na névoa ou passa de 10 m. Arrastar o botão continua mirando à mão. **Trocar alvo** passa para o próximo inimigo a até 10 m, do mais perto para o mais longe. Sem trava, a mira automática prefere campeão a mob, o mais perto.
-- **Editar HUD** (botão no menu, fora da partida): arraste qualquer peça para mover; toque nela para mudar tamanho (60% a 160%) e opacidade; sem peça escolhida, a barra muda a opacidade de todos os controles. **Salvar** guarda no aparelho, **Cancelar** descarta e **Voltar ao padrão** volta ao esboço.
+- **Editar HUD** (Config. > Controles, fora da partida): arraste qualquer peça para mover; toque nela para mudar tamanho (60% a 160%) e opacidade; sem peça escolhida, a barra muda a opacidade de todos os controles. **Salvar** guarda no aparelho, **Cancelar** descarta e **Voltar ao padrão** volta ao esboço.
 
 **No celular:** em **File > Build Profiles**, escolha Android, confira que a cena está na lista e clique em **Build And Run** com o aparelho conectado no modo de desenvolvedor.
 

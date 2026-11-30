@@ -31,6 +31,7 @@ namespace Arena.Game
 
         public static void Save()
         {
+            if (_sample) return;
             var p = Current;
             PlayerPrefs.SetInt(CurrencyKey, p.Currency);
             PlayerPrefs.SetString(OwnedKey, string.Join(",", p.Owned));
@@ -75,11 +76,26 @@ namespace Arena.Game
                 if (clean.Length > NicknameMaxLength) clean = clean.Substring(0, NicknameMaxLength);
                 if (clean == Nickname) return;
                 _nickname = clean;
+                if (_sample) return;
                 PlayerPrefs.SetString(NicknameKey, clean);
                 PlayerPrefs.Save();
             }
         }
         private static string _nickname;
+
+        private static bool _sample;
+
+        /// <summary>
+        /// Capturas das telas pelo editor: conta de exemplo só na memória, para as imagens não dependerem do que está
+        /// salvo no PC. Nada é gravado no aparelho enquanto ela estiver em uso.
+        /// </summary>
+        public static void UseSampleForCaptures(int currency, string[] owned, string nickname)
+        {
+            _sample = true;
+            _profile = new PlayerProfile(currency, owned);
+            _unlockAll = false;
+            _nickname = nickname;
+        }
 
         /// <summary>Só para testes: volta a conta ao começo.</summary>
         public static void ResetForTesting()

@@ -62,6 +62,8 @@ namespace Arena.Game
         {
             var match = MatchManager.Instance;
             if (Player == null || match == null || match.State == null) return;
+            // O fim de partida agora é uma tela das telas fora da partida (Canvas por cima); o HUD sai da frente.
+            if (match.State.Phase == MatchPhase.Ended && MenuController.Instance != null) return;
             EnsureStyles();
             PlayerControls.BlockedRect = Rect.zero;
             PlayerControls.PopupRect = Rect.zero;

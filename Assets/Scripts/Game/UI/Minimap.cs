@@ -162,7 +162,7 @@ namespace Arena.Game
         private void OnGUI()
         {
             var match = MatchManager.Instance;
-            if (_map == null || Player == null || match == null)
+            if (_map == null || Player == null || match == null || MenuController.EndScreenOpen)
             {
                 PlayerControls.MinimapRect = Rect.zero;
                 return;

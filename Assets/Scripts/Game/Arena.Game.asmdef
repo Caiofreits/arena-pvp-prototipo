@@ -3,7 +3,8 @@
     "rootNamespace": "Arena.Game",
     "references": [
         "Arena.Core",
-        "Unity.InputSystem"
+        "Unity.InputSystem",
+        "UnityEngine.UI"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

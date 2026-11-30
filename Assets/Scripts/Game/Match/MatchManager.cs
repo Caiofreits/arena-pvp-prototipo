@@ -178,7 +178,13 @@ namespace Arena.Game
 
         private void Update()
         {
-            if (State == null || State.Phase == MatchPhase.Ended) return;
+            if (State == null) return;
+            if (State.Phase == MatchPhase.Ended)
+            {
+                // Fim que não veio de uma morte (abates registrados por fora, como nas capturas do editor).
+                OnMatchEnded();
+                return;
+            }
             float dt = Time.deltaTime;
             State.Tick(dt);
             TickSeats(dt);
@@ -250,14 +256,20 @@ namespace Arena.Game
             Time.timeScale = 0f;
             AddFeed(State.Winner == MatchState.Draw ? "Empate!" : "Vitória do time " + (State.Winner == 0 ? "azul" : "vermelho") + "!");
 
-            // Moeda da conta (Essência) para o jogador local, usada na loja de personagens.
+            // O treino não dá Essência nem entra no histórico; o TutorialDirector mostra o fim dele.
+            if (MenuSession.Tutorial) return;
+            // Moeda da conta (Essência) para o jogador local, usada na loja de personagens, e o resto do perfil
+            // (experiência, estatísticas, histórico e pontos da ranqueada).
             foreach (var c in Champions)
             {
                 if (!c.IsLocalPlayer) continue;
                 var outcome = State.Winner == MatchState.Draw ? MatchOutcome.Empate
                     : State.Winner == c.Team ? MatchOutcome.Vitoria : MatchOutcome.Derrota;
-                ProfileStore.Reward(outcome, BestOf(c.Team) == c);
+                bool best = BestOf(c.Team) == c;
+                ProfileStore.Reward(outcome, best);
+                AccountStore.RecordMatch(c, this, outcome, best, ProfileStore.LastReward);
             }
+            if (MenuController.Instance != null) MenuController.Instance.ShowEnd();
         }
 
         public void AddFeed(string line)

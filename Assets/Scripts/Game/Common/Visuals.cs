@@ -164,6 +164,7 @@ namespace Arena.Game
 
         private void OnGUI()
         {
+            if (MenuController.EndScreenOpen) return;
             var cam = Camera.main;
             if (cam == null) return;
             if (_style == null)
