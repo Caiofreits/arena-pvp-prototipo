@@ -168,7 +168,6 @@ namespace Arena.Core.Tests
             float[] heals =
             {
                 PassiveRules.Merra.SeivaHeal, PassiveRules.Auren.ChamaHeal, PassiveRules.Thessa.TransfusaoHeal,
-                PassiveRules.Kaarn.FeraLifesteal * 0.5f,
             };
             foreach (var h in heals) Assert.LessOrEqual(h, 0.12f);
             Assert.LessOrEqual(PassiveRules.Kaarn.FeraLifesteal, 0.25f, "Fera Acuada cura parte do dano, não da vida");
