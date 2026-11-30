@@ -20,8 +20,8 @@
       "gorvan_rugido_de_brasa"
     ],
     "passives": [
-      "pele_de_ferro",
-      "furia"
+      "metal_rubro",
+      "avental_de_forja"
     ],
     "special": "esp_forja_viva",
     "description": "Ferreiro de guerra que segura a linha de frente e prende inimigos com lentidão.",

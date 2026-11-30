@@ -21,8 +21,8 @@
       "fenn_passo_nas_sombras"
     ],
     "passives": [
-      "sombra_imovel",
-      "instinto_de_caca"
+      "mira_paciente",
+      "silenciador"
     ],
     "special": "esp_tiro_silencioso",
     "description": "Atirador silencioso: espera parado e acerta o primeiro tiro em cheio.",

@@ -20,8 +20,8 @@
       "seln_execucao"
     ],
     "passives": [
-      "instinto_de_caca",
-      "avanco"
+      "sem_rosto",
+      "sentenca_cumprida"
     ],
     "special": "esp_sentenca",
     "description": "Executora sem rosto que escolhe um alvo e não o solta.",

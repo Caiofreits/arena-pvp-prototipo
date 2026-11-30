@@ -112,6 +112,7 @@ namespace Arena.Game
             var request = DamageRequest.Create(DamageOf(caster, ability) * multiplier, type,
                 ability.isSpecial ? DamageKind.Special : DamageKind.Ability);
             request.ExtraBleed = ability.bleed;
+            request.AbilitySlot = caster.SlotOf(ability);
             return request;
         }
 

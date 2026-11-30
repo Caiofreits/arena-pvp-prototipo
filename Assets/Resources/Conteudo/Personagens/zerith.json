@@ -21,8 +21,8 @@
       "zerith_explosao_estelar"
     ],
     "passives": [
-      "avanco",
-      "eco_arcano"
+      "brilho_remanescente",
+      "entre_estrelas"
     ],
     "special": "esp_colapso_estelar",
     "description": "Assassino que caminha entre estrelas e explode ao chegar.",

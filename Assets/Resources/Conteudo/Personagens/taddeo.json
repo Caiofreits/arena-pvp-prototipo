@@ -21,8 +21,8 @@
       "taddeo_lamina_runica"
     ],
     "passives": [
-      "pele_de_ferro",
-      "avanco"
+      "escudo_partido",
+      "guarda_costas"
     ],
     "special": "esp_juramento_do_escudo",
     "description": "Cavaleiro de escudo partido que corre para onde a luta está mais difícil.",

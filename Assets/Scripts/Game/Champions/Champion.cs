@@ -47,6 +47,8 @@ namespace Arena.Game
         /// <summary>Durante investidas e teleportes o movimento manual fica travado.</summary>
         public bool Busy;
         public float StillTime { get; private set; }
+        /// <summary>Andando neste quadro (Embalo, Rastro Elétrico).</summary>
+        public bool Moving { get; private set; }
 
         public override int Level => Xp.Level;
         public override bool IsHero => true;
@@ -196,6 +198,15 @@ namespace Arena.Game
         }
 
         /// <summary>A habilidade do espaço pode ser mirada (avanços, lançamentos e áreas no chão).</summary>
+        /// <summary>Em qual botão está a habilidade (0, 1 ou 2); -1 se não for deste campeão.</summary>
+        public int SlotOf(AbilityData ability)
+        {
+            if (ability == null) return -1;
+            for (int i = 0; i < Abilities.Length; i++)
+                if (Abilities[i] == ability) return i;
+            return -1;
+        }
+
         public bool CanAim(int slot) => slot >= 0 && slot <= 2 && Abilities[slot] != null && AbilityRunner.IsAimable(Abilities[slot]);
 
         private bool CastInternal(int slot, bool aimed, Vector3 direction, float aimLength)
@@ -237,6 +248,7 @@ namespace Arena.Game
             if (slot != SlotSpecial) cooldown *= LevelGrowth.CooldownScaleAt(Level);
             CooldownLeft[slot] = cooldown;
             OnAttackAction();
+            _passives.OnAbilityCast(slot);
             return true;
         }
 
@@ -286,7 +298,11 @@ namespace Arena.Game
             if (_faceLock > 0f) _faceLock -= dt;
             if (_push.sqrMagnitude > 0f) _push = Vector3.MoveTowards(_push, Vector3.zero, 12f * dt);
             if (!Busy) Move(dt);
-            else if (Rig != null) Rig.MoveAmount = 0f;
+            else
+            {
+                Moving = false;
+                if (Rig != null) Rig.MoveAmount = 0f;
+            }
             TurnTowardsFacing(dt);
             if (_attackHeld) TryBasicAttack();
             _passives.Tick(dt);
@@ -302,6 +318,7 @@ namespace Arena.Game
             Vector3 dir = Status.Rooted ? Vector3.zero : new Vector3(_moveInput.x, 0f, _moveInput.y);
             Vector3 velocity = dir * MoveSpeed + _push;
             bool moving = dir.sqrMagnitude > 0.01f;
+            Moving = moving;
             if (moving)
             {
                 // Logo depois de um golpe o corpo continua virado para o alvo, para o corte não sair de costas.
@@ -418,7 +435,7 @@ namespace Arena.Game
                 bonus += NextHitBonus;
                 NextHitBonus = 0f;
             }
-            bonus += _passives.OutgoingBonus(target, request);
+            bonus += _passives.OutgoingBonus(target, ref request);
             request.Amount *= 1f + bonus;
 
             if (request.Kind != DamageKind.Bleed && Status.Invisible)
@@ -432,7 +449,7 @@ namespace Arena.Game
         public void AfterDealDamage(Damageable target, float dealt, DamageRequest request, bool crit)
         {
             if (target.IsHero) DamageDealtToHeroes += dealt;
-            _passives.OnDealtDamage(target, request);
+            _passives.OnDealtDamage(target, dealt, request);
         }
 
         /// <summary>Fim de uma habilidade: informa se acertou alguém (Eco Arcano, Fluxo).</summary>

@@ -21,8 +21,8 @@
       "thessa_circulo_carmesim"
     ],
     "passives": [
-      "furia",
-      "eco_arcano"
+      "sangue_fervendo",
+      "transfusao"
     ],
     "special": "esp_mare_rubra",
     "description": "Maga que paga com o próprio sangue para bater mais forte de perto.",

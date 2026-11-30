@@ -20,8 +20,8 @@
       "auren_feixe"
     ],
     "passives": [
-      "escudo_de_mana",
-      "fluxo"
+      "luz_que_revela",
+      "chama_constante"
     ],
     "special": "esp_luz_do_farol",
     "description": "Faroleiro que virou luz: ilumina a área e deixa os inimigos lentos.",

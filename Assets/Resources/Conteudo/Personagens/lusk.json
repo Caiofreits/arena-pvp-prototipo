@@ -21,8 +21,8 @@
       "lusk_chuva_de_machadinhas"
     ],
     "passives": [
-      "avanco",
-      "sede_de_batalha"
+      "volta_da_machadinha",
+      "lenhador"
     ],
     "special": "esp_tempestade_de_machados",
     "description": "Lenhador das fronteiras que nunca fica sem machadinha para jogar.",

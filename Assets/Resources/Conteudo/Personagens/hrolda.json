@@ -21,8 +21,8 @@
       "hrolda_runa_de_brasa"
     ],
     "passives": [
-      "pele_de_ferro",
-      "escudo_de_mana"
+      "parede_rubra",
+      "runa_viva"
     ],
     "special": "esp_muralha_rubra",
     "description": "Escudeira rúnica: bate com o escudo e queima quem fica perto.",
