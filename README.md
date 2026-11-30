@@ -127,11 +127,13 @@ Na borda sul nada passa de 1,9 m de altura, para não tampar o personagem visto 
 
 As regras de visão estão em `Assets/Scripts/Core/Vision/VisionRules.cs` (alcance, distâncias de revelação), com teste. A névoa é recalculada 10 vezes por segundo, com poucos raios, e esconde os heróis inimigos e os mobs que o time não enxerga (Caio, 30/11); o minimapa só mostra o acampamento quando ele está à vista.
 
+**HUD e efeitos (30/11):** o HUD da partida, o minimapa e os números de dano são Canvas (uGUI) montados uma vez, sem OnGUI na partida. O layout só é refeito quando a resolução ou o Editar HUD mudam, os textos são remontados no máximo 4 vezes por segundo e só trocam quando o valor muda, e o que mexe a cada quadro (vida, botões, analógico, avisos, minimapa) fica em Canvas próprio. Os efeitos dos golpes (`Game/Vfx/Vfx.cs`) usam pool: cada peça (faísca, clarão, coluna, corte, anel, estocada e as cópias do rastro) é criada uma vez, com o próprio material, e reaproveitada; `Vfx.Prewarm()` cria as mais usadas antes da luta. `VfxPool.Created` mostra quantas peças existem (deve parar de subir depois das primeiras lutas).
+
 **Se você criou a cena antes desta versão**, rode **Arena > Criar cena do protótipo** de novo. A cena nova deixa a névoa ligada, o que faz a Unity incluir a névoa no build do celular.
 
 ## Limitações conhecidas
 
 - Ainda é **local contra bots** (um jogador por aparelho; os outros são bots). O online com vários jogadores entra com o Photon Fusion (próximo passo).
-- A interface é IMGUI provisória e os botões são quadrados translúcidos; a posição de cada peça segue o esboço e pode ser mudada em Editar HUD.
+- A arte da interface é provisória (caixas e círculos translúcidos); a posição de cada peça segue o esboço e pode ser mudada em Editar HUD. A tela Editar HUD ainda é OnGUI (só existe fora da partida).
 - O pipeline é o URP, com dois perfis de gráficos (**Leve**, o padrão, e **Alto**, com sombra do sol e MSAA), trocados no menu. A opção de 120 fps (`TargetFrameRate` no `PrototypeBootstrap`) será ajustada quando medirmos num aparelho real.
 - Os bots ainda morrem bastante para mobs e guardas; o equilíbrio deles segue sendo ajustado nas simulações.

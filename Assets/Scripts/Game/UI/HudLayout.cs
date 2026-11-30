@@ -84,6 +84,12 @@ namespace Arena.Game
         private static readonly float[] Alpha = new float[Count];
         private static bool _loaded;
 
+        /// <summary>
+        /// Sobe a cada mudança de posição, tamanho ou opacidade (e ao carregar). O HUD em Canvas só refaz o layout quando
+        /// este número ou a resolução mudam, em vez de recalcular tudo a cada quadro.
+        /// </summary>
+        public static int Version { get; private set; }
+
         /// <summary>Tela Editar HUD aberta (só nas configurações, fora da partida): cada peça pode ser arrastada.</summary>
         public static bool Editing;
 
@@ -138,6 +144,7 @@ namespace Arena.Game
         public static void Move(HudElement e, Vector2 screenDelta)
         {
             EnsureLoaded();
+            Version++;
             Moved[(int)e] += screenDelta / S;
             // Guarda já o valor que ficou dentro da tela, para a peça não "grudar" fora ao arrastar de volta.
             var r = Rect(e);
@@ -150,12 +157,14 @@ namespace Arena.Game
         public static void Resize(HudElement e, float step)
         {
             EnsureLoaded();
+            Version++;
             Scale[(int)e] = Mathf.Clamp(Mathf.Round((Scale[(int)e] + step) * 10f) / 10f, MinScale, MaxScale);
         }
 
         public static void ChangeOpacity(HudElement e, float step)
         {
             EnsureLoaded();
+            Version++;
             Alpha[(int)e] = Mathf.Clamp(Mathf.Round((Alpha[(int)e] + step) * 10f) / 10f, MinOpacity, MaxOpacity);
         }
 
@@ -176,6 +185,7 @@ namespace Arena.Game
         public static void ResetToDefault()
         {
             _loaded = true;
+            Version++;
             for (int i = 0; i < Count; i++)
             {
                 Moved[i] = Vector2.zero;

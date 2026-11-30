@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Arena.Core;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Arena.Game
 {
@@ -117,20 +118,33 @@ namespace Arena.Game
         }
     }
 
-    /// <summary>Números de dano flutuantes desenhados com IMGUI.</summary>
+    /// <summary>
+    /// Números de dano flutuantes em Canvas (uGUI), abaixo do HUD. Antes eram OnGUI; agora cada número é um texto de
+    /// um pool fixo, e os textos dos valores ficam guardados (nada de string nova a cada golpe depois do primeiro).
+    /// </summary>
     public sealed class FloatingText : MonoBehaviour
     {
         private struct Entry
         {
             public Vector3 World;
-            public string Text;
-            public Color Color;
             public float Age;
+            public int Slot;
         }
 
+        private const int MaxShown = 32;
+        private const float Life = 0.9f;
+        private const int CachedValues = 4096;
+
         private static FloatingText _instance;
-        private readonly List<Entry> _entries = new List<Entry>();
-        private GUIStyle _style;
+        private static readonly string[] Plain = new string[CachedValues];
+        private static readonly string[] Crit = new string[CachedValues];
+        private readonly List<Entry> _entries = new List<Entry>(MaxShown);
+        private readonly Text[] _texts = new Text[MaxShown];
+        private readonly RectTransform[] _rects = new RectTransform[MaxShown];
+        private readonly bool[] _busy = new bool[MaxShown];
+        private RectTransform _root;
+        private Camera _camera;
+        private int _fontHeight = -1;
 
         public static void Spawn(Vector3 world, float amount, bool crit, DamageKind kind)
         {
@@ -142,46 +156,93 @@ namespace Arena.Game
             Color color = kind == DamageKind.Special ? new Color(1f, 0.55f, 0.1f)
                 : crit ? new Color(1f, 0.9f, 0.2f)
                 : kind == DamageKind.Mob ? new Color(0.9f, 0.3f, 0.3f) : Color.white;
-            _instance._entries.Add(new Entry
+            _instance.Add(world + Vector3.up * 2.2f + Random.insideUnitSphere * 0.3f, Mathf.RoundToInt(amount), crit, color);
+        }
+
+        private void Awake()
+        {
+            var canvas = gameObject.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            // Abaixo do HUD (5) e das telas fora da partida (10).
+            canvas.sortingOrder = 4;
+            var scaler = gameObject.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
+            scaler.scaleFactor = 1f;
+            _root = (RectTransform)transform;
+            for (int i = 0; i < MaxShown; i++)
             {
-                World = world + Vector3.up * 2.2f + Random.insideUnitSphere * 0.3f,
-                Text = Mathf.RoundToInt(amount) + (crit ? "!" : ""),
-                Color = color,
-            });
+                var t = MenuKit.Label(_root, "", 20, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold, "Dano");
+                t.horizontalOverflow = HorizontalWrapMode.Overflow;
+                t.verticalOverflow = VerticalWrapMode.Overflow;
+                var rt = (RectTransform)t.transform;
+                rt.anchorMin = Vector2.zero;
+                rt.anchorMax = Vector2.zero;
+                rt.pivot = new Vector2(0.5f, 0.5f);
+                rt.sizeDelta = new Vector2(120f, 40f);
+                t.gameObject.SetActive(false);
+                _texts[i] = t;
+                _rects[i] = rt;
+            }
+        }
+
+        private void Add(Vector3 world, int value, bool crit, Color color)
+        {
+            int slot = -1;
+            for (int i = 0; i < MaxShown; i++)
+            {
+                if (_busy[i]) continue;
+                slot = i;
+                break;
+            }
+            if (slot < 0)
+            {
+                // Cheio: o número mais antigo dá lugar ao novo.
+                slot = _entries[0].Slot;
+                _entries.RemoveAt(0);
+            }
+            _busy[slot] = true;
+            var t = _texts[slot];
+            t.text = ValueText(value, crit);
+            t.color = color;
+            _entries.Add(new Entry { World = world, Slot = slot });
+        }
+
+        private static string ValueText(int value, bool crit)
+        {
+            if (value < 0 || value >= CachedValues) return value + (crit ? "!" : "");
+            var cache = crit ? Crit : Plain;
+            return cache[value] ?? (cache[value] = value + (crit ? "!" : ""));
         }
 
         private void Update()
         {
+            if (_camera == null) _camera = Camera.main;
+            if (Screen.height != _fontHeight)
+            {
+                _fontHeight = Screen.height;
+                int size = Mathf.RoundToInt(Screen.height / 32f);
+                for (int i = 0; i < MaxShown; i++) _texts[i].fontSize = size;
+            }
+            bool hidden = MenuController.EndScreenOpen || _camera == null;
+            float dt = Time.deltaTime;
             for (int i = _entries.Count - 1; i >= 0; i--)
             {
                 var e = _entries[i];
-                e.Age += Time.deltaTime;
-                e.World += Vector3.up * Time.deltaTime * 1.2f;
-                if (e.Age > 0.9f) _entries.RemoveAt(i);
-                else _entries[i] = e;
-            }
-        }
-
-        private void OnGUI()
-        {
-            if (MenuController.EndScreenOpen) return;
-            var cam = Camera.main;
-            if (cam == null) return;
-            if (_style == null)
-            {
-                _style = new GUIStyle(GUI.skin.label)
+                e.Age += dt;
+                e.World += Vector3.up * dt * 1.2f;
+                var go = _texts[e.Slot].gameObject;
+                if (e.Age > Life)
                 {
-                    fontSize = Mathf.RoundToInt(Screen.height / 32f),
-                    fontStyle = FontStyle.Bold,
-                    alignment = TextAnchor.MiddleCenter,
-                };
-            }
-            foreach (var e in _entries)
-            {
-                Vector3 p = cam.WorldToScreenPoint(e.World);
-                if (p.z < 0f) continue;
-                _style.normal.textColor = e.Color;
-                GUI.Label(new Rect(p.x - 60f, Screen.height - p.y - 20f, 120f, 40f), e.Text, _style);
+                    _busy[e.Slot] = false;
+                    if (go.activeSelf) go.SetActive(false);
+                    _entries.RemoveAt(i);
+                    continue;
+                }
+                _entries[i] = e;
+                Vector3 p = hidden ? Vector3.back : _camera.WorldToScreenPoint(e.World);
+                bool show = p.z >= 0f;
+                if (go.activeSelf != show) go.SetActive(show);
+                if (show) _rects[e.Slot].anchoredPosition = new Vector2(p.x, p.y);
             }
         }
     }

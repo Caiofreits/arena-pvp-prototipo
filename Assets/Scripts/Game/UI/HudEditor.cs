@@ -6,7 +6,7 @@ namespace Arena.Game
     /// Tela Editar HUD das configurações, fora da partida (Caio, 29/11). Mostra cada peça do HUD no lugar, com o nome:
     /// arrastar move; tocar numa peça escolhe e a barra do meio muda tamanho e opacidade dela; sem peça escolhida, muda
     /// a opacidade de todos os controles de uma vez. Salvar guarda no aparelho, Cancelar descarta e Voltar ao padrão
-    /// volta ao esboço. Desenhada pelo menu (PrototypeBootstrap) enquanto estiver aberta.
+    /// volta ao esboço. Desenhada pelo HudEditorHost enquanto estiver aberta.
     /// </summary>
     public static class HudEditor
     {
@@ -167,6 +167,31 @@ namespace Arena.Game
             Box(new Rect(r.x, r.yMax - t, r.width, t), color);
             Box(new Rect(r.x, r.y, t, r.height), color);
             Box(new Rect(r.xMax - t, r.y, t, r.height), color);
+        }
+    }
+
+    /// <summary>
+    /// Desenha o Editar HUD (OnGUI) só enquanto ele está aberto. Fora disso fica desligado: a Unity não chama OnGUI de
+    /// componente desligado, então nenhum OnGUI roda durante a partida.
+    /// </summary>
+    public sealed class HudEditorHost : MonoBehaviour
+    {
+        private static HudEditorHost _instance;
+
+        public static void Show()
+        {
+            if (_instance == null) _instance = new GameObject("Editar HUD").AddComponent<HudEditorHost>();
+            _instance.enabled = true;
+        }
+
+        private void Update()
+        {
+            if (!HudEditor.IsOpen) enabled = false;
+        }
+
+        private void OnGUI()
+        {
+            if (HudEditor.IsOpen) HudEditor.Draw();
         }
     }
 }

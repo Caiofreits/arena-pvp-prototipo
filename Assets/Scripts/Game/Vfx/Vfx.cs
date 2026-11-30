@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Arena.Core.Data;
+using UnityEngine.Rendering;
 using UnityEngine;
 
 namespace Arena.Game
@@ -72,10 +73,16 @@ namespace Arena.Game
     /// <summary>
     /// Efeitos dos golpes, todos feitos com formas simples e transparência (sem sistema de partículas
     /// nem texturas), para rodar leve no celular. Cada efeito some sozinho em menos de 1 s.
+    /// Nada é criado nem destruído durante a luta: cada peça (cubo, esfera, cilindro, corte, anel, estocada e as cópias
+    /// do modelo no rastro) vem de um pool, com o próprio material, que só troca de cor (antes cada faísca criava um
+    /// GameObject e um material novos e destruía os dois em seguida).
     /// </summary>
     public static class Vfx
     {
-        private static Mesh _arc, _ring;
+        private static readonly WaitForSeconds GhostInterval = new WaitForSeconds(0.05f);
+
+        /// <summary>Cria as peças mais usadas antes da partida, para o primeiro golpe não engasgar.</summary>
+        public static void Prewarm() => VfxPool.Prewarm();
 
         /// <summary>Começo do golpe: pose do corpo, rastro e o corte na frente.</summary>
         /// <param name="mirror">Corte no sentido contrário (o segundo corte das Lâminas Cruzadas forma o X).</param>
@@ -125,7 +132,7 @@ namespace Arena.Game
         {
             var rig = caster.Rig;
             if (rig == null) return;
-            caster.StartCoroutine(AfterimageRoutine(rig, color));
+            caster.StartCoroutine(AfterimageRoutine(caster, rig, color));
         }
 
         /// <summary>Rastro entre dois pontos (teleporte): as cópias ficam espalhadas pelo caminho, da origem ao destino.</summary>
@@ -133,50 +140,40 @@ namespace Arena.Game
         {
             var rig = caster.Rig;
             if (rig == null || !rig.gameObject.activeInHierarchy) return;
+            var pool = AfterimagePool.For(caster, rig);
+            float lift = rig.transform.position.y - caster.transform.position.y;
             const int copies = 4;
             for (int i = 0; i < copies; i++)
             {
                 float t = i / (float)(copies - 1);
                 Vector3 p = Vector3.Lerp(from, to, t);
-                p.y = ArenaGround.HeightAt(p) + (rig.transform.position.y - caster.transform.position.y);
-                var ghost = Object.Instantiate(rig.gameObject, p, rig.transform.rotation);
-                Object.Destroy(ghost.GetComponent<ChampionRig>());
-                var mat = Prims.TransparentMaterial(new Color(color.r, color.g, color.b, 0.35f));
-                foreach (var r in ghost.GetComponentsInChildren<Renderer>()) r.sharedMaterial = mat;
-                Fade.Add(ghost, 0.2f + 0.06f * i, mat, 0.35f);
+                p.y = ArenaGround.HeightAt(p) + lift;
+                pool.Spawn(p, rig.transform.rotation, color, 0.2f + 0.06f * i);
             }
         }
 
-        private static System.Collections.IEnumerator AfterimageRoutine(ChampionRig rig, Color color)
+        private static System.Collections.IEnumerator AfterimageRoutine(Champion caster, ChampionRig rig, Color color)
         {
             // Para se o personagem morreu (o modelo fica inativo): nada de fantasmas depois da morte.
-            for (int i = 0; i < 4 && rig != null && rig.gameObject.activeInHierarchy; i++)
+            for (int i = 0; i < 4 && rig != null && caster != null && rig.gameObject.activeInHierarchy; i++)
             {
-                var ghost = Object.Instantiate(rig.gameObject, rig.transform.position, rig.transform.rotation);
-                Object.Destroy(ghost.GetComponent<ChampionRig>());
-                var mat = Prims.TransparentMaterial(new Color(color.r, color.g, color.b, 0.35f));
-                foreach (var r in ghost.GetComponentsInChildren<Renderer>()) r.sharedMaterial = mat;
-                Fade.Add(ghost, 0.3f, mat, 0.35f);
-                yield return new WaitForSeconds(0.05f);
+                AfterimagePool.For(caster, rig).Spawn(rig.transform.position, rig.transform.rotation, color, 0.3f);
+                yield return GhostInterval;
             }
         }
 
         /// <summary>Meia-lua do corte, girando rápido na frente do personagem.</summary>
         public static void Arc(Transform owner, VfxStyle style, float reach, float angle, bool mirror = false)
         {
-            if (_arc == null) _arc = BuildArc();
-            var go = new GameObject("Corte");
-            go.transform.SetParent(owner, false);
-            go.transform.localPosition = new Vector3(0f, 1.1f, 0f);
-            float r = Mathf.Max(1f, reach) * style.Scale;
-            go.transform.localScale = new Vector3(r, 1f, r);
-            go.AddComponent<MeshFilter>().sharedMesh = _arc;
-            var mat = Prims.TransparentMaterial(style.Color);
-            go.AddComponent<MeshRenderer>().sharedMaterial = mat;
-            float half = Mathf.Clamp(angle, 40f, 360f) * 0.5f;
+            var f = VfxPool.Take(VfxShape.Arc, owner);
+            var tr = f.transform;
+            tr.localPosition = new Vector3(0f, 1.1f, 0f);
             // Corte espelhado: inclinado e girando no sentido contrário, junto com o anterior forma o X.
-            if (mirror) go.transform.localRotation = Quaternion.Euler(0f, 0f, 30f);
-            var f = Fade.Add(go, 0.22f, mat, 0.8f);
+            tr.localRotation = mirror ? Quaternion.Euler(0f, 0f, 30f) : Quaternion.identity;
+            float r = Mathf.Max(1f, reach) * style.Scale;
+            tr.localScale = new Vector3(r, 1f, r);
+            float half = Mathf.Clamp(angle, 40f, 360f) * 0.5f;
+            f.Begin(0.22f, style.Color, 0.8f);
             f.SpinFrom = mirror ? half : -half;
             f.SpinTo = mirror ? -half : half;
         }
@@ -185,18 +182,12 @@ namespace Arena.Game
         public static void Thrust(Transform owner, VfxStyle style, float reach)
         {
             // O pivô fica na mão; o traço é filho dele, deslocado meia unidade para frente. Escalar o pivô estica só para frente.
-            var pivot = new GameObject("Estocada").transform;
-            pivot.SetParent(owner, false);
+            var f = VfxPool.Take(VfxShape.Thrust, owner);
+            var pivot = f.transform;
             pivot.localPosition = new Vector3(0.3f, 1.1f, 0.2f);
             pivot.localRotation = Quaternion.identity;
-            var bar = Prims.Create(PrimitiveType.Cube, "Traço", owner.position, Vector3.one, Color.white, pivot, false);
-            bar.transform.localPosition = new Vector3(0f, 0f, 0.5f);
-            bar.transform.localRotation = Quaternion.identity;
-            bar.transform.localScale = Vector3.one;
             pivot.localScale = new Vector3(0.08f, 0.08f, Mathf.Max(0.5f, reach)) * style.Scale;
-            var mat = Prims.TransparentMaterial(style.Accent);
-            bar.GetComponent<Renderer>().sharedMaterial = mat;
-            var f = Fade.Add(pivot.gameObject, 0.18f, mat, 0.9f);
+            f.Begin(0.18f, style.Accent, 0.9f);
             f.Grow = new Vector3(0f, 0f, 0.4f);
         }
 
@@ -205,47 +196,45 @@ namespace Arena.Game
         {
             Vector3 d = to - from;
             if (d.sqrMagnitude < 0.01f) return;
-            var go = Prims.Create(PrimitiveType.Cube, "Raio", from + d * 0.5f, Vector3.one, Color.white, null, false);
-            go.transform.rotation = Quaternion.LookRotation(d);
-            go.transform.localScale = new Vector3(0.12f, 0.12f, d.magnitude) * 1f;
-            var mat = Prims.TransparentMaterial(style.Color);
-            go.GetComponent<Renderer>().sharedMaterial = mat;
-            var f = Fade.Add(go, 0.15f, mat, 0.9f);
-            f.ScaleTo = new Vector3(0.02f, 0.02f, d.magnitude);
+            var f = VfxPool.Take(VfxShape.Cube, null);
+            var tr = f.transform;
+            tr.SetPositionAndRotation(from + d * 0.5f, Quaternion.LookRotation(d));
+            float length = d.magnitude;
+            tr.localScale = new Vector3(0.12f, 0.12f, length);
+            f.Begin(0.15f, style.Color, 0.9f);
+            f.ScaleTo = new Vector3(0.02f, 0.02f, length);
         }
 
         /// <summary>Anel no chão que abre e some.</summary>
         public static void Ring(Vector3 point, float radius, Color color)
         {
-            if (_ring == null) _ring = BuildRing();
-            var go = new GameObject("Onda");
-            go.transform.position = point + Vector3.up * 0.06f;
-            go.transform.localScale = Vector3.one * radius * 0.3f;
-            go.AddComponent<MeshFilter>().sharedMesh = _ring;
-            var mat = Prims.TransparentMaterial(color);
-            go.AddComponent<MeshRenderer>().sharedMaterial = mat;
-            var f = Fade.Add(go, 0.4f, mat, 0.8f);
+            var f = VfxPool.Take(VfxShape.Ring, null);
+            var tr = f.transform;
+            tr.SetPositionAndRotation(point + Vector3.up * 0.06f, Quaternion.identity);
+            tr.localScale = Vector3.one * radius * 0.3f;
+            f.Begin(0.4f, color, 0.8f);
             f.ScaleTo = Vector3.one * radius;
         }
 
         /// <summary>Clarão: esfera que cresce e some.</summary>
         public static void Flash(Vector3 point, float radius, Color color)
         {
-            var go = Prims.Create(PrimitiveType.Sphere, "Clarão", point, Vector3.one * radius * 0.4f, Color.white, null, false);
-            var mat = Prims.TransparentMaterial(color);
-            go.GetComponent<Renderer>().sharedMaterial = mat;
-            var f = Fade.Add(go, 0.2f, mat, 0.7f);
+            var f = VfxPool.Take(VfxShape.Sphere, null);
+            var tr = f.transform;
+            tr.SetPositionAndRotation(point, Quaternion.identity);
+            tr.localScale = Vector3.one * radius * 0.4f;
+            f.Begin(0.2f, color, 0.7f);
             f.ScaleTo = Vector3.one * radius * 1.4f;
         }
 
         /// <summary>Coluna de energia que sobe do chão (explosões mágicas).</summary>
         public static void Pillar(Vector3 point, float radius, VfxStyle style)
         {
-            var go = Prims.Create(PrimitiveType.Cylinder, "Coluna", point + Vector3.up * 2f,
-                new Vector3(radius * 1.6f, 2f, radius * 1.6f), Color.white, null, false);
-            var mat = Prims.TransparentMaterial(style.Color);
-            go.GetComponent<Renderer>().sharedMaterial = mat;
-            var f = Fade.Add(go, 0.45f, mat, 0.6f);
+            var f = VfxPool.Take(VfxShape.Cylinder, null);
+            var tr = f.transform;
+            tr.SetPositionAndRotation(point + Vector3.up * 2f, Quaternion.identity);
+            tr.localScale = new Vector3(radius * 1.6f, 2f, radius * 1.6f);
+            f.Begin(0.45f, style.Color, 0.6f);
             f.ScaleTo = new Vector3(radius * 0.2f, 3f, radius * 0.2f);
         }
 
@@ -256,13 +245,12 @@ namespace Arena.Game
             for (int i = 0; i < n; i++)
             {
                 Vector2 o = Random.insideUnitCircle * radius * 0.6f;
-                var start = point + new Vector3(o.x, 4f, o.y);
-                var go = Prims.Create(PrimitiveType.Cube, "Lâmina", start, new Vector3(0.08f, 0.7f, 0.2f) * style.Scale,
-                    Color.white, null, false);
-                go.transform.rotation = Quaternion.Euler(Random.Range(-15f, 15f), Random.Range(0f, 360f), 0f);
-                var mat = Prims.TransparentMaterial(i % 2 == 0 ? style.Color : style.Accent);
-                go.GetComponent<Renderer>().sharedMaterial = mat;
-                var f = Fade.Add(go, 0.3f, mat, 1f);
+                var f = VfxPool.Take(VfxShape.Cube, null);
+                var tr = f.transform;
+                tr.SetPositionAndRotation(point + new Vector3(o.x, 4f, o.y),
+                    Quaternion.Euler(Random.Range(-15f, 15f), Random.Range(0f, 360f), 0f));
+                tr.localScale = new Vector3(0.08f, 0.7f, 0.2f) * style.Scale;
+                f.Begin(0.3f, i % 2 == 0 ? style.Color : style.Accent, 1f);
                 f.Velocity = Vector3.down * 13f;
                 f.FadeStart = 0.6f;
             }
@@ -275,16 +263,153 @@ namespace Arena.Game
             count = Mathf.Clamp(count, 0, 20);
             for (int i = 0; i < count; i++)
             {
-                var go = Prims.Create(PrimitiveType.Cube, "Faísca", point, Vector3.one * 0.14f * style.Scale, Color.white, null, false);
-                var mat = Prims.TransparentMaterial(i % 3 == 0 ? style.Accent : style.Color);
-                go.GetComponent<Renderer>().sharedMaterial = mat;
-                var f = Fade.Add(go, Random.Range(0.3f, 0.5f), mat, 1f);
+                var f = VfxPool.Take(VfxShape.Cube, null);
+                var tr = f.transform;
+                tr.SetPositionAndRotation(point, Quaternion.identity);
+                tr.localScale = Vector3.one * 0.14f * style.Scale;
+                f.Begin(Random.Range(0.3f, 0.5f), i % 3 == 0 ? style.Accent : style.Color, 1f);
                 Vector3 dir = Random.onUnitSphere;
                 dir.y = Mathf.Abs(dir.y) + 0.3f;
                 f.Velocity = dir.normalized * Random.Range(3f, 6f) * Mathf.Max(0.6f, spread);
                 f.Gravity = 14f;
                 f.ScaleTo = Vector3.zero;
             }
+        }
+    }
+
+    /// <summary>Formas que os efeitos usam. Ghost (cópia do modelo) não entra no pool comum: cada campeão tem o seu.</summary>
+    public enum VfxShape { Cube, Sphere, Cylinder, Arc, Ring, Thrust, Ghost }
+
+    /// <summary>
+    /// Pool das peças dos efeitos. Cada peça tem o próprio material (a cor muda a cada uso, sem material novo) e volta
+    /// desativada para cá ao terminar. Ao recarregar a cena (voltar ao menu), o pool recomeça vazio.
+    /// </summary>
+    public static class VfxPool
+    {
+        private const int PooledShapes = (int)VfxShape.Ghost;
+        private static readonly Stack<Fade>[] Free = BuildStacks();
+        private static Transform _root;
+        private static Mesh _arc, _ring;
+
+        /// <summary>Peças criadas desde que o jogo abriu (para conferir no Profiler que o número para de subir).</summary>
+        public static int Created { get; private set; }
+
+        private static Stack<Fade>[] BuildStacks()
+        {
+            var stacks = new Stack<Fade>[PooledShapes];
+            for (int i = 0; i < stacks.Length; i++) stacks[i] = new Stack<Fade>(32);
+            return stacks;
+        }
+
+        private static Transform Root
+        {
+            get
+            {
+                if (_root != null) return _root;
+                // Cena nova: as peças antigas foram destruídas com a cena anterior.
+                for (int i = 0; i < Free.Length; i++) Free[i].Clear();
+                _root = new GameObject("Efeitos (pool)").transform;
+                return _root;
+            }
+        }
+
+        public static void Prewarm()
+        {
+            Warm(VfxShape.Cube, 48);
+            Warm(VfxShape.Sphere, 4);
+            Warm(VfxShape.Cylinder, 2);
+            Warm(VfxShape.Arc, 4);
+            Warm(VfxShape.Ring, 6);
+            Warm(VfxShape.Thrust, 2);
+        }
+
+        private static void Warm(VfxShape shape, int count)
+        {
+            var root = Root;
+            var stack = Free[(int)shape];
+            while (stack.Count < count) stack.Push(Create(shape, root));
+        }
+
+        /// <summary>Pega uma peça ativa, presa a <paramref name="parent"/> (ou solta no mundo, se nulo).</summary>
+        public static Fade Take(VfxShape shape, Transform parent)
+        {
+            var root = Root;
+            var stack = Free[(int)shape];
+            Fade f = null;
+            // Peças destruídas por fora (presas a um campeão que saiu da partida) são puladas.
+            while (f == null && stack.Count > 0) f = stack.Pop();
+            if (f == null) f = Create(shape, root);
+            f.transform.SetParent(parent != null ? parent : root, false);
+            f.gameObject.SetActive(true);
+            return f;
+        }
+
+        public static void Return(Fade f)
+        {
+            int shape = (int)f.Shape;
+            if (_root == null || shape >= PooledShapes)
+            {
+                Object.Destroy(f.gameObject);
+                return;
+            }
+            f.gameObject.SetActive(false);
+            f.transform.SetParent(_root, false);
+            Free[shape].Push(f);
+        }
+
+        private static Fade Create(VfxShape shape, Transform root)
+        {
+            GameObject go;
+            Renderer renderer;
+            switch (shape)
+            {
+                case VfxShape.Arc:
+                case VfxShape.Ring:
+                    go = new GameObject(shape == VfxShape.Arc ? "Corte" : "Onda");
+                    if (_arc == null) _arc = BuildArc();
+                    if (_ring == null) _ring = BuildRing();
+                    go.AddComponent<MeshFilter>().sharedMesh = shape == VfxShape.Arc ? _arc : _ring;
+                    renderer = go.AddComponent<MeshRenderer>();
+                    break;
+                case VfxShape.Thrust:
+                    go = new GameObject("Estocada");
+                    var bar = Primitive(PrimitiveType.Cube, "Traço");
+                    bar.transform.SetParent(go.transform, false);
+                    bar.transform.localPosition = new Vector3(0f, 0f, 0.5f);
+                    renderer = bar.GetComponent<Renderer>();
+                    break;
+                case VfxShape.Sphere:
+                    go = Primitive(PrimitiveType.Sphere, "Clarão");
+                    renderer = go.GetComponent<Renderer>();
+                    break;
+                case VfxShape.Cylinder:
+                    go = Primitive(PrimitiveType.Cylinder, "Coluna");
+                    renderer = go.GetComponent<Renderer>();
+                    break;
+                default:
+                    go = Primitive(PrimitiveType.Cube, "Faísca");
+                    renderer = go.GetComponent<Renderer>();
+                    break;
+            }
+            go.transform.SetParent(root, false);
+            var material = Prims.TransparentMaterial(Color.white);
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            var f = go.AddComponent<Fade>();
+            f.Setup(shape, material, null);
+            go.SetActive(false);
+            Created++;
+            return f;
+        }
+
+        private static GameObject Primitive(PrimitiveType type, string name)
+        {
+            var go = GameObject.CreatePrimitive(type);
+            go.name = name;
+            var collider = go.GetComponent<Collider>();
+            if (collider != null) Object.Destroy(collider);
+            return go;
         }
 
         // ---------- malhas ----------
@@ -347,7 +472,110 @@ namespace Arena.Game
         }
     }
 
-    /// <summary>Anima e apaga um efeito: move, cresce, gira, esmaece e se destrói junto com o material.</summary>
+    /// <summary>
+    /// Cópias transparentes do modelo de um campeão (rastro de avanços e teleportes), reaproveitadas: cada cópia é
+    /// montada uma vez e, a cada uso, copia a pose atual do modelo. Fica no objeto do campeão e some junto com ele.
+    /// </summary>
+    public sealed class AfterimagePool : MonoBehaviour
+    {
+        private ChampionRig _rig;
+        private Transform[] _rigBones;
+        private Renderer[] _rigRenderers;
+        private readonly Stack<Fade> _free = new Stack<Fade>(8);
+        private readonly List<Fade> _all = new List<Fade>(8);
+
+        public static AfterimagePool For(Champion caster, ChampionRig rig)
+        {
+            var pool = caster.GetComponent<AfterimagePool>();
+            if (pool == null) pool = caster.gameObject.AddComponent<AfterimagePool>();
+            if (pool._rig != rig) pool.Bind(rig);
+            return pool;
+        }
+
+        private void Bind(ChampionRig rig)
+        {
+            Clear();
+            _rig = rig;
+            _rigBones = rig.GetComponentsInChildren<Transform>(true);
+            _rigRenderers = rig.GetComponentsInChildren<Renderer>(true);
+        }
+
+        public void Spawn(Vector3 position, Quaternion rotation, Color color, float life)
+        {
+            if (_rig == null) return;
+            Fade ghost = null;
+            while (ghost == null && _free.Count > 0) ghost = _free.Pop();
+            if (ghost == null) ghost = CreateGhost();
+            CopyPose(ghost);
+            var tr = ghost.transform;
+            tr.SetPositionAndRotation(position, rotation);
+            tr.localScale = _rig.transform.localScale;
+            ghost.gameObject.SetActive(true);
+            ghost.Begin(life, color, 0.35f);
+        }
+
+        public void Return(Fade ghost)
+        {
+            ghost.gameObject.SetActive(false);
+            _free.Push(ghost);
+        }
+
+        private Fade CreateGhost()
+        {
+            var go = Instantiate(_rig.gameObject);
+            go.name = "Rastro";
+            // Sem o animador: a cópia fica parada na pose copiada.
+            var copyRig = go.GetComponent<ChampionRig>();
+            if (copyRig != null) DestroyImmediate(copyRig);
+            var material = Prims.TransparentMaterial(Color.white);
+            var parts = go.GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < parts.Length; i++)
+            {
+                parts[i].sharedMaterial = material;
+                parts[i].shadowCastingMode = ShadowCastingMode.Off;
+                parts[i].receiveShadows = false;
+            }
+            var fade = go.AddComponent<Fade>();
+            fade.Setup(VfxShape.Ghost, material, this);
+            fade.Bones = go.GetComponentsInChildren<Transform>(true);
+            fade.Parts = parts;
+            go.SetActive(false);
+            _all.Add(fade);
+            return fade;
+        }
+
+        /// <summary>Copia a pose (cada osso) e quais peças estão visíveis no modelo agora.</summary>
+        private void CopyPose(Fade ghost)
+        {
+            var bones = ghost.Bones;
+            int n = Mathf.Min(bones.Length, _rigBones.Length);
+            for (int i = 1; i < n; i++)
+            {
+                var from = _rigBones[i];
+                var to = bones[i];
+                if (from == null || to == null) continue;
+                to.localPosition = from.localPosition;
+                to.localRotation = from.localRotation;
+                to.localScale = from.localScale;
+            }
+            var parts = ghost.Parts;
+            int m = Mathf.Min(parts.Length, _rigRenderers.Length);
+            for (int i = 0; i < m; i++)
+                if (parts[i] != null) parts[i].enabled = _rigRenderers[i] != null && _rigRenderers[i].enabled;
+        }
+
+        private void Clear()
+        {
+            for (int i = 0; i < _all.Count; i++)
+                if (_all[i] != null) Destroy(_all[i].gameObject);
+            _all.Clear();
+            _free.Clear();
+        }
+
+        private void OnDestroy() => Clear();
+    }
+
+    /// <summary>Anima um efeito: move, cresce, gira e esmaece; no fim volta para o pool (não é destruído).</summary>
     public sealed class Fade : MonoBehaviour
     {
         public float Life;
@@ -359,21 +587,45 @@ namespace Arena.Game
         /// <summary>A partir de que parte da vida começa a esmaecer (0 = desde o início).</summary>
         public float FadeStart;
 
+        public VfxShape Shape { get; private set; }
+        /// <summary>Ossos e peças da cópia do modelo (só no rastro).</summary>
+        internal Transform[] Bones;
+        internal Renderer[] Parts;
+
         private float _age;
         private float _alpha;
+        private Color _color;
         private Material _material;
+        private AfterimagePool _owner;
         private Vector3 _startScale;
         private Quaternion _startRotation;
 
-        public static Fade Add(GameObject go, float life, Material material, float alpha)
+        internal void Setup(VfxShape shape, Material material, AfterimagePool owner)
         {
-            var f = go.AddComponent<Fade>();
-            f.Life = Mathf.Max(0.05f, life);
-            f._material = material;
-            f._alpha = alpha;
-            f._startScale = go.transform.localScale;
-            f._startRotation = go.transform.localRotation;
-            return f;
+            Shape = shape;
+            _material = material;
+            _owner = owner;
+        }
+
+        /// <summary>Recomeça o efeito a partir da posição, escala e rotação atuais da peça.</summary>
+        internal void Begin(float life, Color color, float alpha)
+        {
+            Life = Mathf.Max(0.05f, life);
+            _age = 0f;
+            _alpha = alpha;
+            Velocity = Vector3.zero;
+            Gravity = 0f;
+            ScaleTo = null;
+            Grow = Vector3.zero;
+            SpinFrom = 0f;
+            SpinTo = 0f;
+            FadeStart = 0f;
+            var tr = transform;
+            _startScale = tr.localScale;
+            _startRotation = tr.localRotation;
+            color.a = alpha;
+            _color = color;
+            if (_material != null) _material.color = color;
         }
 
         private void Update()
@@ -395,16 +647,18 @@ namespace Arena.Game
             if (_material != null)
             {
                 float k = t <= FadeStart ? 1f : 1f - (t - FadeStart) / Mathf.Max(0.01f, 1f - FadeStart);
-                var c = _material.color;
+                var c = _color;
                 c.a = _alpha * k;
                 _material.color = c;
             }
-            if (_age >= Life) Destroy(gameObject);
+            if (_age < Life) return;
+            if (_owner != null) _owner.Return(this);
+            else VfxPool.Return(this);
         }
 
         private void OnDestroy()
         {
-            // Materiais compartilhados entre peças do rastro são destruídos uma vez só (Destroy ignora repetição).
+            // Só quando a peça sai de vez (cena recarregada ou campeão removido): o material vai junto.
             if (_material != null) Destroy(_material);
         }
     }
