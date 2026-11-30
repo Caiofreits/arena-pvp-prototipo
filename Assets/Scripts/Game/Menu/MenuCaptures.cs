@@ -140,7 +140,17 @@ namespace Arena.Game
             var match = MatchManager.Instance;
             if (match != null && match.State != null)
             {
-                // Abates de mentira só para fechar a partida e mostrar o fim.
+                // Números de mentira só para fechar a partida e mostrar o fim com um placar plausível.
+                for (int i = 0; i < match.Champions.Count; i++)
+                {
+                    var c = match.Champions[i];
+                    if (c == null) continue;
+                    bool blue = c.Team == 0;
+                    c.Kills = blue ? 6 - i % 3 * 2 : 2 + i % 3;
+                    c.Deaths = blue ? 2 + i % 2 : 5 - i % 3;
+                    c.AssistCount = 3 + (i * 2) % 5;
+                    c.DamageDealtToHeroes = (blue ? 9000f : 6500f) + i * 850f;
+                }
                 for (int i = 0; i < 60 && match.State.Phase != MatchPhase.Ended; i++) match.State.RegisterKill(i % 4 == 3 ? 1 : 0);
                 yield return Shot("17-fim-de-partida", 2.5f);
             }

@@ -40,6 +40,12 @@ namespace Arena.Game
         private bool _hudEditing;
         private bool _inMatch;
 
+        /// <summary>
+        /// A tela de fim de partida está aberta. O minimapa e os números de dano são desenhados em OnGUI, que fica por
+        /// cima do Canvas; eles consultam isto para não aparecer sobre o resultado.
+        /// </summary>
+        public static bool EndScreenOpen;
+
         // Confirmação dentro da própria tela (o celular não tem janela de diálogo).
         private Image _confirm;
         private Text _confirmTitle, _confirmBody;
@@ -180,6 +186,7 @@ namespace Arena.Game
         public void EnterMatch()
         {
             _inMatch = true;
+            EndScreenOpen = false;
             for (int i = _stack.Count - 1; i >= 0; i--) _stack[i].Hide();
             _stack.Clear();
             _canvas.enabled = false;
@@ -189,6 +196,7 @@ namespace Arena.Game
         public void ShowEnd()
         {
             if (MenuSession.Tutorial) return;
+            EndScreenOpen = true;
             _canvas.enabled = true;
             ShowRoot<EndScreen>();
         }
@@ -198,6 +206,7 @@ namespace Arena.Game
         {
             MenuSession.ReturnToLobby = toLobby;
             MenuSession.Tutorial = false;
+            EndScreenOpen = false;
             Time.timeScale = 1f;
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }

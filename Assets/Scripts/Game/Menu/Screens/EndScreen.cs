@@ -122,7 +122,7 @@ namespace Arena.Game
             int xp = r != null ? r.xp : 0;
             bool up = level > AccountStore.LevelBeforeLastMatch && AccountStore.LevelBeforeLastMatch > 0;
             _level.text = (up ? "<color=#5CCB8A><b>Subiu para o nível " + level + "!</b></color>" : "Nível " + level) +
-                          "  <color=#98A3BA>+" + xp + " de experiência</color>";
+                          "  <color=#98A3BA>+" + xp + " XP</color>";
             MenuKit.SetBar(_xpFill, (float)AccountLevelRules.XpIntoLevel(a.xp) / AccountLevelRules.XpToNext(level));
 
             bool ranked = MenuSession.Queue == QueueKind.Ranqueada && r != null;
