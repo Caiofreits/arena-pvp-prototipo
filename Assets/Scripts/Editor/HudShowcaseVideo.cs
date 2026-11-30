@@ -73,7 +73,7 @@ namespace Arena.EditorTools
         /// Põe a janela Game numa resolução fixa (a Unity não tem API pública para isso; usa a mesma lista do menu de
         /// tamanhos da janela). Se falhar, segue com o tamanho atual da janela.
         /// </summary>
-        private static void SetGameViewSize(int width, int height)
+        internal static void SetGameViewSize(int width, int height)
         {
             try
             {
