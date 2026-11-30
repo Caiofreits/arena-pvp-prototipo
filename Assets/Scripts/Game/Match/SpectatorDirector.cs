@@ -159,7 +159,7 @@ namespace Arena.Game
                 Vector3 wanted = focus + new Vector3(0f, Mathf.Sin(pitch) * distance, -Mathf.Cos(pitch) * distance);
                 _cam.transform.position = f == 0 ? wanted : Vector3.Lerp(_cam.transform.position, wanted, 0.05f);
                 _cam.transform.rotation = Quaternion.Euler(62f, 0f, 0f);
-                SetCaption(label + "   ·   " + Score());
+                SetCaption(label + "   |   " + Score());
                 yield return CaptureFrame();
             }
             RenderSettings.fog = true;
@@ -182,10 +182,10 @@ namespace Arena.Game
             {
                 if (f % 10 == 0)
                 {
-                    string team = c.Team == 0 ? "time azul" : "time vermelho";
-                    string what = c.IsDead ? "morto, renascendo" : Fighting(c) ? "luta" : "farm";
-                    SetCaption("Visão de " + c.Nickname + " · " + c.Data.name.Split(',')[0] + " (" + team + ", nível " + c.Level + ") · " +
-                               what + "   ·   " + Score());
+                    // Curta para caber na largura do vídeo: nome, time, nível, o que está fazendo e o placar.
+                    string team = c.Team == 0 ? "azul" : "vermelho";
+                    string what = c.IsDead ? "renascendo" : Fighting(c) ? "LUTA" : "farm";
+                    SetCaption("Visão de " + ShortName(c) + " (" + team + ", nv " + c.Level + ") · " + what + "   |   " + Score());
                 }
                 yield return CaptureFrame();
             }
@@ -285,12 +285,20 @@ namespace Arena.Game
             return alive > 0 ? sum / alive : Vector3.zero;
         }
 
+        /// <summary>Primeiro nome do campeão (antes do espaço ou da vírgula): "Thessa Sangue-Arcano" vira "Thessa".</summary>
+        private static string ShortName(Champion c)
+        {
+            string name = c.Data.name;
+            int cut = name.IndexOfAny(new[] { ' ', ',' });
+            return cut > 0 ? name.Substring(0, cut) : name;
+        }
+
         private static string Score()
         {
             var m = MatchManager.Instance;
             if (m == null || m.State == null) return "";
             int s = Mathf.CeilToInt(m.State.Elapsed);
-            return "azul " + m.State.Kills(0) + " x " + m.State.Kills(1) + " vermelho   ·   " + (s / 60) + ":" + (s % 60).ToString("00");
+            return "azul " + m.State.Kills(0) + " x " + m.State.Kills(1) + " vermelho · " + (s / 60) + ":" + (s % 60).ToString("00");
         }
 
         // ---------- visual do vídeo ----------
@@ -329,7 +337,7 @@ namespace Arena.Game
             _caption.font = font;
             textGo.GetComponent<MeshRenderer>().sharedMaterial = font.material;
             _caption.fontSize = 64;
-            _caption.characterSize = 0.0042f;
+            _caption.characterSize = 0.0036f;
             _caption.anchor = TextAnchor.MiddleCenter;
             _caption.alignment = TextAlignment.Center;
             _caption.color = Color.white;
