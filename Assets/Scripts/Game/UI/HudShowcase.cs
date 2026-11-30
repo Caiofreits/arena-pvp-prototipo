@@ -31,7 +31,7 @@ namespace Arena.Game
         private GUIStyle _captionStyle;
         private float _lastHeroDamage, _lastFightTime = -100f, _lastCastTime = -100f;
         private readonly float[] _lastCooldown = new float[3];
-        private bool _allyShot;
+        private bool _allyShot, _lockShot;
 
         /// <summary>O editor pediu a apresentação? Devolve a pasta de trabalho (os quadros) e a das capturas.</summary>
         public static bool Requested(out string work)
@@ -87,23 +87,32 @@ namespace Arena.Game
 
             // Vídeo, parte 1: farm (habilidades nos mobs).
             yield return WaitFor(Farming, 90f);
-            yield return Record(10f, "Farm: Hab 1, Hab 2 e ataque básico nos mobs (o número no botão é a recarga)");
+            yield return Record(14f, "Farm: Hab 1, Hab 2 e ataque básico nos mobs");
 
             // Vídeo, parte 2: luta (trava no inimigo, habilidades e especial).
             yield return WaitFor(Fighting, 240f);
             LockNearestEnemy();
-            yield return Record(6f, "Luta: tocar no inimigo trava a mira (anel vermelho)");
-            yield return Shot("05-trava-de-mira");
-            yield return Record(8f, "Luta: habilidades e especial no alvo travado");
+            yield return Record(7f, "Luta: tocar no inimigo trava a mira (anel vermelho)");
+            yield return Record(9f, "Luta: habilidades e especial no alvo travado");
 
             // Parte 3: mais farm e mais uma luta, se acontecer.
             yield return WaitFor(Farming, 60f);
-            yield return Record(8f, "Farm de novo: os botões apagados estão em recarga");
-            yield return WaitFor(Fighting, 180f);
+            yield return Record(10f, "Farm: botão apagado = habilidade em recarga");
+            yield return WaitFor(Fighting, 240f);
             if (Fighting())
             {
                 LockNearestEnemy();
-                yield return Record(10f, "Outra luta, com a trava de mira");
+                yield return Record(12f, "Outra luta, com a trava de mira");
+            }
+            // A captura da trava só vale com o jogador vivo e o anel no alvo; se ainda não saiu, tenta mais uma luta.
+            if (!_lockShot)
+            {
+                yield return WaitFor(Fighting, 180f);
+                if (Fighting())
+                {
+                    LockNearestEnemy();
+                    yield return Record(8f, "Luta: anel vermelho no alvo travado");
+                }
             }
 
             // Mais capturas: atributos e item aberto, visão livre.
@@ -232,6 +241,17 @@ namespace Arena.Game
                 Track();
                 var tex = ScreenCapture.CaptureScreenshotAsTexture();
                 File.WriteAllBytes(Path.Combine(_framesFolder, _frame.ToString("00000") + ".jpg"), tex.EncodeToJPG(88));
+                // Capturas que dependem do momento saem do próprio quadro do vídeo (sem a legenda não dá; fica com ela).
+                if (!_lockShot && f > Fps && !_player.IsDead && _player.LockedTarget != null)
+                {
+                    _lockShot = true;
+                    File.WriteAllBytes(Path.Combine(_shotsFolder, "05-trava-de-mira.png"), tex.EncodeToPNG());
+                }
+                if (!_allyShot && AllyDead())
+                {
+                    _allyShot = true;
+                    File.WriteAllBytes(Path.Combine(_shotsFolder, "09-aliado-renascendo.png"), tex.EncodeToPNG());
+                }
                 Destroy(tex);
                 _frame++;
             }
@@ -260,11 +280,12 @@ namespace Arena.Game
             {
                 _captionStyle = new GUIStyle(GUI.skin.label)
                 {
-                    fontSize = Mathf.RoundToInt(18 * s), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter,
+                    fontSize = Mathf.RoundToInt(16 * s), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter,
                 };
                 _captionStyle.normal.textColor = new Color(1f, 0.9f, 0.5f);
             }
-            var r = new Rect(Screen.width / 2f - 360 * s, 62 * s, 720 * s, 32 * s);
+            // Embaixo, acima da barra de itens: no alto ela cobria os botões de voz e chat.
+            var r = new Rect(Screen.width / 2f - 250 * s, Screen.height - 176 * s, 500 * s, 30 * s);
             var old = GUI.color;
             GUI.color = new Color(0f, 0f, 0f, 0.6f);
             GUI.DrawTexture(r, Texture2D.whiteTexture);

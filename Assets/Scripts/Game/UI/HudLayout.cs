@@ -74,7 +74,7 @@ namespace Arena.Game
             new Def { Name = "Hab 2", Anchor = BottomRight, Offset = new Vector2(-292f, -258f), Size = new Vector2(104f, 104f), Opacity = 0.7f },
             new Def { Name = "Especial", Anchor = BottomRight, Offset = new Vector2(-160f, -312f), Size = new Vector2(104f, 104f), Opacity = 0.7f },
             new Def { Name = "Frasco", Anchor = BottomRight, Offset = new Vector2(-50f, -250f), Size = new Vector2(76f, 76f), Opacity = 0.7f },
-            new Def { Name = "Abrir baú", Anchor = BottomRight, Offset = new Vector2(-470f, -110f), Size = new Vector2(100f, 100f), Opacity = 0.8f },
+            new Def { Name = "Abrir baú", Anchor = BottomRight, Offset = new Vector2(-470f, -230f), Size = new Vector2(100f, 100f), Opacity = 0.8f },
             new Def { Name = "Trocar alvo", Anchor = BottomRight, Offset = new Vector2(-46f, -48f), Size = new Vector2(64f, 64f), Opacity = 0.7f },
         };
 
