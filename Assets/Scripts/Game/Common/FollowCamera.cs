@@ -1,21 +1,18 @@
 using UnityEngine;
-#if ARENA_INPUT_SYSTEM
-using UnityEngine.InputSystem;
-#endif
 
 namespace Arena.Game
 {
     /// <summary>
     /// Câmera fixa em três quartos seguindo o jogador (GDD, Requisitos técnicos).
-    /// Olha um pouco à frente para onde o jogador anda (mais espaço para ver quem vem) e tem 3 níveis de zoom
-    /// (botão "Zoom" ao lado do placar ou tecla Z). O padrão é o médio.
+    /// Olha um pouco à frente para onde o jogador anda (mais espaço para ver quem vem). Uma distância só, a mais
+    /// afastada (Caio, 29/11: sai o botão de zoom e os níveis perto/médio).
     /// Visão isométrica (Caio, 29/11): lente fechada (34°) vista de mais longe e inclinação de 55°, então o mapa
     /// quase não distorce com a perspectiva e a tela mostra além dos 12 m de visão, onde a névoa de guerra aparece.
     /// </summary>
     public sealed class FollowCamera : MonoBehaviour
     {
         public Transform Target;
-        /// <summary>Deslocamento atual (muda com o zoom).</summary>
+        /// <summary>Deslocamento da câmera até o jogador.</summary>
         public Vector3 Offset = DefaultOffset;
         public float Smooth = 8f;
         /// <summary>Quanto a câmera adianta na direção do movimento, em metros.</summary>
@@ -25,8 +22,8 @@ namespace Arena.Game
         public const float FieldOfView = 34f;
         /// <summary>Inclinação da câmera em relação ao chão.</summary>
         public const float PitchDegrees = 55f;
-        /// <summary>Distância até o jogador em cada zoom (perto, médio, longe).</summary>
-        public static readonly float[] ZoomDistances = { 32f, 38f, 45f };
+        /// <summary>Distância até o jogador (era o zoom "longe").</summary>
+        public const float Distance = 45f;
         /// <summary>Distância da câmera antiga (60°, a 20 m): a névoa de distância dos mapas foi ajustada para ela.</summary>
         private const float OldDistance = 20f;
 
@@ -36,20 +33,11 @@ namespace Arena.Game
             return new Vector3(0f, Mathf.Sin(pitch) * distance, -Mathf.Cos(pitch) * distance);
         }
 
-        /// <summary>Deslocamento do zoom médio (o padrão).</summary>
-        public static Vector3 DefaultOffset => OffsetFor(ZoomDistances[1]);
+        public static Vector3 DefaultOffset => OffsetFor(Distance);
 
         /// <summary>Quanto empurrar a névoa de distância do mapa para a câmera mais afastada não lavar a cena.</summary>
-        public static float FogDistanceOffset => ZoomDistances[1] - OldDistance;
+        public static float FogDistanceOffset => Distance - OldDistance;
 
-        private static readonly Vector3[] ZoomLevels =
-        {
-            OffsetFor(ZoomDistances[0]),
-            OffsetFor(ZoomDistances[1]),
-            OffsetFor(ZoomDistances[2]),
-        };
-
-        private int _zoom = 1;
         private Vector3 _lastTargetPosition;
         private Vector3 _lead;
         private bool _hasLast;
@@ -57,7 +45,6 @@ namespace Arena.Game
         private void LateUpdate()
         {
             if (Target == null) return;
-            if (ZoomPressed()) CycleZoom();
 
             float dt = Mathf.Max(Time.unscaledDeltaTime, 0.0001f);
             // Salto grande num quadro (renascer, teleporte longo): a câmera vai junto na hora, sem atravessar o mapa.
@@ -98,9 +85,6 @@ namespace Arena.Game
         private static FollowCamera _active;
 
         private const float SnapDistance = 6f;
-        private static readonly string[] ZoomNames = { "Zoom: perto", "Zoom: médio", "Zoom: longe" };
-        private GUIStyle _zoomStyle;
-        private int _zoomStyleHeight;
 
         private void OnEnable()
         {
@@ -139,34 +123,6 @@ namespace Arena.Game
             float distance = Vector3.Distance(_active.Target.position, where);
             float falloff = Mathf.Clamp01(1f - (distance - 4f) / 14f);
             _active._shake = Mathf.Clamp01(Mathf.Max(_active._shake, amount * falloff));
-        }
-
-        private void CycleZoom()
-        {
-            _zoom = (_zoom + 1) % ZoomLevels.Length;
-            Offset = ZoomLevels[_zoom];
-        }
-
-        private static bool ZoomPressed()
-        {
-#if ARENA_INPUT_SYSTEM
-            return Keyboard.current != null && Keyboard.current.zKey.wasPressedThisFrame;
-#else
-            return Input.GetKeyDown(KeyCode.Z);
-#endif
-        }
-
-        private void OnGUI()
-        {
-            if (Target == null) return;
-            float s = Screen.height / 720f;
-            // Estilo criado uma vez (e de novo só se a tela mudar de tamanho): o OnGUI roda várias vezes por quadro.
-            if (_zoomStyle == null || _zoomStyleHeight != Screen.height)
-            {
-                _zoomStyle = new GUIStyle(GUI.skin.button) { fontSize = Mathf.RoundToInt(16 * s) };
-                _zoomStyleHeight = Screen.height;
-            }
-            if (GUI.Button(new Rect(Screen.width / 2f + 180 * s, 8 * s, 140 * s, 40 * s), ZoomNames[_zoom], _zoomStyle)) CycleZoom();
         }
     }
 }

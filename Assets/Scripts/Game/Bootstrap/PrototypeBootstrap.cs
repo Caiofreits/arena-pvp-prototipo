@@ -6,14 +6,18 @@ using UnityEngine;
 namespace Arena.Game
 {
     /// <summary>
-    /// Monta o protótipo 1x1 inteiro por código: arena do tamanho do modo (120 x 60 m no 1x1; dá para ver a de
-    /// 160 x 80 m pelo botão de teste no menu), lojas, acampamentos, grupos soltos de mobs, o jogador e um bot. Basta uma cena vazia com este componente
+    /// Monta o protótipo inteiro por código: arena do tamanho do modo (120 x 60 m no 1x1 e 2x2, 160 x 80 m do 3x3 ao 5x5),
+    /// lojas, acampamentos, grupos soltos de mobs, o jogador e bots nas outras vagas dos dois times. Basta uma cena vazia com este componente
     /// (menu Arena > Criar cena do protótipo). O cenário de cada mapa vem de <see cref="ArenaMapBuilder"/>.
     /// </summary>
     public sealed class PrototypeBootstrap : MonoBehaviour
     {
-        /// <summary>Jogadores por time no protótipo (1x1). Decide o tamanho da arena e o gold por mob.</summary>
-        public const int PlayersPerTeam = 1;
+        /// <summary>
+        /// Modo escolhido no menu (1x1, 2x2, 3x3 ou personalizada até 5x5). Estático para continuar escolhido ao voltar
+        /// ao menu depois da partida. Decide o tamanho da arena, o gold por mob, a meta de abates e quantos bots entram.
+        /// </summary>
+        public static MatchSetup Setup = MatchSetup.For(MatchMode.Duelo1x1);
+        private static int PlayersPerTeam => Setup.PlayersPerTeam;
 
         [Tooltip("Taxa de quadros alvo. O GDD pede 60 por padrão e 120 como opção.")]
         public int TargetFrameRate = 60;
@@ -22,8 +26,6 @@ namespace Arena.Game
         private bool _started;
         private Transform _world;
         private int _mapIndex;
-        /// <summary>Teste: mostra a arena grande (3x3 a 5x5) mesmo no 1x1.</summary>
-        private bool _largeArena;
         // Com 30 personagens a loja mostra uma página de cartões por vez.
         private const int CardsPerPage = 4;
         private int _page;
@@ -53,7 +55,7 @@ namespace Arena.Game
             var button = new GUIStyle(GUI.skin.button) { fontSize = Mathf.RoundToInt(18 * s), fontStyle = FontStyle.Bold };
             var profile = ProfileStore.Current;
 
-            GUI.Label(new Rect(0, 20 * s, Screen.width, 44 * s), "Arena PvP: protótipo 1x1", title);
+            GUI.Label(new Rect(0, 20 * s, Screen.width, 44 * s), "Arena PvP: protótipo " + Setup.Label, title);
             string shopTitle = PageCount > 1 ? "Loja de personagens  ·  página " + (_page + 1) + " de " + PageCount : "Loja de personagens";
             GUI.Label(new Rect(0, 62 * s, Screen.width, 30 * s), shopTitle, new GUIStyle(title) { fontSize = Mathf.RoundToInt(20 * s) });
             var money = new GUIStyle(title) { fontSize = Mathf.RoundToInt(20 * s), alignment = TextAnchor.MiddleRight };
@@ -143,18 +145,71 @@ namespace Arena.Game
             if (GUI.Button(new Rect(546 * s, Screen.height - 40 * s, 190 * s, 30 * s),
                     "Teste: todos liberados: " + (ProfileStore.UnlockAllForTesting ? "Sim" : "Não"), testStyle))
                 ProfileStore.ToggleUnlockAllForTesting();
-            // Tamanho da arena: o 1x1 usa a pequena; este botão mostra a grande (a dos modos 3x3 a 5x5) para teste.
-            string arenaLabel = "Arena: " + ArenaLayout.Length + " x " + ArenaLayout.Width + (ArenaLayout.Size == ArenaSize.Grande ? " (3x3+)" : " (1x1, 2x2)");
-            if (GUI.Button(new Rect(328 * s, Screen.height - 40 * s, 210 * s, 30 * s), arenaLabel, testStyle))
-            {
-                _largeArena = !_largeArena;
-                ArenaLayout.Configure(_largeArena ? ArenaSize.Grande : ArenaSizeRules.ForPlayersPerTeam(PlayersPerTeam));
-                BuildWorld();
-            }
+            DrawModePicker(s, gap);
+
             // Perfil de gráficos do URP (Leve: sem sombra; Alto: sombra do sol e MSAA). Fica salvo no aparelho.
             if (GUI.Button(new Rect(Screen.width - 182 * s, Screen.height - 40 * s, 170 * s, 30 * s),
                     "Gráficos: " + (RenderProfiles.High ? "Alto" : "Leve"), testStyle))
                 RenderProfiles.Toggle();
+        }
+
+        // ---------- escolha do modo: 1x1, 2x2, 3x3 ou personalizada (1 a 5 por time, tempo e meta) ----------
+
+        private void DrawModePicker(float s, float gap)
+        {
+            var style = new GUIStyle(GUI.skin.button) { fontSize = Mathf.RoundToInt(15 * s), fontStyle = FontStyle.Bold };
+            var label = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(14 * s), alignment = TextAnchor.MiddleCenter };
+            label.normal.textColor = Color.white;
+            var modes = (MatchMode[])System.Enum.GetValues(typeof(MatchMode));
+            float bw = 120 * s, bh = 34 * s, y = 598 * s;
+            bool custom = Setup.Mode == MatchMode.Personalizada;
+            float customWidth = custom ? 3 * (150 * s + gap) : 0f;
+            float x = Screen.width / 2f - (modes.Length * (bw + gap) + customWidth) / 2f;
+            foreach (var mode in modes)
+            {
+                string name = mode == MatchMode.Personalizada ? "Personalizada" : MatchSetup.PlayersFor(mode) + "x" + MatchSetup.PlayersFor(mode);
+                if (GUI.Button(new Rect(x, y, bw, bh), (Setup.Mode == mode ? "» " : "") + name, style) && Setup.Mode != mode)
+                    ChangeSetup(mode == MatchMode.Personalizada
+                        ? MatchSetup.Custom(Setup.PlayersPerTeam, Setup.Minutes, Setup.KillTarget)
+                        : MatchSetup.For(mode));
+                x += bw + gap;
+            }
+            if (custom)
+            {
+                int players = Stepper(ref x, y, s, gap, Setup.PlayersPerTeam + "x" + Setup.PlayersPerTeam, label, style);
+                int minutes = Stepper(ref x, y, s, gap, Setup.Minutes + " min", label, style);
+                int target = Stepper(ref x, y, s, gap, "meta " + Setup.KillTarget, label, style);
+                if (players != 0 || minutes != 0 || target != 0)
+                {
+                    int newPlayers = Setup.PlayersPerTeam + players;
+                    // Ao mudar o tamanho do time, a meta vai junto para o padrão do novo tamanho.
+                    int newTarget = players != 0 ? MatchSetup.DefaultKillTarget(newPlayers) : Setup.KillTarget + target * MatchSetup.KillTargetStep;
+                    ChangeSetup(MatchSetup.Custom(newPlayers, Setup.Minutes + minutes, newTarget));
+                }
+            }
+            GUI.Label(new Rect(0, y + bh, Screen.width, 22 * s),
+                Setup.Label + ": " + Setup.Minutes + " min ou " + Setup.KillTarget + " abates do time  ·  vagas sem jogador ficam com bots", label);
+        }
+
+        /// <returns>−1, 0 ou +1 conforme o botão apertado.</returns>
+        private static int Stepper(ref float x, float y, float s, float gap, string text, GUIStyle label, GUIStyle button)
+        {
+            float b = 30 * s, h = 34 * s;
+            int delta = 0;
+            if (GUI.Button(new Rect(x, y, b, h), "-", button)) delta = -1;
+            GUI.Label(new Rect(x + b, y, 90 * s, h), text, label);
+            if (GUI.Button(new Rect(x + b + 90 * s, y, b, h), "+", button)) delta = 1;
+            x += 150 * s + gap;
+            return delta;
+        }
+
+        private void ChangeSetup(MatchSetup setup)
+        {
+            bool resize = setup.ArenaSize != Setup.ArenaSize;
+            Setup = setup;
+            if (!resize) return;
+            ArenaLayout.Configure(setup.ArenaSize);
+            BuildWorld();
         }
 
         // ---------- vitrine da loja: cada personagem num pedestal, longe do mapa, filmado numa textura ----------
@@ -252,7 +307,12 @@ namespace Arena.Game
             _previews = null;
         }
 
-        private void StartMatch(ChampionData playerChoice)
+        /// <summary>
+        /// Começa a partida no modo de <see cref="Setup"/>: o jogador na primeira vaga do time azul e bots nas outras
+        /// vagas (aliados no azul, inimigos no vermelho), todos com personagens diferentes. Público para a simulação
+        /// de teste, que também põe um bot no lugar do jogador.
+        /// </summary>
+        public Champion StartMatch(ChampionData playerChoice)
         {
             _started = true;
             DestroyPreviews();
@@ -261,26 +321,55 @@ namespace Arena.Game
             MatchManager.LocalTeam = 0;
             foreach (var shop in FindObjectsByType<ShopStation>(FindObjectsSortMode.None)) manager.RegisterShop(shop);
 
-            // O bot pega um personagem diferente do jogador.
+            // Os bots pegam personagens diferentes do jogador e entre si (30 personagens dão para 10 vagas).
             var options = new List<ChampionData>(_db.ChampionOrder);
             options.Remove(playerChoice);
-            var botChoice = options[Random.Range(0, options.Count)];
+            _unusedChampions = options;
 
-            var player = SpawnChampion(playerChoice, 0, SpawnBlue, true);
-            var bot = SpawnChampion(botChoice, 1, SpawnRed, false);
-            player.Nickname = ProfileStore.Nickname;
-            bot.Nickname = "Bot";
-            bot.gameObject.AddComponent<SimpleBot>();
-            manager.Register(player);
-            manager.Register(bot);
+            Champion player = null;
+            for (int team = 0; team < MatchSetup.TeamCount; team++)
+            {
+                var slots = MatchSetup.SpawnSlots(team == 0 ? ArenaLayout.Data.SpawnBlue : ArenaLayout.Data.SpawnRed, PlayersPerTeam);
+                for (int i = 0; i < slots.Length; i++)
+                {
+                    bool local = team == 0 && i == 0;
+                    ChampionData data;
+                    if (local) data = playerChoice;
+                    else
+                    {
+                        data = TakeUnusedChampion();
+                    }
+                    var c = SpawnChampion(data, team, new Vector3(slots[i].X, 0f, slots[i].Z), local);
+                    if (local)
+                    {
+                        player = c;
+                        c.Nickname = ProfileStore.Nickname;
+                    }
+                    else
+                    {
+                        // "Bot" no 1x1 (como antes); nos times, aliado ou inimigo com número.
+                        c.Nickname = PlayersPerTeam == 1 ? "Bot" : (team == 0 ? "Bot aliado " : "Bot inimigo ") + (team == 0 ? i : i + 1);
+                        c.gameObject.AddComponent<SimpleBot>();
+                    }
+                    manager.Register(c);
+                }
+            }
 
             var controls = player.gameObject.AddComponent<PlayerControls>();
             controls.Target = player;
             var hud = new GameObject("HUD").AddComponent<Hud>();
             hud.Player = player;
             hud.Controls = controls;
+            _hud = hud;
             // Minimapa abaixo do inventário, com a névoa e a visão compartilhada do time (Caio, 29/11).
-            hud.gameObject.AddComponent<Minimap>().Player = player;
+            _minimap = hud.gameObject.AddComponent<Minimap>();
+            _minimap.Player = player;
+
+            // Quem cai e não volta é trocado por um bot (Caio, 29/11). Por enquanto só a vaga deste aparelho; no
+            // online cada jogador terá a sua (o servidor chama Disconnect/Reconnect).
+            manager.AddSeat(player, true);
+            manager.SpawnReplacementBot = SpawnReplacementBot;
+            manager.SeatChanged += OnSeatChanged;
 
             var cam = Camera.main;
             if (cam == null)
@@ -294,9 +383,59 @@ namespace Arena.Game
             cam.transform.position = player.transform.position + follow.Offset;
 
             manager.MobGoldMultiplier = MobGoldMultiplier(ArenaLayout.Size, PlayersPerTeam);
-            manager.Begin(MatchRules.Prototype1v1());
+            manager.Begin(Setup.ToRules(), Setup.Label);
             // Névoa de guerra na tela: o que o time do jogador não enxerga fica escuro (Caio, 29/11).
             FogOfWar.Create(_world, player.Team);
+            return player;
+        }
+
+        private List<ChampionData> _unusedChampions;
+        private Hud _hud;
+        private Minimap _minimap;
+        private int _replacements;
+
+        private ChampionData TakeUnusedChampion()
+        {
+            int pick = Random.Range(0, _unusedChampions.Count);
+            var data = _unusedChampions[pick];
+            _unusedChampions.RemoveAt(pick);
+            return data;
+        }
+
+        private Champion SpawnReplacementBot(int team, Vector3 spawn)
+        {
+            var bot = SpawnChampion(TakeUnusedChampion(), team, spawn, false);
+            bot.Nickname = "Bot substituto " + (++_replacements);
+            bot.gameObject.AddComponent<SimpleBot>();
+            return bot;
+        }
+
+        /// <summary>
+        /// A vaga deste aparelho mudou de personagem (o bot entrou no lugar) ou o jogador voltou: a tela passa a seguir
+        /// o personagem da vaga, e os controles vão para ele quando o jogador está de volta.
+        /// </summary>
+        private void OnSeatChanged(MatchManager.Seat seat, Champion old, Champion current)
+        {
+            if (!seat.Local || current == null) return;
+            bool playing = seat.Rule.Control == SeatControl.Jogador;
+            if (old != null) old.SetLocalPlayer(false);
+            current.SetLocalPlayer(playing);
+            var controls = current.GetComponent<PlayerControls>();
+            if (playing && controls == null) controls = current.gameObject.AddComponent<PlayerControls>();
+            if (controls != null)
+            {
+                controls.Target = current;
+                controls.enabled = playing;
+            }
+            if (_hud != null)
+            {
+                _hud.Player = current;
+                _hud.Controls = controls;
+            }
+            if (_minimap != null) _minimap.Player = current;
+            var follow = Camera.main != null ? Camera.main.GetComponent<FollowCamera>() : null;
+            if (follow != null) follow.Target = current.transform;
+            FollowCamera.SnapToTarget();
         }
 
         /// <summary>Gold por mob ajustado ao tamanho e ao modo (regra no Core), com os números de mobs.json.</summary>

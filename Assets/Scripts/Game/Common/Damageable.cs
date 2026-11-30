@@ -121,6 +121,8 @@ namespace Arena.Game
                     Kind = DamageKind.Bleed,
                     Type = DamageType.True,
                 });
+                // O sangramento pode matar: Die limpa a lista, então não há mais o que tirar.
+                if (IsDead || i >= _bleeds.Count) break;
                 if (b.TimeLeft <= 0f) _bleeds.RemoveAt(i);
             }
         }
@@ -198,6 +200,9 @@ namespace Arena.Game
         {
             float delta = newMax - MaxHealth;
             MaxHealth = newMax;
+            // Morto continua morto: subir de nível com XP de assistência durante o renascimento (comum nos times)
+            // dava vida ao corpo e o deixava "vivo" com o controle de movimento desligado.
+            if (Health <= 0f) return;
             Health = Mathf.Clamp(Health + Mathf.Max(0f, delta), 0f, MaxHealth);
         }
     }
