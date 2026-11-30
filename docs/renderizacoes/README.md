@@ -9,6 +9,7 @@ Todos os protótipos de renderização do jogo ficam aqui, cada tipo na sua subp
 | `itens/` | Prévia dos ícones dos itens. |
 | `personagens/<classe>/<id>.jpg` | Modelo 3D de cada personagem, de frente e de três quartos. Classes: `berserker`, `assassino`, `mago` e `mistos` (classe dupla). |
 | `personagens/elenco.jpg` | Os 30 personagens de frente, na ordem da tela de escolha. `antes/elenco.jpg` guarda a versão anterior, com o corpo-base sem detalhes. |
+| `videos/espectador-3x3.mp4` | Vídeo de espectador de uma partida 3x3 só com bots (101 s): visão de cima sem névoa, alternada com a visão de cada campeão no farm e nas lutas, com legenda. `espectador-3x3-legendas.txt` traz o quadro em que cada legenda começa. Gerado por **Arena > Gravar vídeo de espectador 3x3** (ou `-executeMethod Arena.EditorTools.SpectatorVideo.Record`, sem `-batchmode`). |
 
 Mapas: `brasa_fria` (Ruínas da Brasa Fria), `bosque_do_veu` (Bosque do Véu), `cidadela_partida` (Cidadela Partida).
 
