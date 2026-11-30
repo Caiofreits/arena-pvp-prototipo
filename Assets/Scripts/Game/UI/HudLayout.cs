@@ -60,7 +60,7 @@ namespace Arena.Game
 
         private static readonly Def[] Defaults =
         {
-            new Def { Name = "Avisos de abates", Anchor = TopCenter, Offset = new Vector2(-335f, 50f), Size = new Vector2(300f, 84f), Opacity = 1f },
+            new Def { Name = "Avisos de abates", Anchor = TopCenter, Offset = new Vector2(-405f, 50f), Size = new Vector2(440f, 84f), Opacity = 1f },
             new Def { Name = "Placar", Anchor = TopCenter, Offset = new Vector2(0f, 30f), Size = new Vector2(340f, 44f), Opacity = 1f },
             new Def { Name = "Visão, voz e chat", Anchor = TopRight, Offset = new Vector2(-341f, 96f), Size = new Vector2(170f, 168f), Opacity = 0.9f },
             new Def { Name = "Minimapa", Anchor = TopRight, Offset = new Vector2(-127f, 70f), Size = new Vector2(230f, 115f), Opacity = 1f },
