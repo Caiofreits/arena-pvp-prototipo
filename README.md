@@ -104,7 +104,7 @@ Assets/
   Tests/EditMode/      Testes das regras
 docs/REDE.md           Plano de integração com o Photon Fusion
 docs/CRIAR-PERSONAGENS.md  Como criar personagens e habilidades novos
-docs/renderizacoes/    Capturas de personagens, mapas, mobs, itens e partidas em time
+docs/renderizacoes/    Capturas de personagens, mapas, mobs, itens, partidas em time, vídeo de espectador e HUD na visão do jogador (Arena > Gravar apresentação do HUD)
 ```
 
 ## Cenário e desempenho
@@ -113,7 +113,7 @@ O cenário inteiro de cada mapa é **uma malha só, com um material só** (1 cha
 
 Na borda sul nada passa de 1,9 m de altura, para não tampar o personagem visto pela câmera.
 
-As regras de visão estão em `Assets/Scripts/Core/Vision/VisionRules.cs` (alcance, distâncias de revelação), com teste. A névoa é recalculada 10 vezes por segundo, com poucos raios, e só esconde heróis inimigos (mobs ficam visíveis).
+As regras de visão estão em `Assets/Scripts/Core/Vision/VisionRules.cs` (alcance, distâncias de revelação), com teste. A névoa é recalculada 10 vezes por segundo, com poucos raios, e esconde os heróis inimigos e os mobs que o time não enxerga (Caio, 30/11); o minimapa só mostra o acampamento quando ele está à vista.
 
 **Se você criou a cena antes desta versão**, rode **Arena > Criar cena do protótipo** de novo. A cena nova deixa a névoa ligada, o que faz a Unity incluir a névoa no build do celular.
 

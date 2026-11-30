@@ -75,7 +75,8 @@ namespace Arena.EditorTools
             if (SessionState.GetBool(QuitKey, false)) EditorApplication.Exit(frames > 0 ? 0 : 1);
         }
 
-        private static int Encode(string framesFolder, string video)
+        /// <summary>Junta os JPG da pasta (em ordem) num MP4 H.264 de 30 quadros por segundo, do tamanho do primeiro quadro.</summary>
+        public static int Encode(string framesFolder, string video)
         {
             var files = Directory.Exists(framesFolder) ? Directory.GetFiles(framesFolder, "*.jpg") : new string[0];
             System.Array.Sort(files, System.StringComparer.Ordinal);
@@ -84,16 +85,19 @@ namespace Arena.EditorTools
                 Debug.LogError("[Vídeo de espectador] Nenhum quadro em " + framesFolder);
                 return 0;
             }
+            var loaded = new Texture2D(2, 2, TextureFormat.RGB24, false);
+            loaded.LoadImage(File.ReadAllBytes(files[0]));
+            // O codificador pede largura e altura pares.
+            int width = loaded.width & ~1, height = loaded.height & ~1;
             var attributes = new VideoTrackAttributes
             {
                 frameRate = new MediaRational(SpectatorDirector.Fps),
-                width = SpectatorDirector.Width,
-                height = SpectatorDirector.Height,
+                width = (uint)width,
+                height = (uint)height,
                 includeAlpha = false,
                 bitRateMode = VideoBitrateMode.Medium,
             };
-            var loaded = new Texture2D(2, 2, TextureFormat.RGB24, false);
-            var frame = new Texture2D(SpectatorDirector.Width, SpectatorDirector.Height, TextureFormat.RGBA32, false);
+            var frame = new Texture2D(width, height, TextureFormat.RGBA32, false);
             try
             {
                 if (File.Exists(video)) File.Delete(video);
@@ -103,7 +107,8 @@ namespace Arena.EditorTools
                     {
                         if (i % 300 == 0) EditorUtility.DisplayProgressBar("Vídeo de espectador", "Montando o MP4", (float)i / files.Length);
                         loaded.LoadImage(File.ReadAllBytes(files[i]));
-                        frame.SetPixels32(loaded.GetPixels32());
+                        if (loaded.width == width && loaded.height == height) frame.SetPixels32(loaded.GetPixels32());
+                        else frame.SetPixels(loaded.GetPixels(0, 0, width, height));
                         frame.Apply(false);
                         encoder.AddFrame(frame);
                     }

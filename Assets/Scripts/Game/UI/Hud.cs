@@ -127,6 +127,17 @@ namespace Arena.Game
         // ---------- placar completo (tab) ----------
 
         private bool _tabOpen;
+
+        // ---------- apresentação do HUD (capturas da HudShowcase) ----------
+
+        /// <summary>Abre ou fecha as janelas do HUD para as capturas da apresentação (não usado no jogo).</summary>
+        public void ShowcasePanels(bool scoreboard, bool chat, bool stats, bool firstItem)
+        {
+            _tabOpen = scoreboard;
+            _chatOpen = chat;
+            _statsExpanded = stats;
+            _inspected = firstItem && Player != null && Player.Inventory.Items.Count > 0 ? Player.Inventory.Items[0] : null;
+        }
         private string _tabTitle = "Placar";
         private float _tabTimer;
         private readonly System.Collections.Generic.Dictionary<Champion, string> _tabLine = new System.Collections.Generic.Dictionary<Champion, string>();
@@ -176,7 +187,7 @@ namespace Arena.Game
             _tabOrder.Clear();
             // O modo, a meta e o multiplicador de gold saíram da barra do topo (esboço) e ficam aqui.
             _tabTitle = "Placar  ·  " + match.ModeLabel + "  ·  meta " + match.State.Rules.KillTarget + " abates  ·  gold x" +
-                        GoldRules.Multiplier(match.State.Elapsed).ToString("0.0") + "  ·  A/M/A = abates / mortes / assistências";
+                        GoldRules.Multiplier(match.State.Elapsed).ToString("0.0") + "  ·  A/M/A = abates/mortes/assist.";
             // Você primeiro, depois seus aliados e por fim os inimigos.
             _tabOrder.Add(Player);
             foreach (var c in match.Champions) if (c != Player && c.Team == Player.Team) _tabOrder.Add(c);
@@ -219,7 +230,8 @@ namespace Arena.Game
             var rect = new Rect(Screen.width / 2f - w / 2f, 74 * S, w, h);
             PlayerControls.BlockedRect = rect;
             Box(rect, new Color(0.03f, 0.03f, 0.07f, 0.92f));
-            GUI.Label(new Rect(rect.x + 14 * S, rect.y + 6 * S, w, 30 * S), _tabTitle, _label);
+            // O título para antes do X de fechar.
+            GUI.Label(new Rect(rect.x + 14 * S, rect.y + 6 * S, w - 72 * S, 30 * S), _tabTitle, _label);
             if (GUI.Button(new Rect(rect.xMax - 44 * S, rect.y + 6 * S, 36 * S, 30 * S), "X", _button)) _tabOpen = false;
 
             float y = rect.y + headerH;
@@ -822,7 +834,8 @@ namespace Arena.Game
                     GUI.Label(new Rect(r.x, r.yMax - 16 * S, r.width - 3 * S, 16 * S), LevelTag(owned.Level), _itemLevel);
             }
             float goldX = x + SlotOrder.Length * (tile + gap);
-            GUI.Label(new Rect(goldX, y, area.xMax - goldX, tile), _goldText, _gold);
+            // Mais alto que o espaço dos itens para as letras de baixo ("g") não serem cortadas.
+            GUI.Label(new Rect(goldX, y - 8 * S, area.xMax - goldX, tile + 16 * S), _goldText, _gold);
             End();
 
             // Janela de detalhes acima dos itens (fecha ao morrer).

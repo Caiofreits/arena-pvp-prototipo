@@ -53,6 +53,8 @@ namespace Arena.Game
         public float JoystickRadius { get; private set; }
         /// <summary>Bloqueia o toque enquanto o painel da loja está sob o dedo.</summary>
         public static Rect BlockedRect;
+        /// <summary>Apresentação do HUD (HudShowcase): não lê toque nem teclado, quem joga é um bot.</summary>
+        public static bool ShowcaseMode;
         /// <summary>Chat aberto no HUD: as teclas vão para o texto, não para o campeão.</summary>
         public static bool KeyboardBlocked;
         /// <summary>Janela aberta pelo HUD (chat, detalhes de item, atributos): também bloqueia toques novos.</summary>
@@ -114,6 +116,12 @@ namespace Arena.Game
             ShopInReach = MatchManager.Instance != null ? MatchManager.Instance.ShopInRange(Target) : null;
             if (OpenShop != null && OpenShop != ShopInReach) OpenShop = null;
             LayoutButtons();
+            // Apresentação do HUD: um bot joga pelo jogador; os botões só aparecem e o anel da trava segue o alvo.
+            if (ShowcaseMode)
+            {
+                UpdateLockRing();
+                return;
+            }
             if (HudLayout.Editing)
             {
                 StopForHudEditing();
