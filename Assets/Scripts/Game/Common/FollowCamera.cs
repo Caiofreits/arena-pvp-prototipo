@@ -57,7 +57,8 @@ namespace Arena.Game
             Vector3 wantedLead = velocity.sqrMagnitude > 0.25f ? Vector3.ClampMagnitude(velocity * 0.4f, LookAhead) : Vector3.zero;
             _lead = Vector3.Lerp(_lead, wantedLead, 1f - Mathf.Exp(-2.5f * dt));
 
-            Vector3 focus = Target.position + _lead;
+            // Visão livre: o jogador arrasta a vista pelo mapa; a câmera segue o campeão de novo ao desligar.
+            Vector3 focus = FreeLook ? Target.position + _freeOffset : Target.position + _lead;
             Vector3 desired = focus + Offset;
             if (!_hasSmooth) { _smoothPosition = transform.position; _hasSmooth = true; }
             _smoothPosition = Vector3.Lerp(_smoothPosition, desired, 1f - Mathf.Exp(-Smooth * dt));
@@ -81,6 +82,33 @@ namespace Arena.Game
 
         private Vector3 _smoothPosition;
         private bool _hasSmooth;
+        private Vector3 _freeOffset;
+        /// <summary>Até onde a visão livre pode se afastar do campeão, em metros.</summary>
+        private const float FreeLookMaxDistance = 45f;
+
+        /// <summary>Visão livre ligada (botão do HUD): arrastar a tela move a vista em vez de seguir o campeão.</summary>
+        public static bool FreeLook { get; private set; }
+
+        public static void SetFreeLook(bool on)
+        {
+            FreeLook = on;
+            if (_active != null) _active._freeOffset = Vector3.zero;
+        }
+
+        /// <summary>Arrasta a vista da visão livre (delta do dedo em pixels): o mapa acompanha o dedo.</summary>
+        public static void Pan(Vector2 screenDelta)
+        {
+            if (!FreeLook || _active == null) return;
+            var t = _active.transform;
+            // Metros de chão por pixel na distância atual; na vertical o chão inclinado rende mais por pixel.
+            float metersPerPixel = 2f * _active.Offset.magnitude * Mathf.Tan(FieldOfView * 0.5f * Mathf.Deg2Rad) / Mathf.Max(1, Screen.height);
+            Vector3 right = t.right;
+            Vector3 forward = t.forward;
+            right.y = 0f;
+            forward.y = 0f;
+            Vector3 move = right.normalized * screenDelta.x + forward.normalized * (screenDelta.y / Mathf.Sin(PitchDegrees * Mathf.Deg2Rad));
+            _active._freeOffset = Vector3.ClampMagnitude(_active._freeOffset - move * metersPerPixel, FreeLookMaxDistance);
+        }
         private float _shake;
         private static FollowCamera _active;
 
@@ -89,6 +117,7 @@ namespace Arena.Game
         private void OnEnable()
         {
             _active = this;
+            FreeLook = false;
             var cam = GetComponent<Camera>();
             if (cam != null)
             {

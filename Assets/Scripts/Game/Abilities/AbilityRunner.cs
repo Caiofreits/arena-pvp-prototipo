@@ -214,7 +214,7 @@ namespace Arena.Game
 
         private static bool TeleportBehind(Champion caster, AbilityData ability, int slot)
         {
-            var target = Combat.NearestEnemy(caster.transform.position, ability.range, caster.Team);
+            var target = caster.AutoTarget(ability.range);
             if (target == null) return false;
             Vector3 targetForward = target.transform.forward;
             targetForward.y = 0f;

@@ -98,6 +98,12 @@ namespace Arena.Game
         /// <summary>Desliga a névoa no shader (o OnDestroy não roda no editor, nas capturas).</summary>
         public static void TurnOff() => Shader.SetGlobalFloat(FogOnId, 0f);
 
+        /// <summary>Liga a névoa de novo (vídeo de espectador: a visão de cima tira, a visão de um campeão põe).</summary>
+        public static void TurnOn()
+        {
+            if (Instance != null && Instance._texture != null) Shader.SetGlobalFloat(FogOnId, 1f);
+        }
+
         private void Update()
         {
             if (_grid == null) return;

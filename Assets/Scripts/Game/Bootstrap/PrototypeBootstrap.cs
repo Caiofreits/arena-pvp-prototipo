@@ -39,15 +39,29 @@ namespace Arena.Game
             QualitySettings.vSyncCount = 0;
             RenderProfiles.ApplySaved();
             Time.timeScale = 1f;
+            // Vídeo de espectador pedido pelo editor (Arena > Gravar vídeo de espectador 3x3): partida 3x3 só com bots.
+            bool spectator = SpectatorDirector.Requested(out string videoFolder);
+            if (spectator) Setup = MatchSetup.For(MatchMode.Trio3x3);
             _db = GameData.Load();
             ArenaLayout.Configure(ArenaSizeRules.ForPlayersPerTeam(PlayersPerTeam));
             BuildWorld();
             BuildPreviews();
+            if (spectator)
+            {
+                var order = _db.ChampionOrder;
+                gameObject.AddComponent<SpectatorDirector>().Begin(this, order[Random.Range(0, order.Count)], videoFolder);
+            }
         }
 
         private void OnGUI()
         {
             if (_started) return;
+            // Configurações: Editar HUD fica só aqui, fora da partida (Caio, 29/11).
+            if (HudEditor.IsOpen)
+            {
+                HudEditor.Draw();
+                return;
+            }
             float s = Screen.height / 720f;
             var title = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(30 * s), alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
             title.normal.textColor = Color.white;
@@ -151,6 +165,9 @@ namespace Arena.Game
             if (GUI.Button(new Rect(Screen.width - 182 * s, Screen.height - 40 * s, 170 * s, 30 * s),
                     "Gráficos: " + (RenderProfiles.High ? "Alto" : "Leve"), testStyle))
                 RenderProfiles.Toggle();
+            // Posição, tamanho e opacidade de cada peça do HUD da partida, salvos no aparelho.
+            if (GUI.Button(new Rect(Screen.width - 340 * s, Screen.height - 40 * s, 150 * s, 30 * s), "Editar HUD", testStyle))
+                HudEditor.Open();
         }
 
         // ---------- escolha do modo: 1x1, 2x2, 3x3 ou personalizada (1 a 5 por time, tempo e meta) ----------

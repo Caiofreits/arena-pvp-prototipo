@@ -9,8 +9,9 @@ namespace Arena.Game
 {
     /// <summary>
     /// Controles do jogador local: analógico virtual à esquerda e 4 botões em arco à direita (GDD, Controles).
-    /// No computador: WASD move, J segura o ataque básico, K e L são as habilidades, Espaço a especial
-    /// e Q o Frasco de Seiva. As lojas são baús: perto de um, aparece o botão Abrir (ou E no teclado),
+    /// No computador: WASD move, J segura o ataque básico, K e L são as habilidades, Espaço a especial,
+    /// Q o Frasco de Seiva e T troca o alvo travado (trava de mira: tocar num campeão inimigo trava nele).
+    /// As lojas são baús: perto de um, aparece o botão Abrir (ou E no teclado),
     /// e tocar no próprio baú também abre. O mouse funciona como um toque, para testar o layout no editor.
     /// Mira (Caio, 29/11): arrastar o botão de uma habilidade mira em qualquer direção, com indicador no chão, e soltar
     /// lança; toque rápido usa a mira automática; arrastar de volta para o botão cancela. No teclado, segurar K, L ou
@@ -26,6 +27,7 @@ namespace Arena.Game
             Special,
             Flask,
             Interact,
+            SwitchTarget,
         }
 
         public struct ButtonLayout
@@ -51,6 +53,10 @@ namespace Arena.Game
         public float JoystickRadius { get; private set; }
         /// <summary>Bloqueia o toque enquanto o painel da loja está sob o dedo.</summary>
         public static Rect BlockedRect;
+        /// <summary>Chat aberto no HUD: as teclas vão para o texto, não para o campeão.</summary>
+        public static bool KeyboardBlocked;
+        /// <summary>Janela aberta pelo HUD (chat, detalhes de item, atributos): também bloqueia toques novos.</summary>
+        public static Rect PopupRect;
         /// <summary>Área do minimapa na tela (coordenadas do GUI); o Minimap atualiza a cada quadro.</summary>
         public static Rect MinimapRect;
         /// <summary>Um dedo (ou o mouse) está segurando o minimapa: mostra a vista daquele ponto.</summary>
@@ -76,7 +82,9 @@ namespace Arena.Game
         private void OnDestroy()
         {
             LocalOpenShop = null;
+            KeyboardBlocked = false;
             if (_indicator != null) Destroy(_indicator.gameObject);
+            if (_lockRing != null) Destroy(_lockRing.gameObject);
         }
 
         private int _joystickPointer = int.MinValue;
@@ -106,6 +114,11 @@ namespace Arena.Game
             ShopInReach = MatchManager.Instance != null ? MatchManager.Instance.ShopInRange(Target) : null;
             if (OpenShop != null && OpenShop != ShopInReach) OpenShop = null;
             LayoutButtons();
+            if (HudLayout.Editing)
+            {
+                StopForHudEditing();
+                return;
+            }
             ReadPointers();
             bool interact = KeyDown(KeyInteract);
 
@@ -117,10 +130,12 @@ namespace Arena.Game
             KeyboardAbility(KeyAbility2, Champion.SlotAbility2, Button.Ability2, pressed);
             KeyboardAbility(KeySpecial, Champion.SlotSpecial, Button.Special, pressed);
             pressed[(int)Button.Flask] = KeyDown(KeyFlask);
+            pressed[(int)Button.SwitchTarget] = KeyDown(KeySwitchTarget);
 
             bool joystickStillHeld = false;
             bool aimPointerSeen = false;
             bool minimapPointerSeen = false;
+            bool panPointerSeen = false;
             foreach (var p in _pointers)
             {
                 // Dedo no minimapa: só serve para espiar o mapa enquanto segura (não anda nem aperta botão).
@@ -139,9 +154,20 @@ namespace Arena.Game
                     UpdateDragAim(p.Position);
                     continue;
                 }
+                // Dedo arrastando a visão livre: só move a vista.
+                if (p.Id == _panPointer)
+                {
+                    panPointerSeen = true;
+                    FollowCamera.Pan(p.Position - _panLast);
+                    _panLast = p.Position;
+                    continue;
+                }
                 Vector2 guiPos = new Vector2(p.Position.x, Screen.height - p.Position.y);
                 // O painel da loja bloqueia só toques novos: o dedo do analógico que passa por cima dele continua valendo.
-                if (p.Id != _joystickPointer && BlockedRect.Contains(guiPos)) continue;
+                // O mesmo vale para as janelas e as partes do HUD que recebem toque (placar, voz e chat, vida, itens).
+                if (p.Id != _joystickPointer &&
+                    (BlockedRect.Contains(guiPos) || PopupRect.Contains(guiPos) ||
+                     (HudLayout.BlocksTouch(guiPos) && !OverAnyButton(p.Position)))) continue;
 
                 bool onButton = false;
                 foreach (var b in Buttons)
@@ -159,22 +185,36 @@ namespace Arena.Game
                     interact = true;
                     onButton = true;
                 }
+                // Toque num campeão inimigo trava a mira nele (tocar de novo solta).
+                // Só fora da área do analógico: tocar para andar com um inimigo atrás não pode travar a mira.
+                bool joystickZone = !JoystickActive && (NearFixedJoystick(p.Position) || p.Position.x < Screen.width * 0.45f);
+                if (!onButton && p.Began && !joystickZone && p.Id != _joystickPointer && TapLockEnemy(p.Position)) onButton = true;
 
                 if (p.Id == _joystickPointer)
                 {
                     joystickStillHeld = true;
                     JoystickCurrent = p.Position;
                 }
-                else if (!onButton && p.Began && !JoystickActive && p.Position.x < Screen.width * 0.45f)
+                else if (!onButton && p.Began && !JoystickActive &&
+                         (NearFixedJoystick(p.Position) || p.Position.x < Screen.width * 0.45f))
                 {
                     _joystickPointer = p.Id;
                     JoystickActive = true;
                     joystickStillHeld = true;
-                    JoystickOrigin = p.Position;
+                    // Analógico fixo do esboço: tocar perto dele usa o centro dele (mesmo se o jogador o levou para outro
+                    // lugar); tocar em outro ponto da esquerda ainda funciona, com o analógico nascendo sob o dedo.
+                    JoystickOrigin = NearFixedJoystick(p.Position) ? HudLayout.ScreenCenter(HudElement.Joystick) : p.Position;
                     JoystickCurrent = p.Position;
+                }
+                else if (!onButton && p.Began && FollowCamera.FreeLook && _panPointer == NoPointer)
+                {
+                    _panPointer = p.Id;
+                    _panLast = p.Position;
+                    panPointerSeen = true;
                 }
             }
 
+            if (!panPointerSeen || !FollowCamera.FreeLook) _panPointer = NoPointer;
             MinimapHeld = minimapPointerSeen;
             if (!minimapPointerSeen) _minimapPointer = int.MinValue;
 
@@ -199,9 +239,121 @@ namespace Arena.Game
             if (pressed[(int)Button.Ability2]) Target.TryCast(Champion.SlotAbility2);
             if (pressed[(int)Button.Special]) Target.TryCast(Champion.SlotSpecial);
             if (pressed[(int)Button.Flask]) Target.UseConsumable();
+            if (pressed[(int)Button.SwitchTarget]) CycleTarget();
+            UpdateLockRing();
             if ((interact || pressed[(int)Button.Interact]) && ShopInReach != null && !Target.IsDead)
                 OpenShop = OpenShop == ShopInReach ? null : ShopInReach;
             if (Target.IsDead) OpenShop = null;
+        }
+
+        /// <summary>O toque caiu num botão de controle (os botões ganham das peças do HUD que bloqueiam toque).</summary>
+        private bool OverAnyButton(Vector2 position)
+        {
+            for (int i = 0; i < Buttons.Count; i++)
+                if (Vector2.Distance(position, Buttons[i].Center) <= Buttons[i].Radius) return true;
+            return false;
+        }
+
+        private bool NearFixedJoystick(Vector2 position)
+        {
+            return Vector2.Distance(position, HudLayout.ScreenCenter(HudElement.Joystick)) <= JoystickRadius * 1.5f;
+        }
+
+        /// <summary>Modo Editar HUD: o campeão para, e a mira, o analógico e o minimapa soltam.</summary>
+        private void StopForHudEditing()
+        {
+            Target.SetMoveInput(Vector2.zero);
+            Target.SetAttackHeld(false);
+            JoystickActive = false;
+            _joystickPointer = int.MinValue;
+            MinimapHeld = false;
+            _minimapPointer = int.MinValue;
+            _panPointer = NoPointer;
+            _aimSlot = -1;
+            _aimPointer = NoPointer;
+            _aiming = false;
+            _aimEverActive = false;
+            UpdateIndicator();
+            UpdateLockRing();
+        }
+
+        // ---------- trava de mira ----------
+
+        /// <summary>Raio (m) em volta do ponto tocado no chão em que um campeão conta como tocado.</summary>
+        private const float TapPickRadius = 1.4f;
+        private readonly Champion[] _lockCandidates = new Champion[16];
+        private readonly float[] _lockDistances = new float[16];
+        private LockRing _lockRing;
+
+        /// <summary>Inimigo que o time vê e que pode virar alvo agora.</summary>
+        private bool Lockable(Champion c)
+        {
+            return c != null && c != Target && c.Team != Target.Team && !c.IsDead && c.IsTargetableBy(Target.Team) &&
+                   VisionSystem.IsVisibleTo(Target.Team, c);
+        }
+
+        private bool TapLockEnemy(Vector2 screenPosition)
+        {
+            var match = MatchManager.Instance;
+            if (match == null || Target.IsDead) return false;
+            if (_camera == null) _camera = Camera.main;
+            if (_camera == null) return false;
+            var ray = _camera.ScreenPointToRay(screenPosition);
+            var plane = new Plane(Vector3.up, Target.transform.position);
+            if (!plane.Raycast(ray, out float enter)) return false;
+            Vector3 point = ray.GetPoint(enter);
+            Champion best = null;
+            float bestDistance = TapPickRadius;
+            var list = match.Champions;
+            for (int i = 0; i < list.Count; i++)
+            {
+                var c = list[i];
+                if (!Lockable(c)) continue;
+                // Longe demais a trava soltaria na hora: o toque não conta.
+                if (Combat.FlatDistance(c.transform.position, Target.transform.position) > TargetLockRules.MaxDistance) continue;
+                float d = Combat.FlatDistance(c.transform.position, point);
+                if (d > bestDistance) continue;
+                best = c;
+                bestDistance = d;
+            }
+            if (best == null) return false;
+            Target.SetLockedTarget(Target.LockedTarget == best ? null : best);
+            return true;
+        }
+
+        /// <summary>Botão Trocar alvo: passa para o próximo campeão inimigo perto, do mais perto para o mais longe.</summary>
+        private void CycleTarget()
+        {
+            var match = MatchManager.Instance;
+            if (match == null || Target.IsDead) return;
+            int count = 0, current = -1;
+            var list = match.Champions;
+            for (int i = 0; i < list.Count && count < _lockCandidates.Length; i++)
+            {
+                var c = list[i];
+                if (!Lockable(c)) continue;
+                float d = Combat.FlatDistance(c.transform.position, Target.transform.position);
+                if (d > TargetLockRules.MaxDistance) continue;
+                if (c == Target.LockedTarget) current = count;
+                _lockCandidates[count] = c;
+                _lockDistances[count] = d;
+                count++;
+            }
+            int next = TargetLockRules.Next(_lockDistances, count, current);
+            if (next >= 0) Target.SetLockedTarget(_lockCandidates[next]);
+            for (int i = 0; i < count; i++) _lockCandidates[i] = null;
+        }
+
+        private void UpdateLockRing()
+        {
+            var locked = Target != null && !Target.IsDead ? Target.LockedTarget : null;
+            if (locked == null)
+            {
+                if (_lockRing != null) _lockRing.Hide();
+                return;
+            }
+            if (_lockRing == null) _lockRing = LockRing.Create();
+            _lockRing.Show(locked.transform.position);
         }
 
         private static int SlotOf(Button b)
@@ -314,19 +466,28 @@ namespace Arena.Game
             _indicator.Show(Target, Target.Abilities[_aimSlot], _aimDirection, _aimLength);
         }
 
+        /// <summary>Botões nas posições do HUD (esboço do Caio ou o que o jogador personalizou em Editar HUD).</summary>
         private void LayoutButtons()
         {
-            float s = Screen.height / 720f;
-            float w = Screen.width;
-            JoystickRadius = 90f * s;
+            JoystickRadius = HudLayout.Rect(HudElement.Joystick).width * 0.5f;
             Buttons.Clear();
-            Buttons.Add(new ButtonLayout { Id = Button.Attack, Center = new Vector2(w - 140f * s, 140f * s), Radius = 75f * s });
-            Buttons.Add(new ButtonLayout { Id = Button.Ability1, Center = new Vector2(w - 300f * s, 95f * s), Radius = 52f * s });
-            Buttons.Add(new ButtonLayout { Id = Button.Ability2, Center = new Vector2(w - 285f * s, 235f * s), Radius = 52f * s });
-            Buttons.Add(new ButtonLayout { Id = Button.Special, Center = new Vector2(w - 160f * s, 305f * s), Radius = 52f * s });
-            Buttons.Add(new ButtonLayout { Id = Button.Flask, Center = new Vector2(w - 60f * s, 420f * s), Radius = 38f * s });
-            if (ShopInReach != null && OpenShop == null)
-                Buttons.Add(new ButtonLayout { Id = Button.Interact, Center = new Vector2(w - 440f * s, 110f * s), Radius = 50f * s });
+            AddButton(Button.Attack, HudElement.Attack);
+            AddButton(Button.Ability1, HudElement.Ability1);
+            AddButton(Button.Ability2, HudElement.Ability2);
+            AddButton(Button.Special, HudElement.Special);
+            AddButton(Button.Flask, HudElement.Flask);
+            if (ShopInReach != null && OpenShop == null) AddButton(Button.Interact, HudElement.Interact);
+            AddButton(Button.SwitchTarget, HudElement.SwitchTarget);
+        }
+
+        private void AddButton(Button id, HudElement element)
+        {
+            Buttons.Add(new ButtonLayout
+            {
+                Id = id,
+                Center = HudLayout.ScreenCenter(element),
+                Radius = HudLayout.Rect(element).width * 0.5f,
+            });
         }
 
         /// <summary>Se o toque acertou o baú dessa loja (raio da câmera até o colisor do próprio baú).</summary>
@@ -338,9 +499,11 @@ namespace Arena.Game
         }
 
         private Camera _camera;
-        private readonly bool[] _pressed = new bool[6];
+        private int _panPointer = NoPointer;
+        private Vector2 _panLast;
+        private readonly bool[] _pressed = new bool[(int)Button.SwitchTarget + 1];
 
-        private const int KeyAttack = 0, KeyAbility1 = 1, KeyAbility2 = 2, KeySpecial = 3, KeyFlask = 4, KeyInteract = 5;
+        private const int KeyAttack = 0, KeyAbility1 = 1, KeyAbility2 = 2, KeySpecial = 3, KeyFlask = 4, KeyInteract = 5, KeySwitchTarget = 6;
 
 #if ARENA_INPUT_SYSTEM
         private void ReadPointers()
@@ -382,7 +545,7 @@ namespace Arena.Game
         private static Vector2 KeyboardMove()
         {
             var k = Keyboard.current;
-            if (k == null) return Vector2.zero;
+            if (k == null || KeyboardBlocked) return Vector2.zero;
             Vector2 v = Vector2.zero;
             if (k.wKey.isPressed || k.upArrowKey.isPressed) v.y += 1f;
             if (k.sKey.isPressed || k.downArrowKey.isPressed) v.y -= 1f;
@@ -402,18 +565,21 @@ namespace Arena.Game
                 case KeyAbility2: return k.lKey;
                 case KeySpecial: return k.spaceKey;
                 case KeyInteract: return k.eKey;
+                case KeySwitchTarget: return k.tKey;
                 default: return k.qKey;
             }
         }
 
         private static bool KeyHeld(int key)
         {
+            if (KeyboardBlocked) return false;
             var control = KeyFor(key);
             return control != null && control.isPressed;
         }
 
         private static bool KeyDown(int key)
         {
+            if (KeyboardBlocked) return false;
             var control = KeyFor(key);
             return control != null && control.wasPressedThisFrame;
         }
@@ -439,6 +605,7 @@ namespace Arena.Game
 
         private static Vector2 KeyboardMove()
         {
+            if (KeyboardBlocked) return Vector2.zero;
             return Vector2.ClampMagnitude(new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical")), 1f);
         }
 
@@ -451,12 +618,13 @@ namespace Arena.Game
                 case KeyAbility2: return KeyCode.L;
                 case KeySpecial: return KeyCode.Space;
                 case KeyInteract: return KeyCode.E;
+                case KeySwitchTarget: return KeyCode.T;
                 default: return KeyCode.Q;
             }
         }
 
-        private static bool KeyHeld(int key) => Input.GetKey(KeyFor(key));
-        private static bool KeyDown(int key) => Input.GetKeyDown(KeyFor(key));
+        private static bool KeyHeld(int key) => !KeyboardBlocked && Input.GetKey(KeyFor(key));
+        private static bool KeyDown(int key) => !KeyboardBlocked && Input.GetKeyDown(KeyFor(key));
 #endif
     }
 }

@@ -1,0 +1,114 @@
+0	Espectador · início da partida 3x3   |   azul 0 x 0 vermelho · 0:00
+1	Espectador · início da partida 3x3   |   azul 0 x 0 vermelho · 0:01
+30	Espectador · início da partida 3x3   |   azul 0 x 0 vermelho · 0:02
+61	Espectador · início da partida 3x3   |   azul 0 x 0 vermelho · 0:03
+91	Espectador · início da partida 3x3   |   azul 0 x 0 vermelho · 0:04
+121	Espectador · início da partida 3x3   |   azul 0 x 0 vermelho · 0:05
+151	Espectador · início da partida 3x3   |   azul 0 x 0 vermelho · 0:06
+180	Visão de Dorrin (azul, nv 1) · farm   |   azul 0 x 0 vermelho · 0:17
+210	Visão de Dorrin (azul, nv 1) · farm   |   azul 0 x 0 vermelho · 0:18
+240	Visão de Dorrin (azul, nv 1) · farm   |   azul 0 x 0 vermelho · 0:19
+270	Visão de Dorrin (azul, nv 1) · farm   |   azul 0 x 0 vermelho · 0:20
+300	Visão de Dorrin (azul, nv 1) · farm   |   azul 0 x 0 vermelho · 0:21
+330	Visão de Dorrin (azul, nv 1) · farm   |   azul 0 x 0 vermelho · 0:22
+360	Visão de Kaela (azul, nv 1) · farm   |   azul 0 x 0 vermelho · 0:33
+390	Visão de Kaela (azul, nv 1) · farm   |   azul 0 x 0 vermelho · 0:34
+420	Visão de Kaela (azul, nv 1) · farm   |   azul 0 x 0 vermelho · 0:35
+450	Visão de Kaela (azul, nv 1) · farm   |   azul 0 x 0 vermelho · 0:36
+480	Visão de Kaela (azul, nv 1) · farm   |   azul 0 x 0 vermelho · 0:37
+510	Visão de Kaela (azul, nv 1) · farm   |   azul 0 x 0 vermelho · 0:38
+540	Visão de Vellum (azul, nv 1) · farm   |   azul 0 x 0 vermelho · 0:49
+570	Visão de Vellum (azul, nv 1) · farm   |   azul 0 x 0 vermelho · 0:50
+600	Visão de Vellum (azul, nv 1) · farm   |   azul 0 x 0 vermelho · 0:51
+630	Visão de Vellum (azul, nv 1) · farm   |   azul 0 x 0 vermelho · 0:52
+660	Visão de Vellum (azul, nv 1) · farm   |   azul 0 x 0 vermelho · 0:53
+690	Visão de Vellum (azul, nv 1) · farm   |   azul 0 x 0 vermelho · 0:54
+720	Visão de Kesh (vermelho, nv 2) · farm   |   azul 0 x 1 vermelho · 1:05
+750	Visão de Kesh (vermelho, nv 2) · farm   |   azul 0 x 1 vermelho · 1:06
+780	Visão de Kesh (vermelho, nv 2) · farm   |   azul 0 x 1 vermelho · 1:07
+810	Visão de Kesh (vermelho, nv 2) · farm   |   azul 0 x 1 vermelho · 1:08
+840	Visão de Kesh (vermelho, nv 2) · farm   |   azul 0 x 1 vermelho · 1:09
+870	Visão de Kesh (vermelho, nv 2) · farm   |   azul 0 x 1 vermelho · 1:10
+900	Visão de Hrolda (vermelho, nv 2) · farm   |   azul 0 x 1 vermelho · 1:21
+930	Visão de Hrolda (vermelho, nv 2) · farm   |   azul 0 x 1 vermelho · 1:22
+960	Visão de Hrolda (vermelho, nv 2) · farm   |   azul 0 x 1 vermelho · 1:23
+990	Visão de Hrolda (vermelho, nv 2) · farm   |   azul 0 x 1 vermelho · 1:24
+1020	Visão de Hrolda (vermelho, nv 2) · farm   |   azul 0 x 1 vermelho · 1:25
+1040	Visão de Hrolda (vermelho, nv 2) · farm   |   azul 1 x 1 vermelho · 1:25
+1050	Visão de Hrolda (vermelho, nv 2) · farm   |   azul 1 x 1 vermelho · 1:26
+1080	Visão de Ulla (vermelho, nv 2) · farm   |   azul 1 x 1 vermelho · 1:37
+1110	Visão de Ulla (vermelho, nv 2) · farm   |   azul 1 x 1 vermelho · 1:38
+1140	Visão de Ulla (vermelho, nv 2) · farm   |   azul 1 x 1 vermelho · 1:39
+1170	Visão de Ulla (vermelho, nv 2) · farm   |   azul 1 x 1 vermelho · 1:40
+1200	Visão de Ulla (vermelho, nv 2) · farm   |   azul 1 x 1 vermelho · 1:41
+1230	Visão de Ulla (vermelho, nv 2) · farm   |   azul 1 x 1 vermelho · 1:42
+1260	Espectador · meio da partida   |   azul 1 x 1 vermelho · 1:43
+1287	Espectador · meio da partida   |   azul 1 x 1 vermelho · 1:44
+1317	Espectador · meio da partida   |   azul 1 x 1 vermelho · 1:45
+1347	Espectador · meio da partida   |   azul 1 x 1 vermelho · 1:46
+1377	Espectador · meio da partida   |   azul 1 x 1 vermelho · 1:47
+1407	Espectador · meio da partida   |   azul 1 x 1 vermelho · 1:48
+1437	Espectador · meio da partida   |   azul 1 x 1 vermelho · 1:49
+1440	Visão de Kaela (azul, nv 1) · LUTA   |   azul 1 x 1 vermelho · 2:19
+1460	Visão de Kaela (azul, nv 1) · LUTA   |   azul 1 x 1 vermelho · 2:20
+1490	Visão de Kaela (azul, nv 1) · LUTA   |   azul 1 x 1 vermelho · 2:21
+1520	Visão de Kaela (azul, nv 1) · LUTA   |   azul 1 x 1 vermelho · 2:22
+1540	Visão de Kaela (azul, nv 1) · renascendo   |   azul 1 x 2 vermelho · 2:22
+1550	Visão de Kaela (azul, nv 1) · renascendo   |   azul 1 x 2 vermelho · 2:23
+1580	Visão de Kaela (azul, nv 1) · renascendo   |   azul 1 x 2 vermelho · 2:24
+1610	Visão de Kaela (azul, nv 1) · renascendo   |   azul 1 x 2 vermelho · 2:25
+1640	Visão de Kaela (azul, nv 1) · renascendo   |   azul 1 x 2 vermelho · 2:26
+1650	Visão de Dorrin (azul, nv 3) · LUTA   |   azul 1 x 2 vermelho · 2:49
+1680	Visão de Dorrin (azul, nv 3) · LUTA   |   azul 1 x 2 vermelho · 2:50
+1710	Visão de Dorrin (azul, nv 3) · LUTA   |   azul 1 x 2 vermelho · 2:51
+1740	Visão de Dorrin (azul, nv 3) · LUTA   |   azul 1 x 2 vermelho · 2:52
+1770	Visão de Dorrin (azul, nv 3) · LUTA   |   azul 1 x 2 vermelho · 2:53
+1800	Visão de Dorrin (azul, nv 3) · farm   |   azul 1 x 2 vermelho · 2:54
+1820	Visão de Dorrin (azul, nv 3) · farm   |   azul 2 x 2 vermelho · 2:54
+1830	Visão de Dorrin (azul, nv 3) · renascendo   |   azul 2 x 3 vermelho · 2:55
+1860	Visão de Vellum (azul, nv 2) · farm   |   azul 2 x 3 vermelho · 3:57
+1890	Visão de Vellum (azul, nv 2) · farm   |   azul 2 x 3 vermelho · 3:58
+1920	Visão de Vellum (azul, nv 2) · farm   |   azul 2 x 3 vermelho · 3:59
+1950	Visão de Vellum (azul, nv 2) · farm   |   azul 2 x 3 vermelho · 4:00
+1980	Visão de Vellum (azul, nv 2) · farm   |   azul 2 x 3 vermelho · 4:01
+2010	Visão de Vellum (azul, nv 2) · farm   |   azul 2 x 3 vermelho · 4:02
+2040	Visão de Vellum (azul, nv 2) · farm   |   azul 2 x 3 vermelho · 4:03
+2070	Espectador · lutas pelo mapa   |   azul 2 x 3 vermelho · 4:04
+2097	Espectador · lutas pelo mapa   |   azul 2 x 3 vermelho · 4:05
+2127	Espectador · lutas pelo mapa   |   azul 2 x 3 vermelho · 4:06
+2157	Espectador · lutas pelo mapa   |   azul 2 x 3 vermelho · 4:07
+2187	Espectador · lutas pelo mapa   |   azul 2 x 3 vermelho · 4:08
+2193	Espectador · lutas pelo mapa   |   azul 2 x 4 vermelho · 4:08
+2217	Espectador · lutas pelo mapa   |   azul 2 x 4 vermelho · 4:09
+2220	Visão de Kesh (vermelho, nv 3) · LUTA   |   azul 2 x 4 vermelho · 4:11
+2240	Visão de Kesh (vermelho, nv 3) · farm   |   azul 2 x 4 vermelho · 4:12
+2270	Visão de Kesh (vermelho, nv 3) · farm   |   azul 2 x 4 vermelho · 4:13
+2300	Visão de Kesh (vermelho, nv 3) · farm   |   azul 2 x 4 vermelho · 4:14
+2330	Visão de Kesh (vermelho, nv 3) · farm   |   azul 2 x 4 vermelho · 4:15
+2360	Visão de Kesh (vermelho, nv 3) · farm   |   azul 2 x 4 vermelho · 4:16
+2390	Visão de Kesh (vermelho, nv 3) · farm   |   azul 2 x 4 vermelho · 4:17
+2420	Visão de Kesh (vermelho, nv 3) · farm   |   azul 2 x 4 vermelho · 4:18
+2430	Visão de Ulla (vermelho, nv 4) · LUTA   |   azul 2 x 4 vermelho · 5:19
+2450	Visão de Ulla (vermelho, nv 4) · LUTA   |   azul 2 x 4 vermelho · 5:20
+2480	Visão de Ulla (vermelho, nv 4) · LUTA   |   azul 2 x 4 vermelho · 5:21
+2490	Visão de Ulla (vermelho, nv 5) · LUTA   |   azul 2 x 5 vermelho · 5:21
+2510	Visão de Ulla (vermelho, nv 5) · LUTA   |   azul 2 x 5 vermelho · 5:22
+2540	Visão de Ulla (vermelho, nv 5) · LUTA   |   azul 2 x 5 vermelho · 5:23
+2560	Visão de Ulla (vermelho, nv 5) · LUTA   |   azul 2 x 6 vermelho · 5:23
+2570	Visão de Ulla (vermelho, nv 5) · LUTA   |   azul 2 x 6 vermelho · 5:24
+2600	Visão de Ulla (vermelho, nv 5) · LUTA   |   azul 2 x 6 vermelho · 5:25
+2630	Visão de Ulla (vermelho, nv 5) · LUTA   |   azul 2 x 6 vermelho · 5:26
+2640	Visão de Hrolda (vermelho, nv 4) · farm   |   azul 3 x 8 vermelho · 6:27
+2670	Visão de Hrolda (vermelho, nv 4) · farm   |   azul 3 x 8 vermelho · 6:28
+2700	Visão de Hrolda (vermelho, nv 4) · farm   |   azul 3 x 8 vermelho · 6:29
+2730	Visão de Hrolda (vermelho, nv 4) · farm   |   azul 3 x 8 vermelho · 6:30
+2760	Visão de Hrolda (vermelho, nv 4) · farm   |   azul 3 x 8 vermelho · 6:31
+2790	Visão de Hrolda (vermelho, nv 4) · farm   |   azul 3 x 8 vermelho · 6:32
+2820	Visão de Hrolda (vermelho, nv 4) · farm   |   azul 3 x 8 vermelho · 6:33
+2850	Espectador · placar atual   |   azul 3 x 8 vermelho · 6:34
+2872	Espectador · placar atual   |   azul 3 x 8 vermelho · 6:35
+2902	Espectador · placar atual   |   azul 3 x 8 vermelho · 6:36
+2932	Espectador · placar atual   |   azul 3 x 8 vermelho · 6:37
+2962	Espectador · placar atual   |   azul 3 x 8 vermelho · 6:38
+2992	Espectador · placar atual   |   azul 3 x 8 vermelho · 6:39
+3022	Espectador · placar atual   |   azul 3 x 8 vermelho · 6:40
