@@ -35,12 +35,17 @@ namespace Arena.Core
         public int TotalPlayers => PlayersPerTeam * TeamCount;
         public ArenaSize ArenaSize => ArenaSizeRules.ForPlayersPerTeam(PlayersPerTeam);
 
+        /// <summary>Meta padrão de abates no 1x1 (Caio, 30/11).</summary>
+        public const int DuelKillTarget = 15;
+        /// <summary>Meta padrão de abates do time nos modos em times: 2x2, 3x3 e personalizada (Caio, 30/11).</summary>
+        public const int TeamKillTarget = 25;
+
         /// <summary>
-        /// Meta padrão de abates do time: 10 no 1x1 e +5 por jogador a mais (15, 20, 25, 30).
-        /// Times maiores trocam abates mais rápido, então a meta cresce, mas menos que o número de jogadores,
-        /// para a partida ainda poder terminar pela meta antes dos 10 min.
+        /// Meta padrão de abates do time (decidida pelo Caio em 30/11, por enquanto): 15 no 1x1 e 25 em qualquer modo em
+        /// times. Na personalizada o jogador ainda pode mudar a meta.
         /// </summary>
-        public static int DefaultKillTarget(int playersPerTeam) => 10 + KillTargetStep * (Clamp(playersPerTeam, MinPlayersPerTeam, MaxPlayersPerTeam) - 1);
+        public static int DefaultKillTarget(int playersPerTeam) =>
+            Clamp(playersPerTeam, MinPlayersPerTeam, MaxPlayersPerTeam) <= 1 ? DuelKillTarget : TeamKillTarget;
 
         public static int PlayersFor(MatchMode mode)
         {

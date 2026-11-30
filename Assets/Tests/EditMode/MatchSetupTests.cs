@@ -6,10 +6,10 @@ namespace Arena.Core.Tests
     /// <summary>Modos de partida (1x1, 2x2, 3x3, personalizada até 5x5), meta por time e vagas de nascimento.</summary>
     public class MatchSetupTests
     {
-        [TestCase(MatchMode.Duelo1x1, 1, 10, ArenaSize.Pequena)]
-        [TestCase(MatchMode.Dupla2x2, 2, 15, ArenaSize.Pequena)]
-        [TestCase(MatchMode.Trio3x3, 3, 20, ArenaSize.Grande)]
-        [TestCase(MatchMode.Personalizada, 5, 30, ArenaSize.Grande)]
+        [TestCase(MatchMode.Duelo1x1, 1, 15, ArenaSize.Pequena)]
+        [TestCase(MatchMode.Dupla2x2, 2, 25, ArenaSize.Pequena)]
+        [TestCase(MatchMode.Trio3x3, 3, 25, ArenaSize.Grande)]
+        [TestCase(MatchMode.Personalizada, 5, 25, ArenaSize.Grande)]
         public void ModosFixosTemTimeMetaEArena(MatchMode mode, int players, int target, ArenaSize size)
         {
             var setup = MatchSetup.For(mode);
@@ -29,6 +29,16 @@ namespace Arena.Core.Tests
             Assert.AreEqual(old.KillTarget, rules.KillTarget);
             Assert.AreEqual(old.RespawnMin, rules.RespawnMin, 0.0001f);
             Assert.AreEqual(old.RespawnMax, rules.RespawnMax, 0.0001f);
+        }
+
+        [TestCase(1, 15)]
+        [TestCase(2, 25)]
+        [TestCase(3, 25)]
+        [TestCase(4, 25)]
+        [TestCase(5, 25)]
+        public void MetaPadraoQuinzeNoDueloEVinteECincoEmTimes(int players, int target)
+        {
+            Assert.AreEqual(target, MatchSetup.DefaultKillTarget(players));
         }
 
         [Test]
@@ -57,9 +67,9 @@ namespace Arena.Core.Tests
         [Test]
         public void AbatesDeQualquerJogadorContamParaOTime()
         {
-            // 3x3: meta 20 do time, somando abates de jogadores diferentes do mesmo time.
+            // 3x3: meta 25 do time, somando abates de jogadores diferentes do mesmo time.
             var match = new MatchState(MatchSetup.For(MatchMode.Trio3x3).ToRules());
-            for (int i = 0; i < 19; i++) match.RegisterKill(0);
+            for (int i = 0; i < 24; i++) match.RegisterKill(0);
             for (int i = 0; i < 12; i++) match.RegisterKill(1);
             Assert.AreEqual(MatchPhase.Running, match.Phase);
             match.RegisterKill(0);

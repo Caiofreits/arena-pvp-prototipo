@@ -12,13 +12,13 @@ namespace Arena.Core
     public sealed class MatchRules
     {
         public float DurationSeconds = 600f;
-        public int KillTarget = 10;
+        public int KillTarget = MatchSetup.DuelKillTarget;
         public float SuddenDeathSeconds = 120f;
         public float SpawnProtectionSeconds = 3f;
         public float RespawnMin = 5f;
         public float RespawnMax = 9f;
 
-        /// <summary>Protótipo 1x1: 10 min ou 10 abates.</summary>
+        /// <summary>Protótipo 1x1: 10 min ou 15 abates.</summary>
         public static MatchRules Prototype1v1() => new MatchRules();
 
         /// <summary>
