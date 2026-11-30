@@ -206,6 +206,8 @@ namespace Arena.Core.Data
                 foreach (var data in items.items)
                 {
                     var def = ToDefinition(data);
+                    // Id repetido no JSON: fica o primeiro, para a loja não mostrar o mesmo item duas vezes.
+                    if (db.Items.ContainsKey(def.Id)) continue;
                     db.Items[def.Id] = def;
                     db.ItemOrder.Add(def);
                 }

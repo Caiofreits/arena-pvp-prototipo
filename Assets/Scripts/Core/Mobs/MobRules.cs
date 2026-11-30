@@ -46,12 +46,22 @@ namespace Arena.Core.Mobs
         /// <summary>Converte o texto do JSON ("Combatente", "Chefe"...) no papel; desconhecido vira Combatente.</summary>
         public static MobRole ParseRole(string text)
         {
-            return Enum.TryParse(text, true, out MobRole role) ? role : MobRole.Combatente;
+            // Só aceita nomes do enum: "2" ou "99" no JSON não viram papel por número.
+            return Enum.TryParse(text, true, out MobRole role) && Enum.IsDefined(typeof(MobRole), role) && !IsNumber(text) ? role : MobRole.Combatente;
         }
 
         public static MobEffect ParseEffect(string text)
         {
-            return !string.IsNullOrEmpty(text) && Enum.TryParse(text, true, out MobEffect effect) ? effect : MobEffect.None;
+            return !string.IsNullOrEmpty(text) && !IsNumber(text) && Enum.TryParse(text, true, out MobEffect effect) && Enum.IsDefined(typeof(MobEffect), effect) ? effect : MobEffect.None;
+        }
+
+        private static bool IsNumber(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return false;
+            string t = text.Trim();
+            if (t.Length == 0) return false;
+            char c = t[0];
+            return char.IsDigit(c) || c == '-' || c == '+';
         }
 
         /// <summary>Números do papel no arquivo de mobs, ou nulo se faltar.</summary>

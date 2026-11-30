@@ -30,3 +30,7 @@ crashlytics-buildid.txt
 /Assets/Photon/
 # Cena temporária que o executor de testes da Unity cria
 /Assets/InitTestScene*.unity*
+# Testes fora da Unity (tools/testes-dotnet)
+!/tools/testes-dotnet/**/*.csproj
+/tools/testes-dotnet/**/bin/
+/tools/testes-dotnet/**/obj/

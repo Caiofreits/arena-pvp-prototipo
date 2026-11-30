@@ -76,6 +76,8 @@ Para rodar os testes sem abrir o editor (feche o projeto na Unity antes):
 powershell -ExecutionPolicy Bypass -File tools/rodar-testes.ps1
 ```
 
+Sem Unity (Linux/Mac com .NET 8), os testes do Core também rodam com `tools/testes-dotnet/rodar.sh`. Revisão de 30/11 com bugs e melhorias: `docs/REVISAO-TESTES-30-11.md`.
+
 O kit não instala hooks, servidores MCP nem nada fora desta pasta.
 
 ## Onde mexer para balancear

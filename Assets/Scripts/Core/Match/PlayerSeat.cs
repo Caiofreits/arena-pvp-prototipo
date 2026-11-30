@@ -69,7 +69,7 @@ namespace Arena.Core
             float sum = 0f;
             foreach (var n in playerItemCounts) sum += n;
             int average = (int)System.Math.Round(sum / playerItemCounts.Length, System.MidpointRounding.AwayFromZero);
-            return System.Math.Max(EarlyItems, System.Math.Min(maxItems, average));
+            return System.Math.Min(maxItems, System.Math.Max(EarlyItems, average));
         }
 
         /// <param name="playerLevels">Nível de cada jogador que ficou na partida (os dois times).</param>
