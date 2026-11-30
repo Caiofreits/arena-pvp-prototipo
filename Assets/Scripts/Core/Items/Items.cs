@@ -49,6 +49,9 @@ namespace Arena.Core
         public string Description;
 
         public bool IsMythic => Rarity == Rarity.Mitico;
+
+        /// <summary>Espaço que o item ocupa no inventário: mítico sempre usa um espaço especial (Raro), mesmo com outro "slot" no JSON.</summary>
+        public SlotType InventorySlot => IsMythic ? SlotType.Raro : Slot;
     }
 
     public sealed class OwnedItem
@@ -118,7 +121,7 @@ namespace Arena.Core
         {
             if (slot == SlotType.Consumivel) return Consumables;
             int n = 0;
-            foreach (var item in _items) if (item.Definition.Slot == slot) n++;
+            foreach (var item in _items) if (item.Definition.InventorySlot == slot) n++;
             return n;
         }
 
@@ -148,7 +151,7 @@ namespace Arena.Core
             if (owned != null)
                 return owned.Level >= MaxItemLevel ? AddResult.MaxLevel : AddResult.Upgraded;
 
-            if (CountIn(def.Slot) >= Capacity(def.Slot)) return AddResult.NoFreeSlot;
+            if (CountIn(def.InventorySlot) >= Capacity(def.InventorySlot)) return AddResult.NoFreeSlot;
             if (def.IsMythic && MythicCount() >= MaxMythics) return AddResult.MythicLimit;
             return AddResult.Added;
         }

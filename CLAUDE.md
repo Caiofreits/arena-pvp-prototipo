@@ -39,4 +39,4 @@ Protótipo 1x1 de uma arena PvP mobile em 3D, tela horizontal. O design está no
   powershell -ExecutionPolicy Bypass -File tools/rodar-testes.ps1
   ```
   O script acha o Unity 6000.0.x instalado pelo Hub (ou use `-UnityExe` / variável `UNITY_EXE`), roda os testes EditMode e mostra o resumo e as falhas. Resultados em `Logs/testes-editmode.xml`.
-- **Em sessão na nuvem** (sem Unity): não dá para compilar nem rodar. Escreva os testes, revise com cuidado e diga claramente que não foram executados.
+- **Em sessão na nuvem** (sem Unity): os testes do Core rodam com `tools/testes-dotnet/rodar.sh` (.NET 8 + NUnit + shim mínimo da UnityEngine; instale com `apt-get install -y dotnet-sdk-8.0`). Testes que usem outra API da UnityEngine não compilam ali. A camada Game não é compilada; diga isso claramente.

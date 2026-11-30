@@ -12,7 +12,7 @@ namespace Arena.Core
     {
         public static class Gorvan
         {
-            /// <summary>Metal Rubro: o 4º golpe básico solta brasa em volta do alvo.</summary>
+            /// <summary>Metal Rubro: o 5º golpe básico solta brasa em volta do alvo.</summary>
             public const int MetalRubroHits = 5;
             public const float MetalRubroRadius = 2f;
             public const float MetalRubroBase = 50f;

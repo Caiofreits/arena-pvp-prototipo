@@ -63,6 +63,8 @@ namespace Arena.Core
         public float Elapsed { get; private set; }
         public float ClaimTimeLeft { get; private set; }
         public float Duration { get; }
+        /// <summary>O item já foi posto num inventário (entrega ou resgate): a mesma compra não entra duas vezes.</summary>
+        private bool _placed;
 
         public PurchaseOrder(ItemDefinition item, int buyerId, int goldPaid)
         {
@@ -100,13 +102,15 @@ namespace Arena.Core
         /// </summary>
         public AddResult Deliver(Inventory buyerInventory)
         {
+            if (_placed) return AddResult.NoFreeSlot;
             if (State != PurchaseState.Delivered || buyerInventory == null)
             {
                 if (State == PurchaseState.Delivered) State = PurchaseState.Refunded;
                 return AddResult.NoFreeSlot;
             }
             var result = buyerInventory.Add(Item, GoldPaid);
-            if (result != AddResult.Added && result != AddResult.Upgraded) State = PurchaseState.Refunded;
+            if (result == AddResult.Added || result == AddResult.Upgraded) _placed = true;
+            else State = PurchaseState.Refunded;
             return result;
         }
 
@@ -124,6 +128,7 @@ namespace Arena.Core
             var check = claimerInventory.CanAdd(Item);
             if (check != AddResult.Added && check != AddResult.Upgraded) return false;
             claimerInventory.Add(Item, 0);
+            _placed = true;
             BuyerId = claimerId;
             State = PurchaseState.Delivered;
             return true;

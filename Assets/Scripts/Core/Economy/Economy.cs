@@ -35,8 +35,8 @@ namespace Arena.Core
 
     public sealed class Wallet
     {
-        /// <summary>Gold guardado com fração, para a renda passiva somar certo.</summary>
-        private float _gold;
+        /// <summary>Gold guardado com fração, em double: em float, milhares de pedacinhos da renda passiva perdem 1 de gold.</summary>
+        private double _gold;
 
         public Wallet(int startingGold = GoldRules.StartingGold)
         {
