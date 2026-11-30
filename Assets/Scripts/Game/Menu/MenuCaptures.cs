@@ -152,6 +152,20 @@ namespace Arena.Game
                     c.DamageDealtToHeroes = (blue ? 9000f : 6500f) + i * 850f;
                 }
                 for (int i = 0; i < 60 && match.State.Phase != MatchPhase.Ended; i++) match.State.RegisterKill(i % 4 == 3 ? 1 : 0);
+                // Reparte o placar de cada time entre os jogadores, para a tabela fechar com o total.
+                for (int team = 0; team < 2; team++)
+                {
+                    int left = match.State.Kills(team), n = match.TeamSize(team), seen = 0;
+                    for (int i = 0; i < match.Champions.Count && n > 0; i++)
+                    {
+                        var c = match.Champions[i];
+                        if (c == null || c.Team != team) continue;
+                        seen++;
+                        int share = seen == n ? left : Mathf.CeilToInt(left / (float)(n - seen + 1));
+                        c.Kills = share;
+                        left -= share;
+                    }
+                }
                 yield return Shot("17-fim-de-partida", 2.5f);
             }
             File.WriteAllText(Path.Combine(_folder, DoneFileName), "ok");
