@@ -839,6 +839,12 @@ namespace Arena.Game
             }
         }
 
+        private static readonly SlotType[] SlotOrder =
+        {
+            SlotType.Normal, SlotType.Normal, SlotType.Normal, SlotType.Movimentacao,
+            SlotType.Equipamento, SlotType.Raro, SlotType.Raro,
+        };
+
         private static bool IsOwned(System.Collections.Generic.IReadOnlyList<OwnedItem> list, OwnedItem item)
         {
             for (int i = 0; i < list.Count; i++) if (list[i] == item) return true;
