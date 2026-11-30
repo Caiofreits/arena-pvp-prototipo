@@ -119,6 +119,7 @@ namespace Arena.Game
                 if (!on) continue;
                 var c = Db.Champions[_plays[i].id];
                 _top[i].texture = ChampionPortraits.Get(c);
+                _top[i].enabled = true;
                 _topText[i].text = "<b>" + c.name.Split(',')[0] + "</b>\n" + _plays[i].matches + (_plays[i].matches == 1 ? " partida" : " partidas") +
                                    "\n" + _plays[i].wins + (_plays[i].wins == 1 ? " vitória" : " vitórias");
             }

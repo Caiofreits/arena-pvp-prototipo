@@ -98,7 +98,12 @@ namespace Arena.Game
         public static string SpecialKind(AbilityData a)
         {
             if (a == null || string.IsNullOrEmpty(a.specialKind)) return "Dano";
-            return a.specialKind;
+            switch (a.specialKind)
+            {
+                case "Control": return "Controle";
+                case "Support": return "Suporte";
+                default: return "Dano";
+            }
         }
 
         public static string BasicStats(BasicAttackData b)
@@ -154,6 +159,8 @@ namespace Arena.Game
         {
             var frame = MenuKit.Rounded(parent, MenuKit.Stage, name);
             var raw = MenuKit.Raw(frame.transform, ChampionPortraits.Get(c), "Rosto");
+            // Sem campeão, a moldura fica vazia (uma RawImage sem textura apareceria branca).
+            raw.enabled = c != null;
             MenuKit.Stretch(raw, 3, 3, 3, 3);
             return raw;
         }

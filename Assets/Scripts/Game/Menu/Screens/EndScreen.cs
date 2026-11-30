@@ -100,6 +100,7 @@ namespace Arena.Game
             _mvpName.text = mvp != null ? (string.IsNullOrEmpty(mvp.Nickname) ? "" : mvp.Nickname + "\n") +
                                           "<size=16><color=#98A3BA>" + mvp.DisplayName.Split(',')[0] + "</color></size>" : "";
             _mvpPortrait.texture = mvp != null ? ChampionPortraits.Get(mvp.Data) : null;
+            _mvpPortrait.enabled = mvp != null;
 
             bool best0 = r != null && r.bestOfTeam;
             var sb = new System.Text.StringBuilder();

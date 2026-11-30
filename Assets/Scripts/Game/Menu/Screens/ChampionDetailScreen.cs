@@ -61,9 +61,9 @@ namespace Arena.Game
             MenuKit.Stretch(_scroll, 0, 128, 0, 92);
 
             _owned = MenuKit.Label(info, "", 18, MenuKit.Green, TextAnchor.MiddleLeft, FontStyle.Bold, "Situação");
-            MenuKit.Place(_owned, Anchor.BottomLeft, 0, 18, 260, 50);
-            _favorite = MenuKit.Button(info, "Definir como favorito", ButtonKind.Normal, MakeFavorite, 18);
-            MenuKit.Place(_favorite, Anchor.BottomRight, 330, 6, 250, 72);
+            MenuKit.Place(_owned, Anchor.BottomLeft, 0, 14, 360, 60);
+            _favorite = MenuKit.Button(info, "Definir como favorito", ButtonKind.Normal, MakeFavorite, 19);
+            MenuKit.Place(_favorite, Anchor.BottomRight, 0, 4, 300, 76);
             _buy = MenuKit.Button(info, "", ButtonKind.Primary, Buy, 24);
             MenuKit.Place(_buy, Anchor.BottomRight, 0, 0, 320, 80);
             _buyText = MenuKit.TextOf(_buy);

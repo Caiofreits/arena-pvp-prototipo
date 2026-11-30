@@ -178,7 +178,13 @@ namespace Arena.Game
 
         private void Update()
         {
-            if (State == null || State.Phase == MatchPhase.Ended) return;
+            if (State == null) return;
+            if (State.Phase == MatchPhase.Ended)
+            {
+                // Fim que não veio de uma morte (abates registrados por fora, como nas capturas do editor).
+                OnMatchEnded();
+                return;
+            }
             float dt = Time.deltaTime;
             State.Tick(dt);
             TickSeats(dt);

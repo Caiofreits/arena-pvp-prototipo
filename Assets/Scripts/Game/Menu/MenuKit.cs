@@ -228,6 +228,8 @@ namespace Arena.Game
             var label = Label(img.transform, text, fontSize, ButtonTextColor(kind), TextAnchor.MiddleCenter,
                 kind == ButtonKind.Primary ? FontStyle.Bold : FontStyle.Normal);
             Stretch(label, 8, 2, 8, 2);
+            // Abas são estreitas: o texto pode passar um pouco da borda em vez de quebrar a palavra.
+            if (kind == ButtonKind.Tab || kind == ButtonKind.TabOn) label.horizontalOverflow = HorizontalWrapMode.Overflow;
             if (onClick != null) b.onClick.AddListener(() => onClick());
             return b;
         }

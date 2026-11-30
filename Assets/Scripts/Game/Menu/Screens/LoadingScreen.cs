@@ -86,6 +86,7 @@ namespace Arena.Game
                 var v = team == 0 ? _blue[i] : _red[i];
                 Db.Champions.TryGetValue(pre.Picks[slot].ChampionId ?? "", out var c);
                 v.Portrait.texture = ChampionPortraits.Get(c);
+                v.Portrait.enabled = c != null;
                 v.Champion.text = c != null ? c.name.Split(',')[0] : "";
                 v.Name.text = pre.Names[slot];
                 bool me = slot == PreMatch.PlayerSlot;

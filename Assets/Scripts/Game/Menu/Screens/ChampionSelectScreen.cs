@@ -132,6 +132,7 @@ namespace Arena.Game
             r.Portrait = MenuWidgets.Portrait(r.Bg.transform, null);
             MenuKit.Place((RectTransform)r.Portrait.transform.parent, Anchor.Left, 8, 0, 64, 64);
             r.Name = MenuKit.Label(r.Bg.transform, "", 15, MenuKit.Ink, TextAnchor.LowerLeft, FontStyle.Bold);
+            r.Name.horizontalOverflow = HorizontalWrapMode.Overflow;
             MenuKit.Place(r.Name, Anchor.TopLeft, 80, 14, width - 86, 36);
             r.Pick = MenuKit.Label(r.Bg.transform, "", 14, MenuKit.Muted, TextAnchor.UpperLeft);
             MenuKit.Place(r.Pick, Anchor.TopLeft, 80, 52, width - 86, 42);
@@ -365,7 +366,8 @@ namespace Arena.Game
                 if (team == 0)
                 {
                     row.Portrait.texture = pick != null ? ChampionPortraits.Get(pick) : null;
-                    row.Pick.text = pick == null ? "escolhendo..." :
+                    row.Portrait.enabled = pick != null;
+                    row.Pick.text = pick == null ? "escolhendo" :
                         pick.name.Split(',')[0] + (pre.Locked[slot] ? "\n<color=#5CCB8A>pronto</color>" : "");
                     row.Bg.color = slot == PreMatch.PlayerSlot ? MenuKit.Hex("26365A") : MenuKit.Panel2;
                 }
@@ -373,7 +375,8 @@ namespace Arena.Game
                 {
                     // Adversários ficam escondidos até o carregamento; só aparece se já confirmou.
                     row.Portrait.texture = null;
-                    row.Pick.text = pre.Locked[slot] ? "<color=#5CCB8A>pronto</color>" : "escolhendo...";
+                    row.Portrait.enabled = false;
+                    row.Pick.text = pre.Locked[slot] ? "<color=#5CCB8A>pronto</color>" : "escolhendo";
                 }
             }
             bool locked = pre.Locked[PreMatch.PlayerSlot];
