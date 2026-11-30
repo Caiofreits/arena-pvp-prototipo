@@ -42,6 +42,14 @@ namespace Arena.Core.Tests
         }
 
         [Test]
+        public void MetaDaPersonalizadaVaiAteTrinta()
+        {
+            Assert.AreEqual(30, MatchSetup.MaxKillTarget);
+            Assert.AreEqual(30, MatchSetup.Custom(3, 10, 30).KillTarget);
+            Assert.AreEqual(30, MatchSetup.Custom(3, 10, 35).KillTarget, "acima de 30 volta para 30");
+        }
+
+        [Test]
         public void PersonalizadaFicaDentroDosLimites()
         {
             var low = MatchSetup.Custom(0, 1, 0);

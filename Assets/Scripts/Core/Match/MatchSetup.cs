@@ -22,7 +22,8 @@ namespace Arena.Core
         public const int MinMinutes = 5;
         public const int MaxMinutes = 20;
         public const int MinKillTarget = 5;
-        public const int MaxKillTarget = 60;
+        /// <summary>Teto da meta que o líder escolhe na personalizada (Caio, 30/11).</summary>
+        public const int MaxKillTarget = 30;
         public const int KillTargetStep = 5;
         public const int DefaultMinutes = 10;
 
