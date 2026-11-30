@@ -104,7 +104,7 @@ Assets/
   Tests/EditMode/      Testes das regras
 docs/REDE.md           Plano de integração com o Photon Fusion
 docs/CRIAR-PERSONAGENS.md  Como criar personagens e habilidades novos
-docs/renderizacoes/    Capturas de personagens, mapas, mobs, itens e partidas em time
+docs/renderizacoes/    Capturas de personagens, mapas, mobs, itens, partidas em time, vídeo de espectador e HUD na visão do jogador (Arena > Gravar apresentação do HUD)
 ```
 
 ## Cenário e desempenho
