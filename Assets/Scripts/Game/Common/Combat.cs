@@ -54,7 +54,8 @@ namespace Arena.Game
                 if (attackerChampion != null) attackerChampion.AfterDealDamage(target, dealt, request, result.Crit);
                 HitDealt?.Invoke(attacker, target, request.Kind, dealt);
                 // Número de dano só sobre quem o jogador enxerga: senão o número entrega o inimigo escondido no arbusto.
-                if (!(target is Champion tc) || tc.VisibleToLocal)
+                // Mob escondido na névoa também não mostra número (entregaria quem está farmando lá).
+                if ((!(target is Champion tc) || tc.VisibleToLocal) && !(target is Mob tm && tm.HiddenByFog))
                     FloatingText.Spawn(target.transform.position, dealt, result.Crit, request.Kind);
             }
             return dealt;

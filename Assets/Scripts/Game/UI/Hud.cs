@@ -127,6 +127,17 @@ namespace Arena.Game
         // ---------- placar completo (tab) ----------
 
         private bool _tabOpen;
+
+        // ---------- apresentação do HUD (capturas da HudShowcase) ----------
+
+        /// <summary>Abre ou fecha as janelas do HUD para as capturas da apresentação (não usado no jogo).</summary>
+        public void ShowcasePanels(bool scoreboard, bool chat, bool stats, bool firstItem)
+        {
+            _tabOpen = scoreboard;
+            _chatOpen = chat;
+            _statsExpanded = stats;
+            _inspected = firstItem && Player != null && Player.Inventory.Items.Count > 0 ? Player.Inventory.Items[0] : null;
+        }
         private string _tabTitle = "Placar";
         private float _tabTimer;
         private readonly System.Collections.Generic.Dictionary<Champion, string> _tabLine = new System.Collections.Generic.Dictionary<Champion, string>();

@@ -316,6 +316,7 @@ namespace Arena.Game
         {
             base.Update();
             float dt = Time.deltaTime;
+            UpdateFogVisibility(dt);
             // Nasce com altura 0 (layout); no primeiro quadro assenta no chão real (relevo e platôs), casa inclusive.
             if (!_grounded)
             {
@@ -460,6 +461,30 @@ namespace Arena.Game
                 if (d < best) best = d;
             }
             return best;
+        }
+
+        // Névoa de guerra (Caio, 30/11): mob fora da visão do time do jogador some da tela, como os heróis inimigos.
+        private Renderer[] _fogRenderers;
+        private bool _fogHidden;
+        /// <summary>O time do jogador local não enxerga este mob agora (corpo escondido pela névoa).</summary>
+        public bool HiddenByFog => _fogHidden;
+        private float _fogTimer;
+
+        /// <summary>Esconde o corpo do mob onde o time local não enxerga (10 vezes por segundo, sem alocar depois da 1ª vez).</summary>
+        private void UpdateFogVisibility(float dt)
+        {
+            _fogTimer -= dt;
+            if (_fogTimer > 0f) return;
+            _fogTimer = 0.1f;
+            var fog = FogOfWar.Instance;
+            bool hide = fog != null && fog.Grid != null && !SpectatorDirector.ShowAll &&
+                        !fog.Grid.IsVisibleAt(transform.position.x, transform.position.z);
+            if (hide == _fogHidden) return;
+            _fogHidden = hide;
+            if (_fogRenderers == null && _body != null) _fogRenderers = _body.GetComponentsInChildren<Renderer>(true);
+            if (_fogRenderers == null) return;
+            for (int i = 0; i < _fogRenderers.Length; i++)
+                if (_fogRenderers[i] != null) _fogRenderers[i].enabled = !hide;
         }
 
         private void UpdateSleep()

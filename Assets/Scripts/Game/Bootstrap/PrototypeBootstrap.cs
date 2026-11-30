@@ -41,7 +41,10 @@ namespace Arena.Game
             Time.timeScale = 1f;
             // Vídeo de espectador pedido pelo editor (Arena > Gravar vídeo de espectador 3x3): partida 3x3 só com bots.
             bool spectator = SpectatorDirector.Requested(out string videoFolder);
-            if (spectator) Setup = MatchSetup.For(MatchMode.Trio3x3);
+            // Apresentação do HUD na visão do jogador (Arena > Gravar apresentação do HUD): também em 3x3.
+            string showcaseFolder = null;
+            bool showcase = !spectator && HudShowcase.Requested(out showcaseFolder);
+            if (spectator || showcase) Setup = MatchSetup.For(MatchMode.Trio3x3);
             _db = GameData.Load();
             ArenaLayout.Configure(ArenaSizeRules.ForPlayersPerTeam(PlayersPerTeam));
             BuildWorld();
@@ -50,6 +53,11 @@ namespace Arena.Game
             {
                 var order = _db.ChampionOrder;
                 gameObject.AddComponent<SpectatorDirector>().Begin(this, order[Random.Range(0, order.Count)], videoFolder);
+            }
+            else if (showcase)
+            {
+                var order = _db.ChampionOrder;
+                gameObject.AddComponent<HudShowcase>().Begin(this, order[Random.Range(0, order.Count)], showcaseFolder);
             }
         }
 
