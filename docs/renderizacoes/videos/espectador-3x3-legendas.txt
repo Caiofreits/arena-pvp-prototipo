@@ -1,0 +1,114 @@
+0	Espectador · início da partida 3x3   ·   azul 0 x 0 vermelho   ·   0:00
+1	Espectador · início da partida 3x3   ·   azul 0 x 0 vermelho   ·   0:01
+30	Espectador · início da partida 3x3   ·   azul 0 x 0 vermelho   ·   0:02
+61	Espectador · início da partida 3x3   ·   azul 0 x 0 vermelho   ·   0:03
+91	Espectador · início da partida 3x3   ·   azul 0 x 0 vermelho   ·   0:04
+121	Espectador · início da partida 3x3   ·   azul 0 x 0 vermelho   ·   0:05
+151	Espectador · início da partida 3x3   ·   azul 0 x 0 vermelho   ·   0:06
+180	Visão de Bot aliado 0 · Borun Casca-Antiga (time azul, nível 1) · farm   ·   azul 0 x 0 vermelho   ·   0:17
+210	Visão de Bot aliado 0 · Borun Casca-Antiga (time azul, nível 1) · farm   ·   azul 0 x 0 vermelho   ·   0:18
+240	Visão de Bot aliado 0 · Borun Casca-Antiga (time azul, nível 1) · farm   ·   azul 0 x 0 vermelho   ·   0:19
+270	Visão de Bot aliado 0 · Borun Casca-Antiga (time azul, nível 1) · farm   ·   azul 0 x 0 vermelho   ·   0:20
+300	Visão de Bot aliado 0 · Borun Casca-Antiga (time azul, nível 1) · farm   ·   azul 0 x 0 vermelho   ·   0:21
+330	Visão de Bot aliado 0 · Borun Casca-Antiga (time azul, nível 1) · farm   ·   azul 0 x 0 vermelho   ·   0:22
+360	Visão de Bot aliado 1 · Hask (time azul, nível 1) · farm   ·   azul 0 x 0 vermelho   ·   0:33
+390	Visão de Bot aliado 1 · Hask (time azul, nível 1) · farm   ·   azul 0 x 0 vermelho   ·   0:34
+420	Visão de Bot aliado 1 · Hask (time azul, nível 1) · farm   ·   azul 0 x 0 vermelho   ·   0:35
+450	Visão de Bot aliado 1 · Hask (time azul, nível 1) · farm   ·   azul 0 x 0 vermelho   ·   0:36
+480	Visão de Bot aliado 1 · Hask (time azul, nível 1) · farm   ·   azul 0 x 0 vermelho   ·   0:37
+510	Visão de Bot aliado 1 · Hask (time azul, nível 1) · farm   ·   azul 0 x 0 vermelho   ·   0:38
+540	Visão de Bot aliado 2 · Tavi Presa-Verde (time azul, nível 1) · farm   ·   azul 0 x 0 vermelho   ·   0:49
+570	Visão de Bot aliado 2 · Tavi Presa-Verde (time azul, nível 1) · farm   ·   azul 0 x 0 vermelho   ·   0:50
+600	Visão de Bot aliado 2 · Tavi Presa-Verde (time azul, nível 1) · farm   ·   azul 0 x 0 vermelho   ·   0:51
+610	Visão de Bot aliado 2 · Tavi Presa-Verde (time azul, nível 1) · luta   ·   azul 0 x 0 vermelho   ·   0:51
+630	Visão de Bot aliado 2 · Tavi Presa-Verde (time azul, nível 1) · luta   ·   azul 0 x 0 vermelho   ·   0:52
+660	Visão de Bot aliado 2 · Tavi Presa-Verde (time azul, nível 1) · luta   ·   azul 0 x 0 vermelho   ·   0:53
+680	Visão de Bot aliado 2 · Tavi Presa-Verde (time azul, nível 2) · luta   ·   azul 1 x 0 vermelho   ·   0:53
+690	Visão de Bot aliado 2 · Tavi Presa-Verde (time azul, nível 2) · luta   ·   azul 1 x 0 vermelho   ·   0:54
+720	Visão de Bot inimigo 1 · Zerith Véu-Estelar (time vermelho, nível 1) · farm   ·   azul 1 x 0 vermelho   ·   1:05
+750	Visão de Bot inimigo 1 · Zerith Véu-Estelar (time vermelho, nível 1) · farm   ·   azul 1 x 0 vermelho   ·   1:06
+780	Visão de Bot inimigo 1 · Zerith Véu-Estelar (time vermelho, nível 1) · farm   ·   azul 1 x 0 vermelho   ·   1:07
+810	Visão de Bot inimigo 1 · Zerith Véu-Estelar (time vermelho, nível 1) · farm   ·   azul 1 x 0 vermelho   ·   1:08
+840	Visão de Bot inimigo 1 · Zerith Véu-Estelar (time vermelho, nível 1) · farm   ·   azul 1 x 0 vermelho   ·   1:09
+870	Visão de Bot inimigo 1 · Zerith Véu-Estelar (time vermelho, nível 1) · farm   ·   azul 1 x 0 vermelho   ·   1:10
+900	Visão de Bot inimigo 2 · Thessa Sangue-Arcano (time vermelho, nível 1) · farm   ·   azul 1 x 0 vermelho   ·   1:21
+930	Visão de Bot inimigo 2 · Thessa Sangue-Arcano (time vermelho, nível 1) · farm   ·   azul 1 x 0 vermelho   ·   1:22
+960	Visão de Bot inimigo 2 · Thessa Sangue-Arcano (time vermelho, nível 1) · farm   ·   azul 1 x 0 vermelho   ·   1:23
+990	Visão de Bot inimigo 2 · Thessa Sangue-Arcano (time vermelho, nível 1) · farm   ·   azul 1 x 0 vermelho   ·   1:24
+1020	Visão de Bot inimigo 2 · Thessa Sangue-Arcano (time vermelho, nível 1) · farm   ·   azul 1 x 0 vermelho   ·   1:25
+1050	Visão de Bot inimigo 2 · Thessa Sangue-Arcano (time vermelho, nível 1) · farm   ·   azul 1 x 0 vermelho   ·   1:26
+1080	Visão de Bot inimigo 3 · Kesh (time vermelho, nível 1) · farm   ·   azul 1 x 0 vermelho   ·   1:37
+1110	Visão de Bot inimigo 3 · Kesh (time vermelho, nível 1) · farm   ·   azul 1 x 0 vermelho   ·   1:38
+1140	Visão de Bot inimigo 3 · Kesh (time vermelho, nível 1) · farm   ·   azul 1 x 0 vermelho   ·   1:39
+1170	Visão de Bot inimigo 3 · Kesh (time vermelho, nível 1) · farm   ·   azul 1 x 0 vermelho   ·   1:40
+1200	Visão de Bot inimigo 3 · Kesh (time vermelho, nível 1) · farm   ·   azul 1 x 0 vermelho   ·   1:41
+1230	Visão de Bot inimigo 3 · Kesh (time vermelho, nível 1) · farm   ·   azul 1 x 0 vermelho   ·   1:42
+1260	Espectador · meio da partida   ·   azul 1 x 0 vermelho   ·   1:43
+1284	Espectador · meio da partida   ·   azul 1 x 0 vermelho   ·   1:44
+1314	Espectador · meio da partida   ·   azul 1 x 0 vermelho   ·   1:45
+1344	Espectador · meio da partida   ·   azul 1 x 0 vermelho   ·   1:46
+1374	Espectador · meio da partida   ·   azul 1 x 0 vermelho   ·   1:47
+1404	Espectador · meio da partida   ·   azul 1 x 0 vermelho   ·   1:48
+1434	Espectador · meio da partida   ·   azul 1 x 0 vermelho   ·   1:49
+1440	Visão de Bot aliado 0 · Borun Casca-Antiga (time azul, nível 2) · farm   ·   azul 1 x 0 vermelho   ·   2:50
+1470	Visão de Bot aliado 0 · Borun Casca-Antiga (time azul, nível 2) · farm   ·   azul 1 x 0 vermelho   ·   2:51
+1500	Visão de Bot aliado 0 · Borun Casca-Antiga (time azul, nível 2) · farm   ·   azul 1 x 0 vermelho   ·   2:52
+1530	Visão de Bot aliado 0 · Borun Casca-Antiga (time azul, nível 2) · farm   ·   azul 1 x 0 vermelho   ·   2:53
+1560	Visão de Bot aliado 0 · Borun Casca-Antiga (time azul, nível 2) · farm   ·   azul 1 x 0 vermelho   ·   2:54
+1590	Visão de Bot aliado 0 · Borun Casca-Antiga (time azul, nível 2) · farm   ·   azul 1 x 0 vermelho   ·   2:55
+1620	Visão de Bot aliado 0 · Borun Casca-Antiga (time azul, nível 2) · farm   ·   azul 1 x 0 vermelho   ·   2:56
+1650	Visão de Bot aliado 1 · Hask (time azul, nível 2) · luta   ·   azul 1 x 0 vermelho   ·   3:37
+1670	Visão de Bot aliado 1 · Hask (time azul, nível 2) · luta   ·   azul 1 x 0 vermelho   ·   3:38
+1700	Visão de Bot aliado 1 · Hask (time azul, nível 2) · luta   ·   azul 1 x 0 vermelho   ·   3:39
+1730	Visão de Bot aliado 1 · Hask (time azul, nível 2) · luta   ·   azul 1 x 0 vermelho   ·   3:40
+1760	Visão de Bot aliado 1 · Hask (time azul, nível 2) · luta   ·   azul 1 x 0 vermelho   ·   3:41
+1770	Visão de Bot aliado 1 · Hask (time azul, nível 2) · farm   ·   azul 1 x 0 vermelho   ·   3:41
+1790	Visão de Bot aliado 1 · Hask (time azul, nível 2) · farm   ·   azul 1 x 0 vermelho   ·   3:42
+1820	Visão de Bot aliado 1 · Hask (time azul, nível 2) · farm   ·   azul 1 x 0 vermelho   ·   3:43
+1850	Visão de Bot aliado 1 · Hask (time azul, nível 2) · farm   ·   azul 1 x 0 vermelho   ·   3:44
+1860	Visão de Bot inimigo 2 · Thessa Sangue-Arcano (time vermelho, nível 2) · luta   ·   azul 1 x 1 vermelho   ·   3:47
+1890	Visão de Bot inimigo 2 · Thessa Sangue-Arcano (time vermelho, nível 2) · luta   ·   azul 1 x 1 vermelho   ·   3:48
+1920	Visão de Bot inimigo 2 · Thessa Sangue-Arcano (time vermelho, nível 2) · luta   ·   azul 1 x 1 vermelho   ·   3:49
+1930	Visão de Bot inimigo 2 · Thessa Sangue-Arcano (time vermelho, nível 2) · farm   ·   azul 1 x 1 vermelho   ·   3:49
+1950	Visão de Bot inimigo 2 · Thessa Sangue-Arcano (time vermelho, nível 2) · farm   ·   azul 1 x 1 vermelho   ·   3:50
+1980	Visão de Bot inimigo 2 · Thessa Sangue-Arcano (time vermelho, nível 2) · farm   ·   azul 1 x 1 vermelho   ·   3:51
+2010	Visão de Bot inimigo 2 · Thessa Sangue-Arcano (time vermelho, nível 2) · farm   ·   azul 1 x 1 vermelho   ·   3:52
+2040	Visão de Bot inimigo 2 · Thessa Sangue-Arcano (time vermelho, nível 2) · farm   ·   azul 1 x 1 vermelho   ·   3:53
+2070	Espectador · lutas pelo mapa   ·   azul 1 x 1 vermelho   ·   3:54
+2096	Espectador · lutas pelo mapa   ·   azul 1 x 1 vermelho   ·   3:55
+2126	Espectador · lutas pelo mapa   ·   azul 1 x 1 vermelho   ·   3:56
+2156	Espectador · lutas pelo mapa   ·   azul 1 x 1 vermelho   ·   3:57
+2186	Espectador · lutas pelo mapa   ·   azul 1 x 1 vermelho   ·   3:58
+2216	Espectador · lutas pelo mapa   ·   azul 1 x 1 vermelho   ·   3:59
+2220	Visão de Bot aliado 2 · Tavi Presa-Verde (time azul, nível 2) · farm   ·   azul 2 x 1 vermelho   ·   4:59
+2230	Visão de Bot aliado 2 · Tavi Presa-Verde (time azul, nível 2) · farm   ·   azul 2 x 1 vermelho   ·   5:00
+2260	Visão de Bot aliado 2 · Tavi Presa-Verde (time azul, nível 2) · farm   ·   azul 2 x 1 vermelho   ·   5:01
+2290	Visão de Bot aliado 2 · Tavi Presa-Verde (time azul, nível 2) · farm   ·   azul 2 x 1 vermelho   ·   5:02
+2320	Visão de Bot aliado 2 · Tavi Presa-Verde (time azul, nível 2) · farm   ·   azul 2 x 1 vermelho   ·   5:03
+2350	Visão de Bot aliado 2 · Tavi Presa-Verde (time azul, nível 2) · farm   ·   azul 2 x 1 vermelho   ·   5:04
+2380	Visão de Bot aliado 2 · Tavi Presa-Verde (time azul, nível 2) · farm   ·   azul 2 x 1 vermelho   ·   5:05
+2410	Visão de Bot aliado 2 · Tavi Presa-Verde (time azul, nível 2) · farm   ·   azul 2 x 1 vermelho   ·   5:06
+2430	Visão de Bot inimigo 1 · Zerith Véu-Estelar (time vermelho, nível 3) · farm   ·   azul 2 x 1 vermelho   ·   6:07
+2440	Visão de Bot inimigo 1 · Zerith Véu-Estelar (time vermelho, nível 3) · farm   ·   azul 2 x 1 vermelho   ·   6:08
+2470	Visão de Bot inimigo 1 · Zerith Véu-Estelar (time vermelho, nível 3) · farm   ·   azul 2 x 1 vermelho   ·   6:09
+2500	Visão de Bot inimigo 1 · Zerith Véu-Estelar (time vermelho, nível 3) · farm   ·   azul 2 x 1 vermelho   ·   6:10
+2530	Visão de Bot inimigo 1 · Zerith Véu-Estelar (time vermelho, nível 3) · farm   ·   azul 2 x 1 vermelho   ·   6:11
+2560	Visão de Bot inimigo 1 · Zerith Véu-Estelar (time vermelho, nível 3) · farm   ·   azul 2 x 1 vermelho   ·   6:12
+2590	Visão de Bot inimigo 1 · Zerith Véu-Estelar (time vermelho, nível 3) · farm   ·   azul 2 x 1 vermelho   ·   6:13
+2620	Visão de Bot inimigo 1 · Zerith Véu-Estelar (time vermelho, nível 3) · farm   ·   azul 2 x 1 vermelho   ·   6:14
+2640	Visão de Bot inimigo 3 · Kesh (time vermelho, nível 3) · luta   ·   azul 2 x 1 vermelho   ·   6:24
+2650	Visão de Bot inimigo 3 · Kesh (time vermelho, nível 3) · luta   ·   azul 2 x 1 vermelho   ·   6:25
+2680	Visão de Bot inimigo 3 · Kesh (time vermelho, nível 3) · luta   ·   azul 2 x 1 vermelho   ·   6:26
+2710	Visão de Bot inimigo 3 · Kesh (time vermelho, nível 3) · luta   ·   azul 2 x 1 vermelho   ·   6:27
+2720	Visão de Bot inimigo 3 · Kesh (time vermelho, nível 3) · morto, renascendo   ·   azul 3 x 1 vermelho   ·   6:27
+2740	Visão de Bot inimigo 3 · Kesh (time vermelho, nível 3) · morto, renascendo   ·   azul 3 x 1 vermelho   ·   6:28
+2770	Visão de Bot inimigo 3 · Kesh (time vermelho, nível 3) · morto, renascendo   ·   azul 3 x 1 vermelho   ·   6:29
+2800	Visão de Bot inimigo 3 · Kesh (time vermelho, nível 3) · morto, renascendo   ·   azul 3 x 1 vermelho   ·   6:30
+2830	Visão de Bot inimigo 3 · Kesh (time vermelho, nível 3) · morto, renascendo   ·   azul 3 x 1 vermelho   ·   6:31
+2850	Espectador · placar atual   ·   azul 3 x 1 vermelho   ·   6:31
+2852	Espectador · placar atual   ·   azul 3 x 1 vermelho   ·   6:32
+2882	Espectador · placar atual   ·   azul 3 x 1 vermelho   ·   6:33
+2912	Espectador · placar atual   ·   azul 3 x 1 vermelho   ·   6:34
+2942	Espectador · placar atual   ·   azul 3 x 1 vermelho   ·   6:35
+2972	Espectador · placar atual   ·   azul 3 x 1 vermelho   ·   6:36
+3002	Espectador · placar atual   ·   azul 3 x 1 vermelho   ·   6:37
