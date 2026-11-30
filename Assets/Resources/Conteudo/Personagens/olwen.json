@@ -21,8 +21,8 @@
       "olwen_tres_runas"
     ],
     "passives": [
-      "fluxo",
-      "pele_de_ferro"
+      "tres_golpes",
+      "mente_calma"
     ],
     "special": "esp_mantra_runico",
     "description": "Monge que grava runas nos punhos e luta corpo a corpo com magia.",

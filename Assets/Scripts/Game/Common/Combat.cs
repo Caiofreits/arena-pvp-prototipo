@@ -105,6 +105,19 @@ namespace Arena.Game
             return list;
         }
 
+        /// <summary>Preenche <paramref name="results"/> com os campeões vivos do time no raio, sem alocar (passivas).</summary>
+        public static void AlliesInRadius(Vector3 center, float radius, int team, List<Champion> results)
+        {
+            results.Clear();
+            int count = Physics.OverlapSphereNonAlloc(center, radius, Buffer, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                var c = Buffer[i].GetComponentInParent<Champion>();
+                if (c == null || c.Team != team || c.IsDead || results.Contains(c)) continue;
+                results.Add(c);
+            }
+        }
+
         /// <summary>Alvo mais próximo no alcance, com prioridade para heróis (mira automática do GDD). Não aloca: roda todo quadro.</summary>
         public static Damageable NearestEnemy(Vector3 from, float range, int team)
         {

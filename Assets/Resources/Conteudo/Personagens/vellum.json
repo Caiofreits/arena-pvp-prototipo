@@ -20,8 +20,8 @@
       "vellum_selo"
     ],
     "passives": [
-      "eco_arcano",
-      "escudo_de_mana"
+      "tinta_fresca",
+      "pergaminho_de_protecao"
     ],
     "special": "esp_pagina_proibida",
     "description": "Escriba que prepara o chão com runas e espera o inimigo pisar.",

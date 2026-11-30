@@ -20,8 +20,8 @@
       "oduya_tempestade"
     ],
     "passives": [
-      "eco_arcano",
-      "fluxo"
+      "raio_saltitante",
+      "para_raios"
     ],
     "special": "esp_vortice",
     "description": "Sacerdotisa do trovão: seus raios pulam de inimigo em inimigo.",

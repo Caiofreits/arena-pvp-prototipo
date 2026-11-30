@@ -35,6 +35,8 @@ namespace Arena.Core
         public bool TargetIsMob;
         /// <summary>Dano de especial já causado ao alvo neste mesmo lançamento (antes da queda), para o teto valer por lançamento.</summary>
         public float SpecialCapUsed;
+        /// <summary>De qual botão veio o golpe: 0 e 1 = habilidades, 2 = especial, -1 = básico, passiva ou outro.</summary>
+        public int AbilitySlot;
 
         public static DamageRequest Create(float amount, DamageType type, DamageKind kind)
         {
@@ -46,6 +48,7 @@ namespace Arena.Core
                 CanCrit = kind == DamageKind.BasicAttack,
                 Falloff = 1f,
                 BleedMultiplier = 1f,
+                AbilitySlot = -1,
             };
         }
     }

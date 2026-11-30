@@ -6,8 +6,9 @@ namespace Arena.Game
 {
     /// <summary>
     /// Passivas dos personagens do protótipo (GDD, Primeiros personagens). Cada uma tem recarga própria.
+    /// As passivas próprias dos outros campeões (30/11) ficam em PassiveSet.Proprias.cs.
     /// </summary>
-    public sealed class PassiveSet
+    public sealed partial class PassiveSet
     {
         public const string Furia = "furia";
         public const string PeleDeFerro = "pele_de_ferro";
@@ -88,6 +89,8 @@ namespace Arena.Game
                 _owner.Status.SetInvisibleUntilReveal();
                 SombraActive = true;
             }
+
+            TickOwn(dt);
         }
 
         /// <summary>Ao renascer: a casca do Borun volta ao tamanho normal.</summary>
@@ -96,6 +99,7 @@ namespace Arena.Game
             _memoryStacks = 0;
             _memoryTime = 0f;
             _cascaTime = 0f;
+            ResetOwn();
         }
 
         public void OnRevealed()
@@ -108,7 +112,8 @@ namespace Arena.Game
         }
 
         /// <summary>Bônus de dano condicional deste golpe.</summary>
-        public float OutgoingBonus(Damageable target, DamageRequest request)
+        /// <remarks>Recebe o golpe por referência: algumas passivas somam sangramento, crítico ou dano fixo.</remarks>
+        public float OutgoingBonus(Damageable target, ref DamageRequest request)
         {
             float bonus = 0f;
             if (_instinctTime > 0f && target == _instinctTarget) bonus += 0.10f;
@@ -118,11 +123,13 @@ namespace Arena.Game
                 _echoReady = false;
                 StartCooldown(EcoArcano, 8f);
             }
+            bonus += OwnOutgoing(target, ref request);
             return bonus;
         }
 
-        public void OnDealtDamage(Damageable target, DamageRequest request)
+        public void OnDealtDamage(Damageable target, float dealt, DamageRequest request)
         {
+            OwnDealt(target, dealt, request);
             // Instinto de Caça: alvo abaixo de 50% de vida, +10% de dano contra ele por 4 s.
             if (target.IsHero && Ready(InstintoDeCaca) && target.Health < target.MaxHealth * 0.5f)
             {
@@ -132,8 +139,12 @@ namespace Arena.Game
             }
         }
 
+        /// <summary>Uma habilidade acabou de ser usada (antes de acertar).</summary>
+        public void OnAbilityCast(int slot) => OwnCast(slot);
+
         public void OnAbilityResolved(int slot, bool hit)
         {
+            OwnResolved(slot, hit);
             if (slot == Champion.SlotSpecial) return;
             if (Has(EcoArcano))
             {
@@ -196,6 +207,8 @@ namespace Arena.Game
                 _owner.AddShield(_owner.MaxHealth * 0.10f, 3f);
                 StartCooldown(EscudoDeMana, 50f);
             }
+
+            OwnTookDamage(info, hpFraction);
         }
 
         public void OnKill(bool assist)
@@ -210,6 +223,7 @@ namespace Arena.Game
                 _owner.Heal(_owner.MaxHealth * 0.12f);
                 StartCooldown(SedeDeBatalha, 25f);
             }
+            OwnKill(assist);
         }
     }
 }

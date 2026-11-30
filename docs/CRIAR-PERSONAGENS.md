@@ -10,7 +10,7 @@ então um arquivo novo já aparece na tela de escolha, sem mexer em C#.
 3. Ajuste os números: vida, velocidade e ataque básico.
 4. Crie as habilidades na lista `abilities`, cada uma com um `id` único, e aponte para elas em
    `champion.abilities` (as duas normais) e em `champion.special` (a especial do nível 4).
-5. Escolha as passivas em `champion.passives`, entre as que já existem (veja a tabela abaixo).
+5. Escolha as passivas em `champion.passives`. Cada campeão tem as suas (nenhuma é emprestada); para um campeão novo, crie passivas novas (veja "Passivas" abaixo).
 6. Ajuste o `order`, que define a posição na tela de escolha, e aperte Play.
 
 ## O arquivo do personagem
@@ -88,7 +88,17 @@ para o botão cancela. No teclado, segurar a tecla mira com o mouse. Miram `Dash
 (só a direção) e `GroundCircle`, `GroundRain`, `LeapStrike` (direção e distância). `SelfPulse`, `SupportPulse` e
 `TeleportBehind` saem na hora.
 
-### Passivas que já existem
+### Passivas
+
+Cada campeão tem passivas próprias: Torvak, Nyra e Art ficam com 3 (os primeiros do GDD) e os outros com 2, uma de
+luta (classe principal) e uma de identidade (tema e kit; nos mistos puxa da classe secundária). Toda passiva tem
+recarga ou diz quando zera. A lista completa, campeão por campeão, está em `docs/ELENCO.md` (seção "Passivas").
+Os números ficam em `PassiveRules` (Core, com teste), os textos em `PassiveCatalog` e a aplicação em
+`PassiveSet.cs` (primeiros e Borun) e `PassiveSet.Proprias.cs` (os outros).
+
+`tools/simular_passivas.py` estima quanto cada passiva vale numa troca 1x1 de 10 s; a meta é de 3% a 7% por passiva.
+
+Passivas dos primeiros personagens e do Borun:
 
 | `id` | Efeito |
 | --- | --- |
@@ -186,7 +196,7 @@ números, nomes e combinações totalmente diferentes. Precisa de código C# qua
 | Você quer | Onde mexer |
 | --- | --- |
 | Um formato novo de habilidade (puxão, barreira, invocação, golpe em corrente...) | `Scripts/Game/Abilities/AbilityRunner.cs`: um novo `case` com o nome do formato |
-| Uma passiva nova | `Scripts/Game/Champions/PassiveSet.cs`: um novo `id` e a regra dele |
+| Uma passiva nova | Números em `Scripts/Core/Combat/PassiveRules.cs`, texto em `Scripts/Core/Data/PassiveCatalog.cs` e a regra em `Scripts/Game/Champions/PassiveSet.Proprias.cs` |
 | Um efeito único de item mítico | `Champion.cs` ou `AbilityRunner.cs`, procurando pelo `effect` do item |
 | Uma classe nova (ex.: Guardião) | `ChampionClass` em `Scripts/Core/Progression/Progression.cs` |
 
@@ -209,7 +219,7 @@ para qualquer personagem usar pelo JSON.
     "color": "#7FA650",
     "basicAttack": { "name": "Disparo", "damage": 65, "interval": 0.9, "range": 6.5, "damageType": "Physical" },
     "abilities": ["kaela_flecha_perfurante", "kaela_salto_para_tras"],
-    "passives": ["avanco", "instinto_de_caca"],
+    "passives": ["olho_de_falcao", "alvo_parado"],
     "special": "kaela_chuva_de_flechas",
     "description": "Arqueira que pune quem fica parado e foge antes do troco."
   },

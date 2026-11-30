@@ -20,8 +20,8 @@
       "maelis_sopro_glacial"
     ],
     "passives": [
-      "escudo_de_mana",
-      "eco_arcano"
+      "frio_que_prende",
+      "veu_de_bruma"
     ],
     "special": "esp_nova_glacial",
     "description": "Maga do frio que tece névoa e trava quem tenta chegar perto.",

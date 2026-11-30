@@ -21,8 +21,8 @@
       "ammon_pisoteio"
     ],
     "passives": [
-      "pele_de_ferro",
-      "avanco"
+      "embalo",
+      "couro_de_bronze"
     ],
     "special": "esp_estouro_da_manada",
     "description": "Guerreiro de bronze que entra correndo e derruba quem estiver na frente.",

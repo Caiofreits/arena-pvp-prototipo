@@ -20,8 +20,8 @@
       "merra_campo_de_espinhos"
     ],
     "passives": [
-      "escudo_de_mana",
-      "pele_de_ferro"
+      "seiva_viva",
+      "espinhos_de_defesa"
     ],
     "special": "esp_bosque_sagrado",
     "description": "Guardiã da floresta que prende os inimigos no lugar com raízes.",

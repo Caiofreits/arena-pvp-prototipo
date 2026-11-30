@@ -21,8 +21,8 @@
       "nim_rastro_de_faiscas"
     ],
     "passives": [
-      "avanco",
-      "fluxo"
+      "salto_inquieto",
+      "rastro_eletrico"
     ],
     "special": "esp_tempestade_de_faiscas",
     "description": "Maga inquieta que nunca fica no mesmo lugar e deixa faíscas por onde passa.",

@@ -21,8 +21,8 @@
       "ilsa_disparo_duplo"
     ],
     "passives": [
-      "eco_arcano",
-      "instinto_de_caca"
+      "runa_gravada",
+      "distancia_segura"
     ],
     "special": "esp_runa_do_ceu",
     "description": "Arqueira que escreve runas com as flechas e explode a área depois.",
