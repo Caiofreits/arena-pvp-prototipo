@@ -176,6 +176,8 @@ namespace Arena.Game
             follow.Target = player.transform;
             cam.transform.position = player.transform.position + follow.Offset;
 
+            // Peças dos efeitos criadas antes da luta: o primeiro golpe não engasga (pool, sem criar nada na partida).
+            Vfx.Prewarm();
             manager.MobGoldMultiplier = MobGoldMultiplier(ArenaLayout.Size, PlayersPerTeam);
             manager.Begin(Setup.ToRules(), Setup.Label);
             // Névoa de guerra na tela: o que o time do jogador não enxerga fica escuro (Caio, 29/11).

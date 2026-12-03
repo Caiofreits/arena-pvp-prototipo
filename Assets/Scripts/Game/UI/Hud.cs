@@ -1,15 +1,28 @@
+using System.Collections.Generic;
+using System.Text;
 using Arena.Core;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+#if ARENA_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.UI;
+#endif
 
 namespace Arena.Game
 {
     /// <summary>
-    /// HUD da partida em IMGUI, no layout do esboço do Caio (29/11): avisos e placar no topo, minimapa no canto superior
-    /// direito com Visão livre, MIC, Áudio de equipe e Chat ao lado, retratos da equipe à esquerda, analógico embaixo à
-    /// esquerda, seu campeão com vida, atributos e itens embaixo no centro e os botões de ataque à direita.
-    /// Onde fica cada peça, o tamanho e a opacidade vêm do HudLayout, que o jogador muda em Editar HUD,
-    /// nas configurações fora da partida.
+    /// HUD da partida em Canvas (uGUI), no layout do esboço do Caio (29/11): avisos e placar no topo, minimapa no canto
+    /// superior direito com Visão livre, MIC, Áudio de equipe e Chat ao lado, retratos da equipe à esquerda, analógico
+    /// embaixo à esquerda, seu campeão com vida, atributos e itens embaixo no centro e os botões de ataque à direita.
+    /// Onde fica cada peça, o tamanho e a opacidade vêm do HudLayout, que o jogador muda em Editar HUD, nas
+    /// configurações fora da partida.
+    /// Desempenho (30/11): antes era OnGUI, que roda várias vezes por quadro e redesenha tudo sempre. Agora as peças
+    /// são montadas uma vez; o layout só é refeito quando a resolução ou o Editar HUD mudam; textos são remontados no
+    /// máximo 4 vezes por segundo e só trocam quando o valor muda; as partes que mexem a cada quadro (vida, botões,
+    /// analógico, avisos) ficam em Canvas próprios para não refazer o resto.
+    /// Os toques continuam com o PlayerControls: o HUD só informa as áreas que bloqueiam toque (loja, placar, janelas).
     /// A arte final fica para depois do protótipo (GDD, Perguntas abertas: Interface).
     /// </summary>
     public sealed class Hud : MonoBehaviour
@@ -17,273 +30,380 @@ namespace Arena.Game
         public Champion Player;
         public PlayerControls Controls;
 
-        private Vector2 _shopScroll;
-        private ItemDefinition _selected;
-        private OwnedItem _inspected;
-        private GUIStyle _label, _center, _small, _button;
-        private Texture2D _white;
+        /// <summary>Camada do minimapa (o Minimap monta as peças dele aqui, abaixo das janelas).</summary>
+        public RectTransform MinimapLayer { get; private set; }
 
+        private Canvas _canvas;
+        private RectTransform _content, _alwaysLayer, _playLayer, _controlsLayer, _popupLayer, _shopLayer, _scoreLayer, _endLayer;
+        private bool _visible = true, _endedLayout;
+
+        /// <summary>Escala do HUD: tela de referência com 720 de altura, como no layout.</summary>
         private float S => Screen.height / 720f;
 
-        private void EnsureStyles()
+        // Textos com o tamanho de referência (refeitos quando a resolução muda).
+        private readonly List<Text> _texts = new List<Text>(128);
+        private readonly List<int> _textSizes = new List<int>(128);
+
+        // Peças presas ao HudLayout (posição, tamanho e opacidade).
+        private readonly RectTransform[] _groups = new RectTransform[HudLayout.Count];
+        private readonly CanvasGroup[] _groupAlpha = new CanvasGroup[HudLayout.Count];
+        private int _layoutVersion = -1, _layoutWidth, _layoutHeight;
+
+        private static Sprite _circle;
+
+        // ---------- montagem ----------
+
+        private void Awake()
         {
-            if (_label != null) return;
-            _white = Texture2D.whiteTexture;
-            _label = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(20 * S), fontStyle = FontStyle.Bold };
-            _label.normal.textColor = Color.white;
-            _center = new GUIStyle(_label) { alignment = TextAnchor.MiddleCenter };
-            _small = new GUIStyle(_label) { fontSize = Mathf.RoundToInt(15 * S), fontStyle = FontStyle.Normal, wordWrap = true };
-            _button = new GUIStyle(GUI.skin.button) { fontSize = Mathf.RoundToInt(16 * S), wordWrap = true };
-            _gold = new GUIStyle(_label) { alignment = TextAnchor.MiddleRight };
-            _gold.normal.textColor = new Color(1f, 0.85f, 0.35f);
-            _hpText = new GUIStyle(_center) { fontSize = Mathf.RoundToInt(15 * S) };
-            _chipTag = new GUIStyle(_center) { fontSize = Mathf.RoundToInt(11 * S) };
-            _chipTag.normal.textColor = new Color(0.08f, 0.08f, 0.1f);
-            _chipValue = new GUIStyle(_label) { fontSize = Mathf.RoundToInt(17 * S), alignment = TextAnchor.MiddleLeft };
-            _gain = new GUIStyle(_small) { richText = true };
-            _topLeft = new GUIStyle(_label) { alignment = TextAnchor.MiddleLeft };
-            _topRight = new GUIStyle(_label) { alignment = TextAnchor.MiddleRight, richText = true };
-            _feedStyle = new GUIStyle(_small) { wordWrap = false, clipping = TextClipping.Clip, alignment = TextAnchor.MiddleLeft };
-            _buttonLabel = new GUIStyle(_small) { alignment = TextAnchor.MiddleCenter };
-            _commsLabel = new GUIStyle(_small) { alignment = TextAnchor.MiddleRight, wordWrap = false, fontSize = Mathf.RoundToInt(14 * S) };
-            _slotLabel = new GUIStyle(_small) { alignment = TextAnchor.MiddleCenter, fontSize = Mathf.RoundToInt(11 * S) };
-            _itemLevel = new GUIStyle(_small) { alignment = TextAnchor.LowerRight, fontStyle = FontStyle.Bold };
-            _chatField = new GUIStyle(GUI.skin.textField) { fontSize = Mathf.RoundToInt(16 * S), alignment = TextAnchor.MiddleLeft };
-            _tabLevel = new GUIStyle(_small) { alignment = TextAnchor.LowerRight, fontStyle = FontStyle.Bold, fontSize = Mathf.RoundToInt(11 * S) };
-            _tabStatsStyle = new GUIStyle(_small) { fontSize = Mathf.RoundToInt(12 * S) };
+            EnsureEventSystem();
+            _canvas = gameObject.AddComponent<Canvas>();
+            _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            // Abaixo das telas fora da partida (fim de partida, sortingOrder 10).
+            _canvas.sortingOrder = 5;
+            var scaler = gameObject.AddComponent<CanvasScaler>();
+            // Medidas em pixels da tela: o HudLayout já escala tudo pela altura (S).
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
+            scaler.scaleFactor = 1f;
+            gameObject.AddComponent<GraphicRaycaster>();
+
+            var root = (RectTransform)transform;
+            _content = MenuKit.Stretch(MenuKit.Node(root, "Conteúdo"), 0, 0, 0, 0);
+            _alwaysLayer = Layer("Sempre", false, false);
+            _playLayer = Layer("Partida", true, true);
+            MinimapLayer = Layer("Minimapa", false, false);
+            _controlsLayer = Layer("Controles", true, false);
+            _popupLayer = Layer("Janelas", false, false);
+            _shopLayer = Layer("Loja", false, false);
+            _scoreLayer = Layer("Placar", false, false);
+            _endLayer = Layer("Fim", false, false);
+
+            BuildSeatBanner();
+            BuildFeed();
+            BuildTop();
+            BuildTeam();
+            BuildPortrait();
+            BuildVitals();
+            BuildItems();
+            BuildComms();
+            BuildRespawn();
+            BuildControls();
+            BuildStatsPopup();
+            BuildItemPopup();
+            BuildChat();
+            BuildShop();
+            BuildScoreboard();
+            _endLayer.gameObject.SetActive(false);
         }
 
-        private GUIStyle _tabLevel, _tabStatsStyle;
+        private static void EnsureEventSystem()
+        {
+            if (FindFirstObjectByType<EventSystem>() != null) return;
+            var es = new GameObject("EventSystem").AddComponent<EventSystem>();
+#if ARENA_INPUT_SYSTEM
+            es.gameObject.AddComponent<InputSystemUIInputModule>();
+#else
+            es.gameObject.AddComponent<StandaloneInputModule>();
+#endif
+        }
 
-        private GUIStyle _gold, _hpText, _chipTag, _chipValue, _gain;
-        private GUIStyle _topLeft, _topRight, _feedStyle, _buttonLabel, _commsLabel, _slotLabel, _itemLevel, _chatField;
+        /// <summary>Camada cheia; com <paramref name="ownCanvas"/>, as mudanças dela não refazem o resto do HUD.</summary>
+        private RectTransform Layer(string name, bool ownCanvas, bool raycast)
+        {
+            var rt = MenuKit.Stretch(MenuKit.Node(_content, name), 0, 0, 0, 0);
+            if (ownCanvas) SubCanvas(rt, raycast);
+            return rt;
+        }
 
-        private void OnGUI()
+        private static void SubCanvas(RectTransform rt, bool raycast)
+        {
+            rt.gameObject.AddComponent<Canvas>();
+            if (raycast) rt.gameObject.AddComponent<GraphicRaycaster>();
+        }
+
+        private RectTransform Group(Transform parent, HudElement e, string name)
+        {
+            var rt = MenuKit.Node(parent, name);
+            _groups[(int)e] = rt;
+            _groupAlpha[(int)e] = rt.gameObject.AddComponent<CanvasGroup>();
+            return rt;
+        }
+
+        private Text Label(Transform parent, int size, TextAnchor align, FontStyle style = FontStyle.Normal, bool wrap = true,
+            Color? color = null, string name = "Texto")
+        {
+            var t = MenuKit.Label(parent, "", size, color ?? Color.white, align, style, name);
+            t.horizontalOverflow = wrap ? HorizontalWrapMode.Wrap : HorizontalWrapMode.Overflow;
+            t.verticalOverflow = VerticalWrapMode.Overflow;
+            _texts.Add(t);
+            _textSizes.Add(size);
+            return t;
+        }
+
+        private static Image Box(Transform parent, Color color, string name = "Caixa") => MenuKit.Box(parent, color, name);
+
+        private static Image Circle(Transform parent, Color color, string name = "Círculo")
+        {
+            if (_circle == null) _circle = MakeCircle(128);
+            var img = MenuKit.Box(parent, color, name);
+            img.sprite = _circle;
+            img.type = Image.Type.Simple;
+            return img;
+        }
+
+        private static RawImage Raw(Transform parent, string name = "Imagem") => MenuKit.Raw(parent, null, name);
+
+        private static Button Hit(Transform parent, System.Action onClick) => MenuKit.Hit(parent, onClick);
+
+        private Button TextButton(Transform parent, string text, System.Action onClick, int size = 16, ButtonKind kind = ButtonKind.Normal)
+        {
+            var b = MenuKit.Button(parent, text, kind, onClick, size);
+            var t = MenuKit.TextOf(b);
+            if (t != null)
+            {
+                MenuKit.Stretch(t, 4, 2, 4, 2);
+                _texts.Add(t);
+                _textSizes.Add(size);
+            }
+            return b;
+        }
+
+        /// <summary>Posição em pixels a partir do canto superior esquerdo do pai (como os Rect do layout).</summary>
+        private static RectTransform Put(Component c, float x, float y, float w, float h)
+        {
+            var rt = (RectTransform)c.transform;
+            rt.anchorMin = new Vector2(0f, 1f);
+            rt.anchorMax = new Vector2(0f, 1f);
+            rt.pivot = new Vector2(0f, 1f);
+            rt.anchoredPosition = new Vector2(x, -y);
+            rt.sizeDelta = new Vector2(Mathf.Max(0f, w), Mathf.Max(0f, h));
+            return rt;
+        }
+
+        private static RectTransform Put(Component c, Rect r) => Put(c, r.x, r.y, r.width, r.height);
+
+        private static void Show(Component c, bool on)
+        {
+            var go = c.gameObject;
+            if (go.activeSelf != on) go.SetActive(on);
+        }
+
+        private static void SetText(Text t, string s)
+        {
+            // O setter do Text já ignora texto igual; a comparação por referência evita até isso.
+            if (!ReferenceEquals(t.text, s)) t.text = s;
+        }
+
+        private static void SetWidth(RectTransform rt, float w)
+        {
+            w = Mathf.Max(0f, w);
+            var size = rt.sizeDelta;
+            if (Mathf.Abs(size.x - w) < 0.25f) return;
+            size.x = w;
+            rt.sizeDelta = size;
+        }
+
+        private static Sprite MakeCircle(int size)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                name = "Círculo do HUD", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear,
+            };
+            var px = new Color32[size * size];
+            float r = size * 0.5f;
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float dx = x + 0.5f - r, dy = y + 0.5f - r;
+                byte a = (byte)(Mathf.Clamp01(r - Mathf.Sqrt(dx * dx + dy * dy)) * 255f);
+                px[y * size + x] = new Color32(255, 255, 255, a);
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        // ---------- layout ----------
+
+        /// <summary>Refaz posições, tamanhos, opacidades e letras: só quando a resolução ou o Editar HUD mudam.</summary>
+        private void CheckLayout()
+        {
+            if (_layoutVersion == HudLayout.Version && _layoutWidth == Screen.width && _layoutHeight == Screen.height) return;
+            float s = S;
+            for (int i = 0; i < _texts.Count; i++)
+                if (_texts[i] != null) _texts[i].fontSize = Mathf.Max(1, Mathf.RoundToInt(_textSizes[i] * s));
+            for (int i = 0; i < HudLayout.Count; i++)
+            {
+                if (_groups[i] == null) continue;
+                Put(_groups[i], HudLayout.Rect((HudElement)i));
+                _groupAlpha[i].alpha = HudLayout.Opacity((HudElement)i);
+            }
+            LayoutSeatBanner();
+            LayoutFeed();
+            LayoutTop();
+            LayoutTeam();
+            LayoutPortrait();
+            LayoutVitals();
+            LayoutItems();
+            LayoutComms();
+            LayoutRespawn();
+            LayoutControls();
+            LayoutChat();
+            LayoutShop();
+            _scoreLayoutCount = -1;
+            _statsLayoutKey = null;
+            _layoutVersion = HudLayout.Version;
+            _layoutWidth = Screen.width;
+            _layoutHeight = Screen.height;
+        }
+
+        // ---------- quadro a quadro ----------
+
+        private void Update()
         {
             var match = MatchManager.Instance;
-            if (Player == null || match == null || match.State == null) return;
+            bool ok = Player != null && Player.Data != null && match != null && match.State != null;
             // O fim de partida agora é uma tela das telas fora da partida (Canvas por cima); o HUD sai da frente.
-            if (match.State.Phase == MatchPhase.Ended && MenuController.Instance != null) return;
-            EnsureStyles();
+            bool ended = ok && match.State.Phase == MatchPhase.Ended;
+            SetVisible(ok && !(ended && MenuController.Instance != null));
             PlayerControls.BlockedRect = Rect.zero;
             PlayerControls.PopupRect = Rect.zero;
-
-            HandleKeys();
-            DrawSeatBanner(match);
-            DrawFeed(match);
-            DrawTop(match);
-            DrawTeam();
-            if (match.State.Phase == MatchPhase.Ended)
+            if (!_visible)
             {
-                DrawEnd(match);
+                PlayerControls.KeyboardBlocked = false;
                 return;
             }
-            DrawPortrait();
-            DrawVitals();
-            DrawItems();
-            DrawComms(match);
-            if (Player.IsDead)
+
+            CheckLayout();
+            ChampionPortraits.Tick();
+            HandleKeys(match);
+            TrackFeed(match);
+            // Digitando no chat, o teclado não move nem ataca.
+            PlayerControls.KeyboardBlocked = _chatOpen;
+            // A faixa branca atrás da vida mostra o dano que acabou de entrar e desce devagar.
+            float hp = Player.MaxHealth > 0f ? Player.Health / Player.MaxHealth : 0f;
+            _healthTrail = _healthTrail < 0f || hp > _healthTrail ? hp : Mathf.MoveTowards(_healthTrail, hp, Time.deltaTime * 0.6f);
+
+            _textTimer -= Time.unscaledDeltaTime;
+            if (_textTimer <= 0f || _healthText == null)
             {
-                GUI.Label(new Rect(0, Screen.height * 0.4f, Screen.width, 60 * S),
-                    "Renascendo em " + Player.RespawnTimeLeft.ToString("0.0") + " s", _center);
+                _textTimer = 0.25f;
+                RefreshTexts(match);
             }
-            DrawJoystick();
-            DrawButtons();
-            DrawShop(match);
-            if (_tabOpen) DrawScoreboard(match);
+
+            if (ended != _endedLayout)
+            {
+                _endedLayout = ended;
+                Show(_playLayer, !ended);
+                Show(_controlsLayer, !ended);
+                Show(_popupLayer, !ended);
+                Show(_shopLayer, !ended);
+                Show(_scoreLayer, !ended);
+                Show(_endLayer, ended);
+                if (ended) BuildEnd(match);
+            }
+
+            UpdateSeatBanner(match);
+            UpdateFeed();
+            UpdateTop();
+            UpdateTeam();
+            if (ended)
+            {
+                PlayerControls.BlockedRect = _endRect;
+                return;
+            }
+            UpdatePortrait();
+            UpdateVitals();
+            UpdateItems();
+            UpdateComms();
+            UpdateRespawn();
+            UpdateJoystick();
+            UpdateButtons();
+            UpdateShop(match);
+            UpdateScoreboard(match);
         }
+
+        private void LateUpdate()
+        {
+            // Botões do HUD não ficam "selecionados" no EventSystem: senão Enter apertaria de novo o último botão tocado.
+            if (!_visible) return;
+            var es = EventSystem.current;
+            if (es == null) return;
+            var selected = es.currentSelectedGameObject;
+            if (selected != null && selected != _chatField.gameObject) es.SetSelectedGameObject(null);
+        }
+
+        private void SetVisible(bool on)
+        {
+            if (_visible == on) return;
+            _visible = on;
+            Show(_content, on);
+        }
+
+        private void OnDestroy()
+        {
+            PlayerControls.BlockedRect = Rect.zero;
+            PlayerControls.PopupRect = Rect.zero;
+            PlayerControls.KeyboardBlocked = false;
+        }
+
+        // ---------- teclas ----------
+
+        private int _chatClosedFrame = -10;
 
         /// <summary>
-        /// Barra do topo do esboço: A/M/A do jogador (abates, mortes, assistências), tempo e abates dos times (o seu
-        /// primeiro, em azul). Tocar abre e fecha o placar completo (o mesmo do Tab).
+        /// Tab abre e fecha o placar completo; Enter abre o chat e envia a mensagem digitada; Esc fecha o chat; F9 simula
+        /// cair da partida e voltar (teste da regra de queda, sem online ainda).
         /// </summary>
-        private void DrawTop(MatchManager match)
+        private void HandleKeys(MatchManager match)
         {
-            var st = match.State;
-            var r = HudLayout.Rect(HudElement.TopBar);
-            float k = r.height / (44f * S);
-            Begin(HudElement.TopBar);
-            Box(r, new Color(0, 0, 0, 0.55f));
-            float third = r.width / 3f;
-            GUI.Label(new Rect(r.x + 10 * S * k, r.y, third, r.height), _amaText, _topLeft);
-            GUI.Label(new Rect(r.x + third, r.y, third, r.height), _clockText, _center);
-            GUI.Label(new Rect(r.x + 2f * third - 10 * S * k, r.y, third, r.height), _scoreText, _topRight);
-            End();
-            if (st.Phase != MatchPhase.Ended && GUI.Button(r, GUIContent.none, GUIStyle.none))
-                _tabOpen = !_tabOpen;
-        }
-
-        /// <summary>Aviso de queda do jogador deste aparelho: prazo para voltar ou bot jogando no lugar.</summary>
-        private void DrawSeatBanner(MatchManager match)
-        {
-            var seat = match.LocalSeat;
-            if (seat == null || seat.Rule.Control == SeatControl.Jogador) return;
-            string text = seat.Rule.Control == SeatControl.Desconectado
-                ? "Você caiu. Um bot entra no seu lugar em " + Mathf.CeilToInt(seat.Rule.SecondsUntilBot) + " s  (F9 para voltar)"
-                : "Um bot está jogando no seu lugar  (F9 para voltar e assumir o personagem dele)";
-            var r = new Rect(Screen.width / 2f - 260 * S, 72 * S, 520 * S, 30 * S);
-            Box(r, new Color(0.6f, 0.1f, 0.1f, 0.75f));
-            GUI.Label(r, text, new GUIStyle(_small) { alignment = TextAnchor.MiddleCenter });
-        }
-
-        // ---------- placar completo (tab) ----------
-
-        private bool _tabOpen;
-
-        // ---------- apresentação do HUD (capturas da HudShowcase) ----------
-
-        /// <summary>Abre ou fecha as janelas do HUD para as capturas da apresentação (não usado no jogo).</summary>
-        public void ShowcasePanels(bool scoreboard, bool chat, bool stats, bool firstItem)
-        {
-            _tabOpen = scoreboard;
-            _chatOpen = chat;
-            _statsExpanded = stats;
-            _inspected = firstItem && Player != null && Player.Inventory.Items.Count > 0 ? Player.Inventory.Items[0] : null;
-        }
-        private string _tabTitle = "Placar";
-        private float _tabTimer;
-        private readonly System.Collections.Generic.Dictionary<Champion, string> _tabLine = new System.Collections.Generic.Dictionary<Champion, string>();
-        private readonly System.Collections.Generic.Dictionary<Champion, string> _tabStats = new System.Collections.Generic.Dictionary<Champion, string>();
-        private readonly System.Collections.Generic.List<Champion> _tabOrder = new System.Collections.Generic.List<Champion>();
-        private static readonly StatType[] AllStats = (StatType[])System.Enum.GetValues(typeof(StatType));
-
-        /// <summary>
-        /// Tab no teclado abre e fecha o placar completo; Enter abre o chat e envia a mensagem digitada (eventos do
-        /// IMGUI: funcionam com os dois sistemas de entrada).
-        /// </summary>
-        private void HandleKeys()
-        {
-            var e = Event.current;
-            if (e.type != EventType.KeyDown) return;
-            if (e.keyCode == KeyCode.Tab)
+            if (_chatOpen)
             {
-                _tabOpen = !_tabOpen;
-                e.Use();
+                if (KeyDown(HudKey.Escape)) CloseChat();
+                return;
             }
-            // Teste da regra de queda (sem online ainda): F9 simula cair da partida e voltar.
-            else if (e.keyCode == KeyCode.F9 && MatchManager.Instance != null)
+            if (KeyDown(HudKey.Tab)) SetScoreboard(!_tabOpen);
+            if (KeyDown(HudKey.F9))
             {
-                var match = MatchManager.Instance;
                 var seat = match.LocalSeat;
                 if (seat != null)
                 {
                     if (seat.Rule.Control == SeatControl.Jogador) match.Disconnect(seat);
                     else match.Reconnect(seat);
                 }
-                e.Use();
             }
-            else if ((e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter) && !_chatOpen)
-            {
-                _chatOpen = true;
-                _focusChat = true;
-                e.Use();
-            }
+            // A mesma tecla Enter que enviou a mensagem não reabre o chat.
+            if (KeyDown(HudKey.Enter) && Time.frameCount - _chatClosedFrame > 1) OpenChat();
         }
 
-        /// <summary>Textos do placar montados 4 vezes por segundo (chamado do Update), não a cada OnGUI.</summary>
-        private void RefreshScoreboard(MatchManager match)
+        private enum HudKey { Tab, F9, Enter, Escape }
+
+#if ARENA_INPUT_SYSTEM
+        private static bool KeyDown(HudKey key)
         {
-            _tabTimer -= Time.unscaledDeltaTime;
-            if (_tabTimer > 0f && _tabOrder.Count > 0) return;
-            _tabTimer = 0.25f;
-            _tabOrder.Clear();
-            // O modo, a meta e o multiplicador de gold saíram da barra do topo (esboço) e ficam aqui.
-            _tabTitle = "Placar  ·  " + match.ModeLabel + "  ·  meta " + match.State.Rules.KillTarget + " abates  ·  gold x" +
-                        GoldRules.Multiplier(match.State.Elapsed).ToString("0.0") + "  ·  A/M/A = abates/mortes/assist.";
-            // Você primeiro, depois seus aliados e por fim os inimigos.
-            _tabOrder.Add(Player);
-            foreach (var c in match.Champions) if (c != Player && c.Team == Player.Team) _tabOrder.Add(c);
-            foreach (var c in match.Champions) if (c.Team != Player.Team) _tabOrder.Add(c);
-
-            var sb = new System.Text.StringBuilder();
-            foreach (var c in _tabOrder)
+            var k = Keyboard.current;
+            if (k == null) return false;
+            switch (key)
             {
-                // Pede o retrato aqui (Update), não no OnGUI: a primeira vez monta o modelo e a câmera.
-                ChampionPortraits.Get(c.Data);
-                string nick = string.IsNullOrEmpty(c.Nickname) ? "" : c.Nickname + (c == Player ? " (você)" : "") + "  ·  ";
-                string name = nick + c.Data.name.Split(',')[0];
-                _tabLine[c] = name + "   nv " + c.Level + "   " + c.Kills + " / " + c.Deaths + " / " + c.AssistCount +
-                              "   dano " + Mathf.RoundToInt(c.DamageDealtToHeroes) + (c.IsDead ? "   (morto)" : "");
-                // Atributos vindos dos itens (já com os tetos do GDD aplicados).
-                sb.Length = 0;
-                foreach (var stat in AllStats)
-                {
-                    float v = c.Stats.Get(stat);
-                    if (v <= 0f) continue;
-                    if (sb.Length > 0) sb.Append("  ·  ");
-                    sb.Append(ItemText.StatName(stat)).Append(' ').Append(ItemText.FormatValue(stat, v));
-                }
-                _tabStats[c] = sb.Length > 0 ? sb.ToString() : "Sem atributos de itens ainda.";
+                case HudKey.Tab: return k.tabKey.wasPressedThisFrame;
+                case HudKey.F9: return k.f9Key.wasPressedThisFrame;
+                case HudKey.Enter: return k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame;
+                default: return k.escapeKey.wasPressedThisFrame;
             }
         }
-
-        /// <summary>
-        /// Placar completo: para cada jogador, nível, A/M/A (abates, mortes, assistências), dano em heróis, itens e os
-        /// atributos que os itens dão. Seu time em azul, inimigos em vermelho.
-        /// </summary>
-        private void DrawScoreboard(MatchManager match)
+#else
+        private static bool KeyDown(HudKey key)
         {
-            float w = Mathf.Min(Screen.width - 40 * S, 900 * S);
-            float headerH = 40 * S, teamH = 26 * S;
-            // Até 10 jogadores (5x5): as linhas encolhem para o placar caber na tela.
-            float room = Screen.height - 84 * S - headerH - 2 * teamH - 16 * S;
-            float rowH = Mathf.Min(74 * S, room / Mathf.Max(1, _tabOrder.Count));
-            float h = headerH + 2 * teamH + _tabOrder.Count * rowH + 16 * S;
-            var rect = new Rect(Screen.width / 2f - w / 2f, 74 * S, w, h);
-            PlayerControls.BlockedRect = rect;
-            Box(rect, new Color(0.03f, 0.03f, 0.07f, 0.92f));
-            // O título para antes do X de fechar.
-            GUI.Label(new Rect(rect.x + 14 * S, rect.y + 6 * S, w - 72 * S, 30 * S), _tabTitle, _label);
-            if (GUI.Button(new Rect(rect.xMax - 44 * S, rect.y + 6 * S, 36 * S, 30 * S), "X", _button)) _tabOpen = false;
-
-            float y = rect.y + headerH;
-            float tile = Mathf.Clamp(rowH - 40 * S, 14 * S, 30 * S), gap = 4 * S;
-            var st = match.State;
-            int lastTeam = -1;
-            foreach (var c in _tabOrder)
+            switch (key)
             {
-                if (!_tabLine.TryGetValue(c, out var line)) continue;
-                bool ally = c.Team == Player.Team;
-                // Cabeçalho de cada time com o total de abates (o que conta para a vitória).
-                if (c.Team != lastTeam)
-                {
-                    lastTeam = c.Team;
-                    string side = c.Team == 0 ? "azul" : "vermelho";
-                    string head = (ally ? "Seu time" : "Inimigos") + " (" + side + ")  ·  " + st.Kills(c.Team) + " / " + st.Rules.KillTarget + " abates";
-                    GUI.Label(new Rect(rect.x + 14 * S, y, w - 28 * S, teamH),
-                        "<color=" + (c.Team == 0 ? "#66B3FF" : "#FF6666") + ">" + head + "</color>", new GUIStyle(_small) { richText = true });
-                    y += teamH;
-                }
-                var row = new Rect(rect.x + 8 * S, y, w - 16 * S, rowH - 6 * S);
-                Box(row, c == Player ? new Color(1f, 1f, 1f, 0.10f) : new Color(1f, 1f, 1f, 0.04f));
-                Box(new Rect(row.x, row.y, 5 * S, row.height), ally ? new Color(0.4f, 0.7f, 1f) : new Color(1f, 0.4f, 0.4f));
-                // Rosto do campeão (filmado do modelo 3D) com moldura na cor do time.
-                float face = row.height - 8 * S;
-                var faceRect = new Rect(row.x + 12 * S, row.y + 4 * S, face, face);
-                Box(new Rect(faceRect.x - 2 * S, faceRect.y - 2 * S, face + 4 * S, face + 4 * S), ally ? new Color(0.4f, 0.7f, 1f) : new Color(1f, 0.4f, 0.4f));
-                var portrait = ChampionPortraits.Get(c.Data);
-                if (portrait != null) GUI.DrawTexture(faceRect, portrait, ScaleMode.ScaleAndCrop);
-                if (c.IsDead) Box(faceRect, new Color(0f, 0f, 0f, 0.55f));
-                float left = faceRect.xMax + 10 * S;
-                GUI.Label(new Rect(left, row.y + 2 * S, row.xMax - left - 6 * S, 26 * S), line, _small);
-
-                // Itens: ícones na ordem do inventário.
-                float ix = left, iy = row.y + 28 * S;
-                var items = c.Inventory.Items;
-                for (int i = 0; i < items.Count; i++)
-                {
-                    var r = new Rect(ix + i * (tile + gap), iy, tile, tile);
-                    GUI.DrawTexture(r, ItemIcons.Get(items[i].Definition));
-                    if (items[i].Level > 1)
-                        GUI.Label(new Rect(r.x, r.yMax - 14 * S, r.width - 2 * S, 14 * S), "+" + (items[i].Level - 1), _tabLevel);
-                }
-                float statsX = ix + 7 * (tile + gap) + 8 * S;
-                GUI.Label(new Rect(statsX, iy - 2 * S, row.xMax - statsX - 6 * S, tile + 6 * S), _tabStats[c], _tabStatsStyle);
-                y += rowH;
+                case HudKey.Tab: return Input.GetKeyDown(KeyCode.Tab);
+                case HudKey.F9: return Input.GetKeyDown(KeyCode.F9);
+                case HudKey.Enter: return Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter);
+                default: return Input.GetKeyDown(KeyCode.Escape);
             }
         }
+#endif
 
-        // ---------- painel do jogador: vida, nível, gold e atributos ----------
+        // ---------- textos (4 vezes por segundo) ----------
 
         /// <summary>Atributos do painel: cor, sigla, nome e como ler o valor do campeão.</summary>
         private struct StatChipDef
@@ -312,145 +432,78 @@ namespace Arena.Game
 
         private static string Pct(float v) => Mathf.RoundToInt(v * 100f) + "%";
 
-        // Textos do painel montados 4 vezes por segundo, fora do OnGUI (que roda várias vezes por quadro).
         private readonly string[] _statValues = new string[6];
-        private string _healthText, _levelText, _goldText, _extraText;
+        private string _healthText, _goldText, _extraText = "", _statsHeader = "";
         private float _textTimer, _healthTrail = -1f;
-        private bool _statsExpanded;
+        private readonly StringBuilder _sb = new StringBuilder(256);
 
-        private void Update()
+        private void RefreshTexts(MatchManager match)
         {
-            if (Player == null || Player.Data == null) return;
-            ChampionPortraits.Tick();
-            if (_tabOpen && MatchManager.Instance != null) RefreshScoreboard(MatchManager.Instance);
-            if (MatchManager.Instance != null) TrackFeed(MatchManager.Instance);
-            // Digitando no chat, o teclado não move nem ataca.
-            PlayerControls.KeyboardBlocked = _chatOpen;
-            // A faixa branca atrás da vida mostra o dano que acabou de entrar e desce devagar.
-            float hp = Player.MaxHealth > 0f ? Player.Health / Player.MaxHealth : 0f;
-            _healthTrail = _healthTrail < 0f || hp > _healthTrail ? hp : Mathf.MoveTowards(_healthTrail, hp, Time.deltaTime * 0.6f);
-
-            _textTimer -= Time.unscaledDeltaTime;
-            if (_textTimer > 0f && _healthText != null) return;
-            _textTimer = 0.25f;
-            for (int i = 0; i < MainStats.Length; i++) _statValues[i] = MainStats[i].Value(Player);
+            for (int i = 0; i < MainStats.Length; i++)
+            {
+                string v = MainStats[i].Value(Player);
+                if (v != _statValues[i]) _statValues[i] = v;
+            }
             _healthText = Mathf.CeilToInt(Player.Health) + " / " + Mathf.CeilToInt(Player.MaxHealth) +
                           (Player.Shield > 0 ? "   +" + Mathf.CeilToInt(Player.Shield) + " escudo" : "");
-            _levelText = Player.Data.name.Split(',')[0] + "  ·  nível " + Player.Level +
-                         (Player.Status.Invisible ? "  ·  invisível" : "") + (Player.Status.SpawnProtected ? "  ·  protegido" : "");
+            string levelText = Player.Data.name.Split(',')[0] + "  ·  nível " + Player.Level +
+                               (Player.Status.Invisible ? "  ·  invisível" : "") + (Player.Status.SpawnProtected ? "  ·  protegido" : "");
             _goldText = Player.Wallet.Gold + " gold";
-            _statsHeader = _levelText + "   (toque de novo para fechar)";
-            RefreshTopAndTeam();
-            var sb = new System.Text.StringBuilder();
+            _statsHeader = levelText + "   (toque de novo para fechar)";
+            RefreshTopAndTeam(match);
+            _sb.Length = 0;
             foreach (var s in ExtraStats)
             {
                 float v = Player.Stats.Get(s);
                 if (v <= 0f) continue;
-                sb.Append(ItemText.StatName(s)).Append(' ').Append(ItemText.FormatValue(s, v)).Append('\n');
+                if (_sb.Length > 0) _sb.Append('\n');
+                _sb.Append(ItemText.StatName(s)).Append(' ').Append(ItemText.FormatValue(s, v));
             }
-            _extraText = sb.Length > 0 ? sb.ToString().TrimEnd('\n') : "Sem outros atributos de itens ainda.";
+            string extra = _sb.Length > 0 ? _sb.ToString() : "Sem outros atributos de itens ainda.";
+            if (extra != _extraText) _extraText = extra;
+            if (_tabOpen) RefreshScoreboard(match);
+            if (Controls != null && Controls.OpenShop != null) RefreshShopTexts();
+            if (_inspected != null) _itemPopupView.RefreshLive();
         }
 
-        /// <summary>Retrato do seu campeão com o nível; morto, mostra quanto falta para renascer. Tocar abre os atributos.</summary>
-        private void DrawPortrait()
+        // ---------- topo: aviso de queda, avisos, placar ----------
+
+        private Image _seatBanner;
+        private Text _seatText;
+
+        private void BuildSeatBanner()
         {
-            var r = HudLayout.Rect(HudElement.Portrait);
-            Begin(HudElement.Portrait);
-            Box(new Rect(r.x - 3 * S, r.y - 3 * S, r.width + 6 * S, r.height + 6 * S), new Color(0.4f, 0.7f, 1f, 0.9f));
-            if (_playerFace != null) GUI.DrawTexture(r, _playerFace, ScaleMode.ScaleAndCrop);
-            else Box(r, new Color(0.12f, 0.11f, 0.16f));
-            if (Player.IsDead)
-            {
-                Box(r, new Color(0f, 0f, 0f, 0.6f));
-                GUI.Label(r, _playerRespawnText, _center);
-            }
-            var badge = new Rect(r.x, r.yMax - 22 * S, r.width, 22 * S);
-            Box(badge, new Color(0f, 0f, 0f, 0.65f));
-            GUI.Label(badge, _levelBadge, _hpText);
-            End();
-            if (GUI.Button(r, GUIContent.none, GUIStyle.none)) _statsExpanded = !_statsExpanded;
+            _seatBanner = Box(_alwaysLayer, new Color(0.6f, 0.1f, 0.1f, 0.75f), "Aviso de queda");
+            _seatText = Label(_seatBanner.transform, 15, TextAnchor.MiddleCenter);
+            MenuKit.Stretch(_seatText, 0, 0, 0, 0);
+            Show(_seatBanner, false);
         }
 
-        /// <summary>
-        /// Barra de baixo do esboço: atributos em % (dano, poder mágico, crítico, armaduras, velocidade), vida e XP.
-        /// Tocar nos atributos abre a lista completa logo acima.
-        /// </summary>
-        private void DrawVitals()
+        private void LayoutSeatBanner()
         {
-            if (_healthText == null) Update();
-            var r = HudLayout.Rect(HudElement.Vitals);
-            float k = r.height / 64f;
-            Begin(HudElement.Vitals);
-            Box(new Rect(r.x - 4 * k, r.y - 4 * k, r.width + 8 * k, r.height + 8 * k), new Color(0, 0, 0, 0.45f));
-
-            // Atributos numa linha de 6, com cor e sigla.
-            float chipGap = 4f * k, chipH = 26f * k;
-            float cw = (r.width - 5 * chipGap) / 6f;
-            var area = new Rect(r.x, r.y, r.width, chipH);
-            for (int i = 0; i < MainStats.Length; i++)
-                StatChip(new Rect(r.x + i * (cw + chipGap), r.y, cw, chipH), MainStats[i].Color, MainStats[i].Tag, _statValues[i]);
-
-            DrawHealthBar(new Rect(r.x, r.y + 30f * k, r.width, 24f * k));
-            float xpFrac = Player.Xp.XpNeededThisLevel > 0 ? (float)Player.Xp.XpIntoLevel / Player.Xp.XpNeededThisLevel : 1f;
-            Bar(new Rect(r.x, r.y + 57f * k, r.width, 6f * k), xpFrac, new Color(0.6f, 0.4f, 1f), null);
-            End();
-
-            if (GUI.Button(area, GUIContent.none, GUIStyle.none)) _statsExpanded = !_statsExpanded;
-            if (_statsExpanded)
-            {
-                var items = HudLayout.Rect(HudElement.Items);
-                float w = Mathf.Max(r.width, 320 * S);
-                _extraContent.text = _extraText;
-                float lh = _small.CalcHeight(_extraContent, w - 16 * S);
-                float top = Mathf.Min(items.y, r.y) - lh - 50 * S;
-                var box = new Rect(r.center.x - w * 0.5f, Mathf.Max(0f, top), w, lh + 40 * S);
-                Box(box, new Color(0.05f, 0.05f, 0.1f, 0.9f));
-                GUI.Label(new Rect(box.x + 6 * S, box.y + 4 * S, w, 24 * S), _statsHeader, _small);
-                GUI.Label(new Rect(box.x + 14 * S, box.y + 28 * S, w - 16 * S, lh), _extraText, _small);
-                PlayerControls.PopupRect = box;
-                if (GUI.Button(box, GUIContent.none, GUIStyle.none)) _statsExpanded = false;
-            }
+            float s = S;
+            Put(_seatBanner, Screen.width / 2f - 260 * s, 72 * s, 520 * s, 30 * s);
         }
 
-        /// <summary>Vida com cor pela porcentagem, marcas a cada 100 de vida, dano recente em branco e escudo em azul.</summary>
-        private void DrawHealthBar(Rect r)
+        /// <summary>Aviso de queda do jogador deste aparelho: prazo para voltar ou bot jogando no lugar.</summary>
+        private void UpdateSeatBanner(MatchManager match)
         {
-            float max = Mathf.Max(1f, Player.MaxHealth);
-            float hp = Mathf.Clamp01(Player.Health / max);
-            float shield = Mathf.Clamp01(Player.Shield / max);
-            Box(r, new Color(0.1f, 0.1f, 0.12f, 0.9f));
-            if (_healthTrail > hp) Box(new Rect(r.x, r.y, r.width * _healthTrail, r.height), new Color(1f, 1f, 1f, 0.55f));
-            Color color = hp > 0.5f ? new Color(0.25f, 0.8f, 0.3f) : hp > 0.25f ? new Color(0.95f, 0.75f, 0.2f) : new Color(0.9f, 0.25f, 0.2f);
-            Box(new Rect(r.x, r.y, r.width * hp, r.height), color);
-            if (shield > 0f)
-            {
-                float sx = Mathf.Min(r.xMax, r.x + r.width * hp);
-                float sw = Mathf.Min(r.xMax - sx, r.width * shield);
-                Box(new Rect(sx, r.y, sw, r.height), new Color(0.55f, 0.8f, 1f, 0.85f));
-            }
-            // Marcas: fina a cada 100 de vida, grossa a cada 1000 (com muita vida, só as de 1000).
-            bool fine = max / 100f <= 40f;
-            for (int v = 100; v < max; v += 100)
-            {
-                bool big = v % 1000 == 0;
-                if (!big && !fine) continue;
-                float tx = r.x + r.width * (v / max);
-                Box(new Rect(tx, r.y, big ? 2f * S : 1f, big ? r.height : r.height * 0.45f), new Color(0f, 0f, 0f, big ? 0.6f : 0.4f));
-            }
-            GUI.Label(r, _healthText, _hpText);
+            var seat = match.LocalSeat;
+            bool show = seat != null && seat.Rule.Control != SeatControl.Jogador;
+            Show(_seatBanner, show);
+            if (!show) return;
+            int left = Mathf.CeilToInt(seat.Rule.SecondsUntilBot);
+            int key = seat.Rule.Control == SeatControl.Desconectado ? left : -1;
+            if (key == _seatKey) return;
+            _seatKey = key;
+            _seatText.text = seat.Rule.Control == SeatControl.Desconectado
+                ? "Você caiu. Um bot entra no seu lugar em " + left + " s  (F9 para voltar)"
+                : "Um bot está jogando no seu lugar  (F9 para voltar e assumir o personagem dele)";
         }
 
-        private void StatChip(Rect r, Color color, string tag, string value)
-        {
-            Box(r, new Color(0f, 0f, 0f, 0.35f));
-            var badge = new Rect(r.x + 3 * S, r.y + 3 * S, r.height - 6 * S, r.height - 6 * S);
-            Box(badge, color);
-            GUI.Label(badge, tag, _chipTag);
-            GUI.Label(new Rect(badge.xMax + 5 * S, r.y, r.xMax - badge.xMax - 6 * S, r.height), value, _chipValue);
-        }
+        private int _seatKey = int.MinValue;
 
-        // ---------- avisos de mortes e abates ----------
-
+        // Avisos de mortes e abates.
         /// <summary>Quanto tempo (s) cada aviso fica na tela; no último segundo ele some aos poucos.</summary>
         private const float FeedShowSeconds = 4f;
         private const int FeedMaxShown = 3;
@@ -458,10 +511,38 @@ namespace Arena.Game
         private readonly float[] _feedTimes = new float[FeedMaxShown];
         private int _feedCount;
         private string _feedLastSeen;
+        private readonly CanvasGroup[] _feedRows = new CanvasGroup[FeedMaxShown];
+        private readonly Text[] _feedTexts = new Text[FeedMaxShown];
+
+        private void BuildFeed()
+        {
+            var g = Group(_alwaysLayer, HudElement.Feed, "Avisos");
+            SubCanvas(g, false);
+            for (int i = 0; i < FeedMaxShown; i++)
+            {
+                var row = MenuKit.Node(g, "Aviso " + (i + 1));
+                _feedRows[i] = row.gameObject.AddComponent<CanvasGroup>();
+                MenuKit.Stretch(Box(row, new Color(0f, 0f, 0f, 0.4f)), 0, 0, 0, 0);
+                _feedTexts[i] = Label(row, 15, TextAnchor.MiddleLeft);
+                _feedTexts[i].verticalOverflow = VerticalWrapMode.Truncate;
+                row.gameObject.SetActive(false);
+            }
+        }
+
+        private void LayoutFeed()
+        {
+            var r = HudLayout.Rect(HudElement.Feed);
+            float line = r.height / FeedMaxShown, s = S;
+            for (int i = 0; i < FeedMaxShown; i++)
+            {
+                Put(_feedRows[i], 0f, i * line, r.width, line);
+                Put(_feedTexts[i], 6 * s, 0f, r.width - 6 * s, line);
+            }
+        }
 
         /// <summary>
-        /// Pega os avisos novos da partida (chamado do Update). Cada um aparece, fica alguns segundos e some, sem ocupar
-        /// espaço fixo na tela (Caio, 29/11).
+        /// Pega os avisos novos da partida. Cada um aparece, fica alguns segundos e some, sem ocupar espaço fixo na tela
+        /// (Caio, 29/11).
         /// </summary>
         private void TrackFeed(MatchManager match)
         {
@@ -496,125 +577,60 @@ namespace Arena.Game
         }
 
         /// <summary>Avisos recentes à esquerda da barra do topo; os antigos já sumiram.</summary>
-        private void DrawFeed(MatchManager match)
+        private void UpdateFeed()
         {
-            if (_feedCount == 0) return;
-            var r = HudLayout.Rect(HudElement.Feed);
-            float line = r.height / FeedMaxShown;
             float now = Time.unscaledTime;
             int row = 0;
             for (int i = 0; i < _feedCount; i++)
             {
                 float age = now - _feedTimes[i];
                 if (age > FeedShowSeconds) continue;
-                Begin(HudElement.Feed);
-                GUI.color = new Color(1f, 1f, 1f, _alpha * Mathf.Clamp01(FeedShowSeconds - age));
-                var lr = new Rect(r.x, r.y + row * line, r.width, line);
-                Box(lr, new Color(0f, 0f, 0f, 0.4f * Mathf.Clamp01(FeedShowSeconds - age)));
-                GUI.Label(new Rect(lr.x + 6 * S, lr.y, lr.width - 6 * S, lr.height), _feedLines[i], _feedStyle);
+                var cg = _feedRows[row];
+                Show(cg, true);
+                float a = Mathf.Clamp01(FeedShowSeconds - age);
+                if (cg.alpha != a) cg.alpha = a;
+                SetText(_feedTexts[row], _feedLines[i]);
                 row++;
             }
-            End();
+            for (; row < FeedMaxShown; row++) Show(_feedRows[row], false);
         }
 
-        /// <summary>Analógico fixo do esboço; enquanto o dedo segura, desenha onde ele nasceu.</summary>
-        private void DrawJoystick()
+        // Barra do topo.
+        private Text _amaLabel, _clockLabel, _scoreLabel;
+        private string _amaText = "", _clockText = "", _scoreText = "";
+
+        /// <summary>
+        /// Barra do topo do esboço: A/M/A do jogador (abates, mortes, assistências), tempo e abates dos times (o seu
+        /// primeiro, em azul). Tocar abre e fecha o placar completo (o mesmo do Tab).
+        /// </summary>
+        private void BuildTop()
         {
-            if (Controls == null) return;
-            Begin(HudElement.Joystick);
-            float r = Controls.JoystickRadius;
-            if (Controls.JoystickActive)
+            var g = Group(_alwaysLayer, HudElement.TopBar, "Placar do topo");
+            MenuKit.Stretch(Box(g, new Color(0, 0, 0, 0.55f)), 0, 0, 0, 0);
+            _amaLabel = Label(g, 20, TextAnchor.MiddleLeft, FontStyle.Bold, false);
+            _clockLabel = Label(g, 20, TextAnchor.MiddleCenter, FontStyle.Bold, false);
+            _scoreLabel = Label(g, 20, TextAnchor.MiddleRight, FontStyle.Bold, false);
+            MenuKit.Stretch(Hit(g, () =>
             {
-                Vector2 o = Gui(Controls.JoystickOrigin);
-                Vector2 c = Gui(Controls.JoystickCurrent);
-                Circle(o, r, new Color(1, 1, 1, 0.2f));
-                Circle(o + Vector2.ClampMagnitude(c - o, r), r * 0.45f, new Color(1, 1, 1, 0.55f));
-            }
-            else
-            {
-                Vector2 o = HudLayout.Rect(HudElement.Joystick).center;
-                Circle(o, r, new Color(1, 1, 1, 0.12f));
-                Circle(o, r * 0.45f, new Color(1, 1, 1, 0.3f));
-            }
-            End();
+                var m = MatchManager.Instance;
+                if (m != null && m.State != null && m.State.Phase != MatchPhase.Ended) SetScoreboard(!_tabOpen);
+            }), 0, 0, 0, 0);
         }
 
-        private static HudElement ElementOf(PlayerControls.Button b)
+        private void LayoutTop()
         {
-            switch (b)
-            {
-                case PlayerControls.Button.Attack: return HudElement.Attack;
-                case PlayerControls.Button.Ability1: return HudElement.Ability1;
-                case PlayerControls.Button.Ability2: return HudElement.Ability2;
-                case PlayerControls.Button.Special: return HudElement.Special;
-                case PlayerControls.Button.Interact: return HudElement.Interact;
-                case PlayerControls.Button.SwitchTarget: return HudElement.SwitchTarget;
-                default: return HudElement.Flask;
-            }
+            var r = HudLayout.Rect(HudElement.TopBar);
+            float s = S, k = r.height / (44f * s), third = r.width / 3f;
+            Put(_amaLabel, 10 * s * k, 0f, third, r.height);
+            Put(_clockLabel, third, 0f, third, r.height);
+            Put(_scoreLabel, 2f * third - 10 * s * k, 0f, third, r.height);
         }
 
-        private void DrawButtons()
+        private void UpdateTop()
         {
-            if (Controls == null) return;
-            bool locked = Player.LockedTarget != null;
-            foreach (var b in Controls.Buttons)
-            {
-                Vector2 center = Gui(b.Center);
-                string label;
-                float cooldown = 0f;
-                bool specialLocked = false;
-                switch (b.Id)
-                {
-                    case PlayerControls.Button.Attack:
-                        label = locked ? _attackLockedLabel : _attackLabel;
-                        break;
-                    case PlayerControls.Button.Ability1:
-                    case PlayerControls.Button.Ability2:
-                    case PlayerControls.Button.Special:
-                        int slot = b.Id == PlayerControls.Button.Ability1 ? 0 : b.Id == PlayerControls.Button.Ability2 ? 1 : 2;
-                        label = _abilityLabels[slot];
-                        cooldown = Player.CooldownLeft[slot];
-                        specialLocked = slot == Champion.SlotSpecial && !Player.SpecialUnlocked;
-                        if (specialLocked) label = "Especial\nnível 4";
-                        break;
-                    case PlayerControls.Button.Interact:
-                        label = "Abrir baú\n(E)";
-                        break;
-                    case PlayerControls.Button.SwitchTarget:
-                        label = "Trocar\nalvo";
-                        break;
-                    default:
-                        label = _flaskLabel;
-                        break;
-                }
-                Color bg = specialLocked ? new Color(0.2f, 0.2f, 0.2f, 0.5f)
-                    : cooldown > 0f ? new Color(0.3f, 0.3f, 0.3f, 0.6f)
-                    : b.Id == PlayerControls.Button.Special ? new Color(1f, 0.5f, 0.1f, 0.6f)
-                    : b.Id == PlayerControls.Button.Interact ? new Color(0.9f, 0.7f, 0.2f, 0.6f)
-                    : b.Id == PlayerControls.Button.SwitchTarget && locked ? new Color(1f, 0.3f, 0.25f, 0.6f)
-                    : new Color(1, 1, 1, 0.25f);
-                Begin(ElementOf(b.Id));
-                Circle(center, b.Radius, bg);
-                var rect = new Rect(center.x - b.Radius, center.y - b.Radius, b.Radius * 2f, b.Radius * 2f);
-                GUI.Label(rect, cooldown > 0f ? CooldownText(cooldown) : label, cooldown > 0f ? _center : _buttonLabel);
-                End();
-            }
-        }
-
-        private static readonly string[] SmallNumbers = BuildNumbers(120);
-
-        private static string[] BuildNumbers(int count)
-        {
-            var list = new string[count + 1];
-            for (int i = 0; i <= count; i++) list[i] = i.ToString();
-            return list;
-        }
-
-        /// <summary>Segundos restantes sem montar texto novo a cada quadro.</summary>
-        private static string CooldownText(float seconds)
-        {
-            int n = Mathf.CeilToInt(seconds);
-            return n >= 0 && n < SmallNumbers.Length ? SmallNumbers[n] : n.ToString();
+            SetText(_amaLabel, _amaText);
+            SetText(_clockLabel, _clockText);
+            SetText(_scoreLabel, _scoreText);
         }
 
         // ---------- equipe (coluna da esquerda) ----------
@@ -624,15 +640,27 @@ namespace Arena.Game
         private readonly Texture[] _allyFaces = new Texture[MaxAllies];
         private int _allyCount;
         private Texture _playerFace;
-        private string _amaText = "", _clockText = "", _scoreText = "", _levelBadge = "", _playerRespawnText = "";
+        private string _levelBadge = "", _playerRespawnText = "";
         private string _attackLabel = "", _attackLockedLabel = "", _flaskLabel = "";
         private readonly string[] _abilityLabels = new string[3];
 
-        /// <summary>Textos do topo, retratos e rótulos dos botões, 4 vezes por segundo (chamado do Update).</summary>
-        private void RefreshTopAndTeam()
+        private sealed class AllyView
         {
-            var match = MatchManager.Instance;
-            if (match == null || match.State == null) return;
+            public RectTransform Root;
+            public Image Border, Dead;
+            public RawImage Face;
+            public RectTransform HpBack, HpFill;
+            public Text Respawn;
+            public float Hp = -1f;
+            public bool IsDead;
+            public int RespawnSeconds = -1;
+        }
+
+        private readonly AllyView[] _allyViews = new AllyView[MaxAllies];
+
+        /// <summary>Textos do topo, retratos e rótulos dos botões, 4 vezes por segundo.</summary>
+        private void RefreshTopAndTeam(MatchManager match)
+        {
             var st = match.State;
             _amaText = Player.Kills + " / " + Player.Deaths + " / " + Player.AssistCount;
             _clockText = st.Phase == MatchPhase.SuddenDeath
@@ -659,159 +687,391 @@ namespace Arena.Game
                 var c = list[i];
                 if (c == null || c == Player || c.Team != Player.Team) continue;
                 _allies[_allyCount] = c;
-                // Pede o retrato aqui (Update), não no OnGUI: a primeira vez monta o modelo e a câmera.
+                // A primeira vez monta o modelo e a câmera do retrato.
                 _allyFaces[_allyCount] = ChampionPortraits.Get(c.Data);
                 _allyCount++;
             }
         }
 
-        /// <summary>Retratos dos aliados com a vida; morto, escurece e mostra o tempo para renascer. Vazia no 1x1.</summary>
-        private void DrawTeam()
+        private void BuildTeam()
         {
-            if (_allyCount == 0) return;
-            var r = HudLayout.Rect(HudElement.Team);
-            float slot = r.height / 5f;
-            float face = Mathf.Min(r.width, slot - 10f * S);
-            Begin(HudElement.Team);
-            for (int i = 0; i < _allyCount; i++)
+            var g = Group(_alwaysLayer, HudElement.Team, "Equipe");
+            SubCanvas(g, false);
+            for (int i = 0; i < MaxAllies; i++)
             {
-                var c = _allies[i];
+                var v = new AllyView { Root = MenuKit.Node(g, "Aliado " + (i + 1)) };
+                v.Border = Box(v.Root, new Color(0.4f, 0.7f, 1f, 0.9f), "Moldura");
+                v.Face = Raw(v.Root, "Rosto");
+                v.HpBack = (RectTransform)Box(v.Root, new Color(0, 0, 0, 0.6f), "Vida").transform;
+                v.HpFill = (RectTransform)Box(v.HpBack, new Color(0.25f, 0.8f, 0.3f), "Preenchimento").transform;
+                v.Dead = Box(v.Root, new Color(0f, 0f, 0f, 0.65f), "Morto");
+                v.Respawn = Label(v.Dead.transform, 20, TextAnchor.MiddleCenter, FontStyle.Bold);
+                MenuKit.Stretch(v.Respawn, 0, 0, 0, 0);
+                Show(v.Dead, false);
+                v.Root.gameObject.SetActive(false);
+                _allyViews[i] = v;
+            }
+        }
+
+        private void LayoutTeam()
+        {
+            var r = HudLayout.Rect(HudElement.Team);
+            float s = S, slot = r.height / 5f, face = Mathf.Min(r.width, slot - 10f * s);
+            for (int i = 0; i < MaxAllies; i++)
+            {
+                var v = _allyViews[i];
+                float fx = r.width * 0.5f - face * 0.5f, fy = i * slot;
+                Put(v.Root, 0f, 0f, r.width, r.height);
+                Put(v.Border, fx - 2 * s, fy - 2 * s, face + 4 * s, face + 4 * s);
+                Put(v.Face, fx, fy, face, face);
+                Put(v.Dead, fx, fy, face, face);
+                Put(v.HpBack, fx, fy + face + 2 * s, face, 5 * s);
+                Put(v.HpFill, 0f, 0f, face, 5 * s);
+                v.Hp = -1f;
+            }
+        }
+
+        /// <summary>Retratos dos aliados com a vida; morto, escurece e mostra o tempo para renascer. Vazia no 1x1.</summary>
+        private void UpdateTeam()
+        {
+            float faceWidth = 0f;
+            for (int i = 0; i < MaxAllies; i++)
+            {
+                var v = _allyViews[i];
+                var c = i < _allyCount ? _allies[i] : null;
+                Show(v.Root, c != null);
                 if (c == null) continue;
-                var fr = new Rect(r.center.x - face * 0.5f, r.y + i * slot, face, face);
-                Box(new Rect(fr.x - 2 * S, fr.y - 2 * S, fr.width + 4 * S, fr.height + 4 * S), new Color(0.4f, 0.7f, 1f, 0.9f));
-                if (_allyFaces[i] != null) GUI.DrawTexture(fr, _allyFaces[i], ScaleMode.ScaleAndCrop);
+                if (v.Face.texture != _allyFaces[i]) v.Face.texture = _allyFaces[i];
+                Show(v.Face, _allyFaces[i] != null);
+                if (faceWidth <= 0f) faceWidth = v.HpBack.sizeDelta.x;
                 float hp = c.MaxHealth > 0f ? Mathf.Clamp01(c.Health / c.MaxHealth) : 0f;
-                Bar(new Rect(fr.x, fr.yMax + 2 * S, fr.width, 5 * S), hp, new Color(0.25f, 0.8f, 0.3f), null);
+                if (Mathf.Abs(hp - v.Hp) > 0.002f)
+                {
+                    v.Hp = hp;
+                    SetWidth(v.HpFill, faceWidth * hp);
+                }
+                if (v.IsDead != c.IsDead)
+                {
+                    v.IsDead = c.IsDead;
+                    Show(v.Dead, c.IsDead);
+                }
                 if (c.IsDead)
                 {
-                    Box(fr, new Color(0f, 0f, 0f, 0.65f));
-                    GUI.Label(fr, CooldownText(c.RespawnTimeLeft), _center);
+                    int secs = Mathf.CeilToInt(c.RespawnTimeLeft);
+                    if (secs != v.RespawnSeconds)
+                    {
+                        v.RespawnSeconds = secs;
+                        v.Respawn.text = CooldownText(c.RespawnTimeLeft);
+                    }
                 }
             }
-            End();
         }
 
-        // ---------- visão livre, voz e chat ----------
+        // ---------- seu campeão: retrato, vida, atributos ----------
 
-        private bool _micOn, _teamAudioOn = true, _chatOpen, _chatToAll, _focusChat;
-        private string _chatText = "";
-        private const int ChatMaxLength = 80;
-        private const string ChatField = "ChatDaPartida";
-        private static readonly string[] QuickChat = { "Atacar!", "Recuar!", "Preciso de ajuda", "Indo na loja", "Inimigo sumiu" };
+        private Image _portraitBorder, _portraitBlank, _portraitDead, _portraitBadge;
+        private RawImage _portraitFace;
+        private Text _portraitRespawn, _portraitLevel;
+        private bool _statsExpanded;
+
+        /// <summary>Retrato do seu campeão com o nível; morto, mostra quanto falta para renascer. Tocar abre os atributos.</summary>
+        private void BuildPortrait()
+        {
+            var g = Group(_playLayer, HudElement.Portrait, "Seu campeão");
+            _portraitBorder = Box(g, new Color(0.4f, 0.7f, 1f, 0.9f), "Moldura");
+            _portraitBlank = Box(g, new Color(0.12f, 0.11f, 0.16f), "Sem retrato");
+            MenuKit.Stretch(_portraitBlank, 0, 0, 0, 0);
+            _portraitFace = Raw(g, "Rosto");
+            MenuKit.Stretch(_portraitFace, 0, 0, 0, 0);
+            _portraitDead = Box(g, new Color(0f, 0f, 0f, 0.6f), "Morto");
+            MenuKit.Stretch(_portraitDead, 0, 0, 0, 0);
+            _portraitRespawn = Label(_portraitDead.transform, 20, TextAnchor.MiddleCenter, FontStyle.Bold);
+            MenuKit.Stretch(_portraitRespawn, 0, 0, 0, 0);
+            _portraitBadge = Box(g, new Color(0f, 0f, 0f, 0.65f), "Nível");
+            _portraitLevel = Label(_portraitBadge.transform, 15, TextAnchor.MiddleCenter, FontStyle.Bold);
+            MenuKit.Stretch(_portraitLevel, 0, 0, 0, 0);
+            MenuKit.Stretch(Hit(g, () => _statsExpanded = !_statsExpanded), 0, 0, 0, 0);
+        }
+
+        private void LayoutPortrait()
+        {
+            var r = HudLayout.Rect(HudElement.Portrait);
+            float s = S;
+            Put(_portraitBorder, -3 * s, -3 * s, r.width + 6 * s, r.height + 6 * s);
+            Put(_portraitBadge, 0f, r.height - 22 * s, r.width, 22 * s);
+        }
+
+        private void UpdatePortrait()
+        {
+            if (_portraitFace.texture != _playerFace) _portraitFace.texture = _playerFace;
+            Show(_portraitFace, _playerFace != null);
+            Show(_portraitBlank, _playerFace == null);
+            Show(_portraitDead, Player.IsDead);
+            if (Player.IsDead) SetText(_portraitRespawn, _playerRespawnText);
+            SetText(_portraitLevel, _levelBadge);
+        }
+
+        // Vida e atributos.
+        private readonly Text[] _chipValues = new Text[6];
+        private readonly Image[] _chipBacks = new Image[6], _chipBadges = new Image[6];
+        private readonly Text[] _chipTags = new Text[6];
+        private Image _vitalsBack, _hpBack, _hpTrail, _hpFill, _hpShield, _xpBack, _xpFill;
+        private Text _hpLabel;
+        private Button _chipsHit;
+        private RectTransform _hpTicks;
+        private readonly List<Image> _tickPool = new List<Image>(48);
+        private float _hpBarWidth, _xpBarWidth, _shownHp = -1f, _shownTrail = -1f, _shownShield = -1f, _shownXp = -1f, _ticksMax = -1f;
 
         /// <summary>
-        /// Coluna ao lado do minimapa: Visão livre, MIC, Áudio de equipe e Chat. Voz e chat ainda não passam pela rede
-        /// (entram com o Photon): os botões guardam o estado e as mensagens aparecem nos seus avisos.
+        /// Barra de baixo do esboço: atributos (dano, poder mágico, crítico, armaduras, velocidade), vida e XP. Tocar nos
+        /// atributos abre a lista completa logo acima.
         /// </summary>
-        private void DrawComms(MatchManager match)
+        private void BuildVitals()
         {
-            var r = HudLayout.Rect(HudElement.Comms);
-            float row = r.height / 4f;
-            Begin(HudElement.Comms);
-            CommsButton(r, 0, row, FollowCamera.FreeLook ? "Visão livre: ligada" : "Visão livre", FollowCamera.FreeLook, out bool freeLook);
-            CommsButton(r, 1, row, _micOn ? "MIC ligado" : "MIC", _micOn, out bool mic);
-            CommsButton(r, 2, row, _teamAudioOn ? "Áudio de equipe" : "Áudio de equipe: mudo", _teamAudioOn, out bool audio);
-            CommsButton(r, 3, row, "Chat", _chatOpen, out bool chat);
-            End();
-            if (freeLook) FollowCamera.SetFreeLook(!FollowCamera.FreeLook);
-            if (mic) _micOn = !_micOn;
-            if (audio) _teamAudioOn = !_teamAudioOn;
-            if (chat)
+            var g = Group(_playLayer, HudElement.Vitals, "Vida e atributos");
+            // Vida e XP mudam a cada golpe: Canvas próprio para não refazer o resto do HUD.
+            SubCanvas(g, true);
+            _vitalsBack = Box(g, new Color(0, 0, 0, 0.45f), "Fundo");
+            for (int i = 0; i < 6; i++)
             {
-                _chatOpen = !_chatOpen;
-                _focusChat = _chatOpen;
+                _chipBacks[i] = Box(g, new Color(0f, 0f, 0f, 0.35f), "Atributo " + MainStats[i].Tag);
+                _chipBadges[i] = Box(_chipBacks[i].transform, MainStats[i].Color, "Sigla");
+                _chipTags[i] = Label(_chipBadges[i].transform, 11, TextAnchor.MiddleCenter, FontStyle.Bold, false, new Color(0.08f, 0.08f, 0.1f));
+                MenuKit.Stretch(_chipTags[i], 0, 0, 0, 0);
+                _chipTags[i].text = MainStats[i].Tag;
+                _chipValues[i] = Label(_chipBacks[i].transform, 17, TextAnchor.MiddleLeft, FontStyle.Bold, false);
             }
-            if (Player.IsDead && FollowCamera.FreeLook) FollowCamera.SetFreeLook(false);
-            if (_chatOpen) DrawChat(match, r);
+            _hpBack = Box(g, new Color(0.1f, 0.1f, 0.12f, 0.9f), "Vida");
+            _hpTrail = Box(_hpBack.transform, new Color(1f, 1f, 1f, 0.55f), "Dano recente");
+            _hpFill = Box(_hpBack.transform, new Color(0.25f, 0.8f, 0.3f), "Preenchimento");
+            _hpShield = Box(_hpBack.transform, new Color(0.55f, 0.8f, 1f, 0.85f), "Escudo");
+            _hpTicks = MenuKit.Stretch(MenuKit.Node(_hpBack.transform, "Marcas"), 0, 0, 0, 0);
+            _hpLabel = Label(_hpBack.transform, 15, TextAnchor.MiddleCenter, FontStyle.Bold, false);
+            MenuKit.Stretch(_hpLabel, 0, 0, 0, 0);
+            _xpBack = Box(g, new Color(0, 0, 0, 0.6f), "XP");
+            _xpFill = Box(_xpBack.transform, new Color(0.6f, 0.4f, 1f), "Preenchimento");
+            _chipsHit = Hit(g, () => _statsExpanded = !_statsExpanded);
         }
 
-        /// <summary>
-        /// Chat: texto livre para a equipe ou para todos (os dois times) e mensagens rápidas. Enter envia, Esc fecha.
-        /// No celular, tocar no campo abre o teclado do aparelho.
-        /// </summary>
-        private void DrawChat(MatchManager match, Rect comms)
+        private void LayoutVitals()
         {
-            float w = 300 * S, line = 40 * S, pad = 8 * S;
-            float h = 34 * S + line + pad + line + pad + QuickChat.Length * (line + 2 * S) + pad;
-            var panel = new Rect(Mathf.Max(0f, comms.x - w - 10 * S), comms.y, w, h);
-            Box(panel, new Color(0.05f, 0.05f, 0.1f, 0.92f));
-            PlayerControls.PopupRect = panel;
-            float y = panel.y + 4 * S, half = (w - 3 * pad) / 2f;
-            GUI.Label(new Rect(panel.x + pad, y, w - 2 * pad - 36 * S, 28 * S), "Chat", _small);
-            if (GUI.Button(new Rect(panel.xMax - pad - 32 * S, y, 32 * S, 28 * S), "X", _button)) { _chatOpen = false; return; }
-            y += 30 * S;
-            if (GUI.Button(new Rect(panel.x + pad, y, half, line), _chatToAll ? "Equipe" : "» Equipe", _button)) _chatToAll = false;
-            if (GUI.Button(new Rect(panel.x + 2 * pad + half, y, half, line), _chatToAll ? "» Todos" : "Todos", _button)) _chatToAll = true;
-            y += line + pad;
-
-            // Enter e Esc são lidos antes do campo, que engoliria a tecla.
-            var e = Event.current;
-            bool send = false;
-            if (e.type == EventType.KeyDown && GUI.GetNameOfFocusedControl() == ChatField)
+            var r = HudLayout.Rect(HudElement.Vitals);
+            float s = S, k = r.height / 64f;
+            Put(_vitalsBack, -4 * k, -4 * k, r.width + 8 * k, r.height + 8 * k);
+            float chipGap = 4f * k, chipH = 26f * k, cw = (r.width - 5 * chipGap) / 6f;
+            float badge = chipH - 6 * s;
+            for (int i = 0; i < 6; i++)
             {
-                if (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter) { send = true; e.Use(); }
-                else if (e.keyCode == KeyCode.Escape) { _chatOpen = false; e.Use(); GUI.FocusControl(null); return; }
+                Put(_chipBacks[i], i * (cw + chipGap), 0f, cw, chipH);
+                Put(_chipBadges[i], 3 * s, 3 * s, badge, badge);
+                float vx = 3 * s + badge + 5 * s;
+                Put(_chipValues[i], vx, 0f, cw - (3 * s + badge) - 6 * s, chipH);
             }
-            GUI.SetNextControlName(ChatField);
-            _chatText = GUI.TextField(new Rect(panel.x + pad, y, w - 3 * pad - 80 * S, line), _chatText, ChatMaxLength, _chatField);
-            if (_focusChat)
-            {
-                GUI.FocusControl(ChatField);
-                _focusChat = false;
-            }
-            if (GUI.Button(new Rect(panel.xMax - pad - 80 * S, y, 80 * S, line), "Enviar", _button)) send = true;
-            if (send) SendChat(match, _chatText);
-            y += line + pad;
-
-            for (int i = 0; i < QuickChat.Length; i++)
-            {
-                if (GUI.Button(new Rect(panel.x + pad, y, w - 2 * pad, line), QuickChat[i], _button)) SendChat(match, QuickChat[i]);
-                y += line + 2 * S;
-            }
+            Put(_chipsHit, 0f, 0f, r.width, chipH);
+            _hpBarWidth = r.width;
+            float barH = 24f * k;
+            Put(_hpBack, 0f, 30f * k, r.width, barH);
+            Put(_hpTrail, 0f, 0f, 0f, barH);
+            Put(_hpFill, 0f, 0f, 0f, barH);
+            Put(_hpShield, 0f, 0f, 0f, barH);
+            _xpBarWidth = r.width;
+            Put(_xpBack, 0f, 57f * k, r.width, 6f * k);
+            Put(_xpFill, 0f, 0f, 0f, 6f * k);
+            _shownHp = _shownTrail = _shownShield = _shownXp = _ticksMax = -1f;
         }
 
-        /// <summary>Por enquanto a mensagem só aparece nos seus avisos; com a rede vai para a equipe ou para os dois times.</summary>
-        private void SendChat(MatchManager match, string text)
+        /// <summary>Vida com cor pela porcentagem, marcas a cada 100 de vida, dano recente em branco e escudo em azul.</summary>
+        private void UpdateVitals()
         {
-            if (string.IsNullOrEmpty(text) || text.Trim().Length == 0) return;
-            string who = string.IsNullOrEmpty(Player.Nickname) ? "Você" : Player.Nickname;
-            match.AddFeed((_chatToAll ? "[Todos] " : "[Equipe] ") + who + ": " + text.Trim());
-            _chatText = "";
-            _chatOpen = false;
-            GUI.FocusControl(null);
+            for (int i = 0; i < 6; i++) SetText(_chipValues[i], _statValues[i]);
+            float max = Mathf.Max(1f, Player.MaxHealth);
+            float hp = Mathf.Clamp01(Player.Health / max);
+            float shield = Mathf.Clamp01(Player.Shield / max);
+            float trail = _healthTrail > hp ? _healthTrail : 0f;
+            bool hpChanged = Mathf.Abs(hp - _shownHp) > 0.0005f;
+            if (hpChanged)
+            {
+                _shownHp = hp;
+                SetWidth((RectTransform)_hpFill.transform, _hpBarWidth * hp);
+                _hpFill.color = hp > 0.5f ? new Color(0.25f, 0.8f, 0.3f) : hp > 0.25f ? new Color(0.95f, 0.75f, 0.2f) : new Color(0.9f, 0.25f, 0.2f);
+            }
+            if (Mathf.Abs(trail - _shownTrail) > 0.0005f)
+            {
+                _shownTrail = trail;
+                SetWidth((RectTransform)_hpTrail.transform, _hpBarWidth * trail);
+            }
+            if (hpChanged || Mathf.Abs(shield - _shownShield) > 0.0005f)
+            {
+                _shownShield = shield;
+                var rt = (RectTransform)_hpShield.transform;
+                float sx = Mathf.Min(_hpBarWidth, _hpBarWidth * hp);
+                rt.anchoredPosition = new Vector2(sx, 0f);
+                SetWidth(rt, Mathf.Min(_hpBarWidth - sx, _hpBarWidth * shield));
+            }
+            Show(_hpShield, shield > 0f);
+            if (max != _ticksMax) BuildTicks(max);
+            if (_healthText != null) SetText(_hpLabel, _healthText);
+            float xp = Player.Xp.XpNeededThisLevel > 0 ? (float)Player.Xp.XpIntoLevel / Player.Xp.XpNeededThisLevel : 1f;
+            xp = Mathf.Clamp01(xp);
+            if (Mathf.Abs(xp - _shownXp) > 0.001f)
+            {
+                _shownXp = xp;
+                SetWidth((RectTransform)_xpFill.transform, _xpBarWidth * xp);
+            }
+            UpdateStatsPopup();
         }
 
-        private void CommsButton(Rect r, int index, float row, string label, bool on, out bool clicked)
+        /// <summary>Marcas: fina a cada 100 de vida, grossa a cada 1000 (com muita vida, só as de 1000). Refeitas só quando a vida máxima muda.</summary>
+        private void BuildTicks(float max)
         {
-            float radius = row * 0.4f;
-            var line = new Rect(r.x, r.y + index * row, r.width, row);
-            Vector2 c = new Vector2(line.xMax - radius - 2 * S, line.center.y);
-            Circle(c, radius, on ? new Color(0.35f, 0.8f, 0.45f, 0.85f) : new Color(1f, 1f, 1f, 0.3f));
-            GUI.Label(new Rect(line.x, line.y, line.width - radius * 2f - 8 * S, line.height), label, _commsLabel);
-            clicked = GUI.Button(line, GUIContent.none, GUIStyle.none);
+            _ticksMax = max;
+            float s = S, h = ((RectTransform)_hpBack.transform).sizeDelta.y;
+            bool fine = max / 100f <= 40f;
+            int used = 0;
+            for (int v = 100; v < max; v += 100)
+            {
+                bool big = v % 1000 == 0;
+                if (!big && !fine) continue;
+                if (used == _tickPool.Count) _tickPool.Add(Box(_hpTicks, Color.black, "Marca"));
+                var tick = _tickPool[used++];
+                Show(tick, true);
+                tick.color = new Color(0f, 0f, 0f, big ? 0.6f : 0.4f);
+                Put(tick, _hpBarWidth * (v / max), 0f, big ? 2f * s : 1f, big ? h : h * 0.45f);
+            }
+            for (int i = used; i < _tickPool.Count; i++) Show(_tickPool[i], false);
         }
 
-        private readonly GUIContent _extraContent = new GUIContent();
-        private string _statsHeader = "";
+        // Janela de atributos (acima da barra de vida).
+        private Image _statsPopup;
+        private Text _statsHeaderLabel, _statsBody;
+        private string _statsLayoutKey;
+
+        private void BuildStatsPopup()
+        {
+            _statsPopup = Box(_popupLayer, new Color(0.05f, 0.05f, 0.1f, 0.9f), "Atributos");
+            _statsHeaderLabel = Label(_statsPopup.transform, 15, TextAnchor.UpperLeft);
+            _statsBody = Label(_statsPopup.transform, 15, TextAnchor.UpperLeft);
+            MenuKit.Stretch(Hit(_statsPopup.transform, () => _statsExpanded = false), 0, 0, 0, 0);
+            Show(_statsPopup, false);
+        }
+
+        private void UpdateStatsPopup()
+        {
+            Show(_statsPopup, _statsExpanded);
+            if (!_statsExpanded) return;
+            SetText(_statsHeaderLabel, _statsHeader);
+            if (!ReferenceEquals(_statsLayoutKey, _extraText))
+            {
+                // Altura pelo número de linhas (cada atributo numa linha curta).
+                _statsLayoutKey = _extraText;
+                _statsBody.text = _extraText;
+                float s = S;
+                var r = HudLayout.Rect(HudElement.Vitals);
+                var items = HudLayout.Rect(HudElement.Items);
+                float w = Mathf.Max(r.width, 320 * s);
+                int lines = 1;
+                for (int i = 0; i < _extraText.Length; i++) if (_extraText[i] == '\n') lines++;
+                float lh = lines * Mathf.Round(15 * s) * 1.2f;
+                float top = Mathf.Min(items.y, r.y) - lh - 50 * s;
+                _statsRect = new Rect(r.center.x - w * 0.5f, Mathf.Max(0f, top), w, lh + 40 * s);
+                Put(_statsPopup, _statsRect);
+                Put(_statsHeaderLabel, 6 * s, 4 * s, w, 24 * s);
+                Put(_statsBody, 14 * s, 28 * s, w - 16 * s, lh);
+            }
+            PlayerControls.PopupRect = _statsRect;
+        }
+
+        private Rect _statsRect;
+
+        // ---------- itens e gold ----------
+
+        private sealed class SlotView
+        {
+            public Image Empty, Selected;
+            public Text SlotLabel, Level;
+            public RawImage Icon;
+            public Button Hit;
+            public OwnedItem Item;
+            public int LevelShown = -1;
+        }
+
+        private readonly SlotView[] _slots = new SlotView[SlotOrder.Length];
+        private Image _itemsBack;
+        private Text _goldLabel;
+        private OwnedItem _inspected;
+        private readonly List<OwnedItem> _usedItems = new List<OwnedItem>(8);
+
+        private static readonly SlotType[] SlotOrder =
+        {
+            SlotType.Normal, SlotType.Normal, SlotType.Normal, SlotType.Movimentacao,
+            SlotType.Equipamento, SlotType.Raro, SlotType.Raro,
+        };
+
+        private static readonly string[] LevelTags = { "", "", "+1", "+2", "+3", "+4" };
+
+        private static string LevelTag(int level) => level >= 0 && level < LevelTags.Length ? LevelTags[level] : "+" + (level - 1);
 
         /// <summary>
         /// Os 7 espaços de itens em ícones e o gold, logo acima da barra de vida. Tocar num item mostra os atributos
         /// dele numa janela acima.
         /// </summary>
-        private void DrawItems()
+        private void BuildItems()
+        {
+            var g = Group(_playLayer, HudElement.Items, "Itens e gold");
+            _itemsBack = Box(g, new Color(0, 0, 0, 0.45f), "Fundo");
+            for (int i = 0; i < SlotOrder.Length; i++)
+            {
+                var v = new SlotView();
+                v.Selected = Box(g, new Color(1f, 0.9f, 0.4f, 0.9f), "Escolhido");
+                v.Empty = Box(g, new Color(1, 1, 1, 0.08f), "Vazio");
+                v.SlotLabel = Label(v.Empty.transform, 11, TextAnchor.MiddleCenter, FontStyle.Bold);
+                MenuKit.Stretch(v.SlotLabel, 0, 0, 0, 0);
+                v.SlotLabel.text = SlotShort(SlotOrder[i]);
+                v.Icon = Raw(g, "Ícone");
+                v.Level = Label(v.Icon.transform, 15, TextAnchor.LowerRight, FontStyle.Bold, false);
+                int index = i;
+                v.Hit = Hit(g, () => ToggleInspect(index));
+                Show(v.Selected, false);
+                Show(v.Icon, false);
+                _slots[i] = v;
+            }
+            _goldLabel = Label(g, 20, TextAnchor.MiddleRight, FontStyle.Bold, false, new Color(1f, 0.85f, 0.35f));
+        }
+
+        private void ToggleInspect(int slot)
+        {
+            var item = _slots[slot].Item;
+            if (item == null) return;
+            _inspected = _inspected == item ? null : item;
+        }
+
+        private void LayoutItems()
         {
             var area = HudLayout.Rect(HudElement.Items);
-            float tile = area.height, gap = 5f * area.height / 40f;
-            float x = area.x, y = area.y;
-            Begin(HudElement.Items);
-            Box(new Rect(area.x - 4 * S, area.y - 4 * S, area.width + 8 * S, area.height + 8 * S), new Color(0, 0, 0, 0.45f));
+            float s = S, tile = area.height, gap = 5f * area.height / 40f;
+            Put(_itemsBack, -4 * s, -4 * s, area.width + 8 * s, area.height + 8 * s);
+            for (int i = 0; i < _slots.Length; i++)
+            {
+                var v = _slots[i];
+                float x = i * (tile + gap);
+                Put(v.Selected, x - 2 * s, -2 * s, tile + 4 * s, tile + 4 * s);
+                Put(v.Empty, x, 0f, tile, tile);
+                Put(v.Icon, x, 0f, tile, tile);
+                Put(v.Level, 0f, tile - 16 * s, tile - 3 * s, 16 * s);
+                Put(v.Hit, x, 0f, tile, tile);
+            }
+            float goldX = SlotOrder.Length * (tile + gap);
+            // Mais alto que o espaço dos itens para as letras de baixo ("g") não serem cortadas.
+            Put(_goldLabel, goldX, -8 * s, area.width - goldX, tile + 16 * s);
+        }
 
+        private void UpdateItems()
+        {
+            var inventory = Player.Inventory.Items;
             _usedItems.Clear();
             for (int i = 0; i < SlotOrder.Length; i++)
             {
-                var r = new Rect(x + i * (tile + gap), y, tile, tile);
                 OwnedItem owned = null;
-                var inventory = Player.Inventory.Items;
                 for (int k = 0; k < inventory.Count; k++)
                 {
                     var it = inventory[k];
@@ -822,291 +1082,803 @@ namespace Arena.Game
                         break;
                     }
                 }
-                if (owned == null)
+                var v = _slots[i];
+                if (v.Item != owned)
                 {
-                    Box(r, new Color(1, 1, 1, 0.08f));
-                    GUI.Label(r, SlotShort(SlotOrder[i]), _slotLabel);
-                    continue;
+                    v.Item = owned;
+                    v.LevelShown = -1;
+                    Show(v.Empty, owned == null);
+                    Show(v.Icon, owned != null);
+                    if (owned != null) v.Icon.texture = ItemIcons.Get(owned.Definition);
                 }
-                bool selected = _inspected == owned;
-                if (selected) Box(new Rect(r.x - 2 * S, r.y - 2 * S, r.width + 4 * S, r.height + 4 * S), new Color(1f, 0.9f, 0.4f, 0.9f));
-                if (GUI.Button(r, GUIContent.none, GUIStyle.none)) _inspected = selected ? null : owned;
-                GUI.DrawTexture(r, ItemIcons.Get(owned.Definition));
-                if (owned.Level > 1)
-                    GUI.Label(new Rect(r.x, r.yMax - 16 * S, r.width - 3 * S, 16 * S), LevelTag(owned.Level), _itemLevel);
+                if (owned != null && owned.Level != v.LevelShown)
+                {
+                    v.LevelShown = owned.Level;
+                    v.Level.text = owned.Level > 1 ? LevelTag(owned.Level) : "";
+                }
+                Show(v.Selected, owned != null && owned == _inspected);
             }
-            float goldX = x + SlotOrder.Length * (tile + gap);
-            // Mais alto que o espaço dos itens para as letras de baixo ("g") não serem cortadas.
-            GUI.Label(new Rect(goldX, y - 8 * S, area.xMax - goldX, tile + 16 * S), _goldText, _gold);
-            End();
+            if (_goldText != null) SetText(_goldLabel, _goldText);
 
             // Janela de detalhes acima dos itens (fecha ao morrer).
             if (Player.IsDead) _inspected = null;
-            if (_inspected != null && !IsOwned(Player.Inventory.Items, _inspected)) _inspected = null;
-            if (_inspected != null && (Controls == null || Controls.OpenShop == null))
+            if (_inspected != null && !IsOwned(inventory, _inspected)) _inspected = null;
+            bool showDetail = _inspected != null && (Controls == null || Controls.OpenShop == null);
+            Show(_itemPopup, showDetail);
+            if (!showDetail) return;
+            var area = HudLayout.Rect(HudElement.Items);
+            float s = S, dw = 300 * s, dh = 300 * s;
+            var detail = new Rect(Mathf.Clamp(area.center.x - dw * 0.5f, 0f, Screen.width - dw), Mathf.Max(0f, area.y - dh - 12 * s), dw, dh);
+            if (detail != _itemPopupRect)
             {
-                float dw = 300 * S, dh = 300 * S;
-                var detail = new Rect(Mathf.Clamp(area.center.x - dw * 0.5f, 0f, Screen.width - dw), Mathf.Max(0f, area.y - dh - 12 * S), dw, dh);
-                Box(detail, new Color(0.05f, 0.05f, 0.1f, 0.9f));
-                DrawItemDetails(new Rect(detail.x + 10 * S, detail.y + 10 * S, detail.width - 20 * S, detail.height - 20 * S),
-                    _inspected.Definition, _inspected, null);
-                PlayerControls.PopupRect = detail;
+                _itemPopupRect = detail;
+                Put(_itemPopup, detail);
+                _itemPopupView.Layout(10 * s, 10 * s, dw - 20 * s, dh - 20 * s, s);
             }
+            _itemPopupView.Show(_inspected.Definition, _inspected, null);
+            PlayerControls.PopupRect = detail;
         }
 
-        private static readonly SlotType[] SlotOrder =
-        {
-            SlotType.Normal, SlotType.Normal, SlotType.Normal, SlotType.Movimentacao,
-            SlotType.Equipamento, SlotType.Raro, SlotType.Raro,
-        };
-
-        private static bool IsOwned(System.Collections.Generic.IReadOnlyList<OwnedItem> list, OwnedItem item)
+        private static bool IsOwned(IReadOnlyList<OwnedItem> list, OwnedItem item)
         {
             for (int i = 0; i < list.Count; i++) if (list[i] == item) return true;
             return false;
         }
 
-        private readonly System.Collections.Generic.List<OwnedItem> _usedItems = new System.Collections.Generic.List<OwnedItem>();
-        private static readonly string[] LevelTags = { "", "", "+1", "+2", "+3", "+4" };
+        private Image _itemPopup;
+        private Rect _itemPopupRect;
+        private ItemDetailsView _itemPopupView;
 
-        private static string LevelTag(int level) => level >= 0 && level < LevelTags.Length ? LevelTags[level] : "+" + (level - 1);
+        private void BuildItemPopup()
+        {
+            _itemPopup = Box(_popupLayer, new Color(0.05f, 0.05f, 0.1f, 0.9f), "Item");
+            _itemPopupView = new ItemDetailsView(this, _itemPopup.transform, false);
+            Show(_itemPopup, false);
+        }
+
+        private static string SlotShort(SlotType slot)
+        {
+            switch (slot)
+            {
+                case SlotType.Normal: return "Normal";
+                case SlotType.Movimentacao: return "Mov.";
+                case SlotType.Equipamento: return "Equip.";
+                default: return "Raro";
+            }
+        }
+
+        // ---------- visão livre, voz e chat ----------
+
+        private bool _micOn, _teamAudioOn = true, _chatOpen, _chatToAll;
+        private const int ChatMaxLength = 80;
+        private static readonly string[] QuickChat = { "Atacar!", "Recuar!", "Preciso de ajuda", "Indo na loja", "Inimigo sumiu" };
+
+        private readonly Image[] _commsDots = new Image[4];
+        private readonly Text[] _commsLabels = new Text[4];
+        private readonly Button[] _commsHits = new Button[4];
+        private int _commsState = -1;
+
+        /// <summary>
+        /// Coluna ao lado do minimapa: Visão livre, MIC, Áudio de equipe e Chat. Voz e chat ainda não passam pela rede
+        /// (entram com o Photon): os botões guardam o estado e as mensagens aparecem nos seus avisos.
+        /// </summary>
+        private void BuildComms()
+        {
+            var g = Group(_playLayer, HudElement.Comms, "Visão, voz e chat");
+            for (int i = 0; i < 4; i++)
+            {
+                _commsDots[i] = Circle(g, new Color(1f, 1f, 1f, 0.3f));
+                _commsLabels[i] = Label(g, 14, TextAnchor.MiddleRight, FontStyle.Normal, false);
+                int index = i;
+                _commsHits[i] = Hit(g, () => OnComms(index));
+            }
+        }
+
+        private void OnComms(int index)
+        {
+            switch (index)
+            {
+                case 0: FollowCamera.SetFreeLook(!FollowCamera.FreeLook); break;
+                case 1: _micOn = !_micOn; break;
+                case 2: _teamAudioOn = !_teamAudioOn; break;
+                default:
+                    if (_chatOpen) CloseChat();
+                    else OpenChat();
+                    break;
+            }
+        }
+
+        private void LayoutComms()
+        {
+            var r = HudLayout.Rect(HudElement.Comms);
+            float s = S, row = r.height / 4f, radius = row * 0.4f;
+            for (int i = 0; i < 4; i++)
+            {
+                Put(_commsDots[i], r.width - 2 * radius - 2 * s, i * row + row * 0.5f - radius, 2 * radius, 2 * radius);
+                Put(_commsLabels[i], 0f, i * row, r.width - radius * 2f - 8 * s, row);
+                Put(_commsHits[i], 0f, i * row, r.width, row);
+            }
+            _commsState = -1;
+        }
+
+        private void UpdateComms()
+        {
+            if (Player.IsDead && FollowCamera.FreeLook) FollowCamera.SetFreeLook(false);
+            if (_chatOpen) PlayerControls.PopupRect = _chatRect;
+            int state = (FollowCamera.FreeLook ? 1 : 0) | (_micOn ? 2 : 0) | (_teamAudioOn ? 4 : 0) | (_chatOpen ? 8 : 0);
+            if (state == _commsState) return;
+            _commsState = state;
+            SetComms(0, FollowCamera.FreeLook ? "Visão livre: ligada" : "Visão livre", FollowCamera.FreeLook);
+            SetComms(1, _micOn ? "MIC ligado" : "MIC", _micOn);
+            SetComms(2, _teamAudioOn ? "Áudio de equipe" : "Áudio de equipe: mudo", _teamAudioOn);
+            SetComms(3, "Chat", _chatOpen);
+        }
+
+        private void SetComms(int i, string label, bool on)
+        {
+            _commsLabels[i].text = label;
+            _commsDots[i].color = on ? new Color(0.35f, 0.8f, 0.45f, 0.85f) : new Color(1f, 1f, 1f, 0.3f);
+        }
+
+        // Chat.
+        private Image _chatPanel;
+        private Text _chatTitle;
+        private Button _chatClose, _chatTeam, _chatAll, _chatSend;
+        private InputField _chatField;
+        private readonly Button[] _quickButtons = new Button[QuickChat.Length];
+        private Rect _chatRect;
+
+        /// <summary>
+        /// Chat: texto livre para a equipe ou para todos (os dois times) e mensagens rápidas. Enter envia, Esc fecha.
+        /// No celular, tocar no campo abre o teclado do aparelho.
+        /// </summary>
+        private void BuildChat()
+        {
+            _chatPanel = Box(_popupLayer, new Color(0.05f, 0.05f, 0.1f, 0.92f), "Chat");
+            var p = _chatPanel.transform;
+            _chatTitle = Label(p, 15, TextAnchor.MiddleLeft);
+            _chatTitle.text = "Chat";
+            _chatClose = TextButton(p, "X", CloseChat);
+            _chatTeam = TextButton(p, "» Equipe", () => SetChatTarget(false));
+            _chatAll = TextButton(p, "Todos", () => SetChatTarget(true));
+            _chatField = MenuWidgets.Field(p, "", "Mensagem", ChatMaxLength, OnChatEndEdit, 16);
+            var fieldText = _chatField.textComponent;
+            if (fieldText != null)
+            {
+                _texts.Add(fieldText);
+                _textSizes.Add(16);
+            }
+            if (_chatField.placeholder is Text hint)
+            {
+                _texts.Add(hint);
+                _textSizes.Add(16);
+            }
+            _chatSend = TextButton(p, "Enviar", () => SendChat(_chatField.text), 16, ButtonKind.Primary);
+            for (int i = 0; i < QuickChat.Length; i++)
+            {
+                string msg = QuickChat[i];
+                _quickButtons[i] = TextButton(p, msg, () => SendChat(msg));
+            }
+            Show(_chatPanel, false);
+        }
+
+        private void LayoutChat()
+        {
+            float s = S, w = 300 * s, line = 40 * s, pad = 8 * s;
+            float h = 34 * s + line + pad + line + pad + QuickChat.Length * (line + 2 * s) + pad;
+            var comms = HudLayout.Rect(HudElement.Comms);
+            _chatRect = new Rect(Mathf.Max(0f, comms.x - w - 10 * s), comms.y, w, h);
+            Put(_chatPanel, _chatRect);
+            float y = 4 * s, half = (w - 3 * pad) / 2f;
+            Put(_chatTitle, pad, y, w - 2 * pad - 36 * s, 28 * s);
+            Put(_chatClose, w - pad - 32 * s, y, 32 * s, 28 * s);
+            y += 30 * s;
+            Put(_chatTeam, pad, y, half, line);
+            Put(_chatAll, 2 * pad + half, y, half, line);
+            y += line + pad;
+            Put(_chatField, pad, y, w - 3 * pad - 80 * s, line);
+            Put(_chatSend, w - pad - 80 * s, y, 80 * s, line);
+            y += line + pad;
+            for (int i = 0; i < _quickButtons.Length; i++)
+            {
+                Put(_quickButtons[i], pad, y, w - 2 * pad, line);
+                y += line + 2 * s;
+            }
+        }
+
+        private void SetChatTarget(bool all)
+        {
+            _chatToAll = all;
+            MenuKit.TextOf(_chatTeam).text = all ? "Equipe" : "» Equipe";
+            MenuKit.TextOf(_chatAll).text = all ? "» Todos" : "Todos";
+        }
+
+        private void OpenChat()
+        {
+            if (_chatOpen) return;
+            _chatOpen = true;
+            Show(_chatPanel, true);
+            // No computador o cursor já vai para o campo; no celular o teclado só abre ao tocar nele (as mensagens
+            // rápidas ficam à vista).
+            if (!Application.isMobilePlatform) _chatField.ActivateInputField();
+        }
+
+        private void CloseChat()
+        {
+            if (!_chatOpen) return;
+            _chatOpen = false;
+            _chatClosedFrame = Time.frameCount;
+            _chatField.DeactivateInputField();
+            Show(_chatPanel, false);
+            var es = EventSystem.current;
+            if (es != null && es.currentSelectedGameObject == _chatField.gameObject) es.SetSelectedGameObject(null);
+        }
+
+        /// <summary>Enter no teclado envia; perder o foco (tocar em outro botão) só guarda o texto. No celular, Enviar.</summary>
+        private void OnChatEndEdit(string text)
+        {
+            if (_chatOpen && KeyDown(HudKey.Enter)) SendChat(text);
+        }
+
+        /// <summary>Por enquanto a mensagem só aparece nos seus avisos; com a rede vai para a equipe ou para os dois times.</summary>
+        private void SendChat(string text)
+        {
+            var match = MatchManager.Instance;
+            if (match == null || string.IsNullOrEmpty(text) || text.Trim().Length == 0) return;
+            string who = string.IsNullOrEmpty(Player.Nickname) ? "Você" : Player.Nickname;
+            match.AddFeed((_chatToAll ? "[Todos] " : "[Equipe] ") + who + ": " + text.Trim());
+            _chatField.text = "";
+            CloseChat();
+        }
+
+        // ---------- renascendo ----------
+
+        private Text _respawnLabel;
+        private int _respawnTenths = -1;
+
+        private void BuildRespawn()
+        {
+            _respawnLabel = Label(_playLayer, 20, TextAnchor.MiddleCenter, FontStyle.Bold, false);
+            Show(_respawnLabel, false);
+        }
+
+        private void LayoutRespawn() => Put(_respawnLabel, 0f, Screen.height * 0.4f, Screen.width, 60 * S);
+
+        private void UpdateRespawn()
+        {
+            Show(_respawnLabel, Player.IsDead);
+            if (!Player.IsDead) return;
+            int tenths = Mathf.Max(0, Mathf.RoundToInt(Player.RespawnTimeLeft * 10f));
+            if (tenths == _respawnTenths) return;
+            _respawnTenths = tenths;
+            _respawnLabel.text = "Renascendo em " + (tenths / 10) + "," + (tenths % 10) + " s";
+        }
+
+        // ---------- analógico e botões ----------
+
+        private CanvasGroup _joystickGroup;
+        private Image _joystickBase, _joystickKnob;
+        private Vector2 _joystickBaseShown = new Vector2(float.NaN, 0f), _joystickKnobShown;
+        private float _joystickRadiusShown;
+        private bool _joystickWasActive = true;
+
+        private sealed class ButtonView
+        {
+            public CanvasGroup Group;
+            public Image Circle;
+            public Text Label, Cooldown;
+            public Vector3 Shown = new Vector3(float.NaN, 0, 0);
+            public int CooldownShown = -1;
+        }
+
+        private const int ButtonKinds = 7;
+        private readonly ButtonView[] _buttonViews = new ButtonView[ButtonKinds];
+        private readonly bool[] _buttonSeen = new bool[ButtonKinds];
+
+        private void BuildControls()
+        {
+            var joy = MenuKit.Stretch(MenuKit.Node(_controlsLayer, "Analógico"), 0, 0, 0, 0);
+            _joystickGroup = joy.gameObject.AddComponent<CanvasGroup>();
+            _joystickBase = Circle(joy, new Color(1, 1, 1, 0.12f), "Base");
+            _joystickKnob = Circle(joy, new Color(1, 1, 1, 0.3f), "Manete");
+            for (int i = 0; i < ButtonKinds; i++)
+            {
+                var v = new ButtonView();
+                v.Circle = Circle(_controlsLayer, new Color(1, 1, 1, 0.25f), "Botão " + (PlayerControls.Button)i);
+                v.Group = v.Circle.gameObject.AddComponent<CanvasGroup>();
+                v.Label = Label(v.Circle.transform, 15, TextAnchor.MiddleCenter);
+                MenuKit.Stretch(v.Label, 4, 4, 4, 4);
+                v.Cooldown = Label(v.Circle.transform, 20, TextAnchor.MiddleCenter, FontStyle.Bold, false);
+                MenuKit.Stretch(v.Cooldown, 0, 0, 0, 0);
+                Show(v.Cooldown, false);
+                Show(v.Circle, false);
+                _buttonViews[i] = v;
+            }
+        }
+
+        private void LayoutControls()
+        {
+            _joystickGroup.alpha = HudLayout.Opacity(HudElement.Joystick);
+            _joystickBaseShown.x = float.NaN;
+            for (int i = 0; i < ButtonKinds; i++)
+            {
+                _buttonViews[i].Group.alpha = HudLayout.Opacity(ElementOf((PlayerControls.Button)i));
+                _buttonViews[i].Shown.x = float.NaN;
+            }
+        }
+
+        private static HudElement ElementOf(PlayerControls.Button b)
+        {
+            switch (b)
+            {
+                case PlayerControls.Button.Attack: return HudElement.Attack;
+                case PlayerControls.Button.Ability1: return HudElement.Ability1;
+                case PlayerControls.Button.Ability2: return HudElement.Ability2;
+                case PlayerControls.Button.Special: return HudElement.Special;
+                case PlayerControls.Button.Interact: return HudElement.Interact;
+                case PlayerControls.Button.SwitchTarget: return HudElement.SwitchTarget;
+                default: return HudElement.Flask;
+            }
+        }
+
+        /// <summary>Analógico fixo do esboço; enquanto o dedo segura, desenha onde ele nasceu.</summary>
+        private void UpdateJoystick()
+        {
+            Show(_joystickGroup, Controls != null);
+            if (Controls == null) return;
+            float r = Controls.JoystickRadius;
+            Vector2 o, knob;
+            bool active = Controls.JoystickActive;
+            if (active)
+            {
+                o = Gui(Controls.JoystickOrigin);
+                Vector2 c = Gui(Controls.JoystickCurrent);
+                knob = o + Vector2.ClampMagnitude(c - o, r);
+            }
+            else
+            {
+                o = HudLayout.Rect(HudElement.Joystick).center;
+                knob = o;
+            }
+            if (o != _joystickBaseShown || knob != _joystickKnobShown || r != _joystickRadiusShown)
+            {
+                _joystickBaseShown = o;
+                _joystickKnobShown = knob;
+                _joystickRadiusShown = r;
+                Put(_joystickBase, o.x - r, o.y - r, 2f * r, 2f * r);
+                float kr = r * 0.45f;
+                Put(_joystickKnob, knob.x - kr, knob.y - kr, 2f * kr, 2f * kr);
+            }
+            if (active != _joystickWasActive)
+            {
+                _joystickWasActive = active;
+                _joystickBase.color = new Color(1, 1, 1, active ? 0.2f : 0.12f);
+                _joystickKnob.color = new Color(1, 1, 1, active ? 0.55f : 0.3f);
+            }
+        }
+
+        private void UpdateButtons()
+        {
+            System.Array.Clear(_buttonSeen, 0, _buttonSeen.Length);
+            if (Controls != null)
+            {
+                bool locked = Player.LockedTarget != null;
+                var buttons = Controls.Buttons;
+                for (int i = 0; i < buttons.Count; i++)
+                {
+                    var b = buttons[i];
+                    int id = (int)b.Id;
+                    if (id < 0 || id >= ButtonKinds) continue;
+                    _buttonSeen[id] = true;
+                    var v = _buttonViews[id];
+                    Show(v.Circle, true);
+                    Vector2 center = Gui(b.Center);
+                    var key = new Vector3(center.x, center.y, b.Radius);
+                    if (key != v.Shown)
+                    {
+                        v.Shown = key;
+                        Put(v.Circle, center.x - b.Radius, center.y - b.Radius, b.Radius * 2f, b.Radius * 2f);
+                    }
+                    string label;
+                    float cooldown = 0f;
+                    bool specialLocked = false;
+                    switch (b.Id)
+                    {
+                        case PlayerControls.Button.Attack:
+                            label = locked ? _attackLockedLabel : _attackLabel;
+                            break;
+                        case PlayerControls.Button.Ability1:
+                        case PlayerControls.Button.Ability2:
+                        case PlayerControls.Button.Special:
+                            int slot = b.Id == PlayerControls.Button.Ability1 ? 0 : b.Id == PlayerControls.Button.Ability2 ? 1 : 2;
+                            label = _abilityLabels[slot];
+                            cooldown = Player.CooldownLeft[slot];
+                            specialLocked = slot == Champion.SlotSpecial && !Player.SpecialUnlocked;
+                            if (specialLocked) label = "Especial\nnível 4";
+                            break;
+                        case PlayerControls.Button.Interact:
+                            label = "Abrir baú\n(E)";
+                            break;
+                        case PlayerControls.Button.SwitchTarget:
+                            label = "Trocar\nalvo";
+                            break;
+                        default:
+                            label = _flaskLabel;
+                            break;
+                    }
+                    v.Circle.color = specialLocked ? new Color(0.2f, 0.2f, 0.2f, 0.5f)
+                        : cooldown > 0f ? new Color(0.3f, 0.3f, 0.3f, 0.6f)
+                        : b.Id == PlayerControls.Button.Special ? new Color(1f, 0.5f, 0.1f, 0.6f)
+                        : b.Id == PlayerControls.Button.Interact ? new Color(0.9f, 0.7f, 0.2f, 0.6f)
+                        : b.Id == PlayerControls.Button.SwitchTarget && locked ? new Color(1f, 0.3f, 0.25f, 0.6f)
+                        : new Color(1, 1, 1, 0.25f);
+                    bool onCooldown = cooldown > 0f;
+                    Show(v.Label, !onCooldown);
+                    Show(v.Cooldown, onCooldown);
+                    if (onCooldown)
+                    {
+                        int n = Mathf.CeilToInt(cooldown);
+                        if (n != v.CooldownShown)
+                        {
+                            v.CooldownShown = n;
+                            v.Cooldown.text = CooldownText(cooldown);
+                        }
+                    }
+                    else if (label != null) SetText(v.Label, label);
+                }
+            }
+            for (int i = 0; i < ButtonKinds; i++)
+                if (!_buttonSeen[i]) Show(_buttonViews[i].Circle, false);
+        }
+
+        private static readonly string[] SmallNumbers = BuildNumbers(120);
+
+        private static string[] BuildNumbers(int count)
+        {
+            var list = new string[count + 1];
+            for (int i = 0; i <= count; i++) list[i] = i.ToString();
+            return list;
+        }
+
+        /// <summary>Segundos restantes sem montar texto novo a cada quadro.</summary>
+        private static string CooldownText(float seconds)
+        {
+            int n = Mathf.CeilToInt(seconds);
+            return n >= 0 && n < SmallNumbers.Length ? SmallNumbers[n] : n.ToString();
+        }
+
+        // ---------- loja do baú ----------
+
+        private sealed class ShopCell
+        {
+            public RectTransform Root;
+            public Image Selected;
+            public RawImage Icon;
+            public Text Owned, Price;
+            public Button Hit;
+            public ItemDefinition Item;
+            public int PriceShown = -1, LevelShown = -1;
+            public bool AvailableShown = true, SelectedShown;
+        }
+
+        private Image _shopPanel, _shopOrderBack, _shopOrderFill;
+        private Text _shopTitle, _shopOrderText, _shopEmpty;
+        private Button _shopClose;
+        private const int MaxClaims = 6;
+        private readonly Button[] _claimButtons = new Button[MaxClaims];
+        private readonly PurchaseOrder[] _claimOrders = new PurchaseOrder[MaxClaims];
+        private readonly Button[] _tabButtons = new Button[ShopTabs.All.Length];
+        private readonly Image[] _tabUnderlines = new Image[ShopTabs.All.Length];
+        private readonly int[] _tabCounts = new int[ShopTabs.All.Length];
+        private ScrollRect _shopScroll;
+        private RectTransform _shopGrid;
+        private Image _shopDetailBack;
+        private ItemDetailsView _shopDetail;
+        private readonly List<ShopCell> _shopCells = new List<ShopCell>(32);
+        private readonly List<ItemDefinition> _shopItems = new List<ItemDefinition>(32);
+        private ShopTab _shopTab = ShopTab.Geral;
+        private ItemDefinition _selected;
+        private ShopStation _shownShop;
+        private int _shopTopKey = -1, _claimCount, _shownGold = -1;
+        private bool _shopItemsDirty = true;
+        private Rect _shopRect;
+
+        private void BuildShop()
+        {
+            _shopPanel = Box(_shopLayer, new Color(0.05f, 0.05f, 0.1f, 0.9f), "Loja do baú");
+            var p = _shopPanel.transform;
+            _shopTitle = Label(p, 20, TextAnchor.MiddleLeft, FontStyle.Bold, false);
+            _shopClose = TextButton(p, "Fechar", () => { if (Controls != null) Controls.CloseShop(); });
+            _shopOrderBack = Box(p, new Color(0, 0, 0, 0.6f), "Entrega");
+            _shopOrderFill = Box(_shopOrderBack.transform, new Color(1f, 0.8f, 0.2f), "Preenchimento");
+            _shopOrderText = Label(_shopOrderBack.transform, 15, TextAnchor.MiddleCenter, FontStyle.Normal, false);
+            MenuKit.Stretch(_shopOrderText, 0, 0, 0, 0);
+            for (int i = 0; i < MaxClaims; i++)
+            {
+                int index = i;
+                _claimButtons[i] = TextButton(p, "", () => OnClaim(index));
+                Show(_claimButtons[i], false);
+            }
+            var tabs = ShopTabs.All;
+            for (int t = 0; t < tabs.Length; t++)
+            {
+                var tab = tabs[t];
+                _tabUnderlines[t] = Box(p, new Color(1f, 0.85f, 0.3f, 1f), "Aba escolhida");
+                _tabButtons[t] = TextButton(p, ShopTabs.Name(tab), () => SelectTab(tab), 14);
+                var label = MenuKit.TextOf(_tabButtons[t]);
+                if (label != null) label.fontStyle = FontStyle.Bold;
+            }
+            _shopScroll = MenuKit.Scroll(p, out _shopGrid, new Vector2(76, 96), 10f, 0f);
+            _shopEmpty = Label(p, 15, TextAnchor.MiddleLeft);
+            _shopEmpty.text = "Nenhum item nesta aba.";
+            _shopDetailBack = Box(p, new Color(1, 1, 1, 0.05f), "Detalhes");
+            _shopDetail = new ItemDetailsView(this, _shopDetailBack.transform, true);
+            Show(_shopPanel, false);
+        }
+
+        private void LayoutShop()
+        {
+            float s = S, w = 820 * s, h = 500 * s;
+            _shopRect = new Rect(Screen.width / 2f - w / 2f, 70 * s, w, h);
+            Put(_shopPanel, _shopRect);
+            Put(_shopTitle, 12 * s, 8 * s, w - 140 * s, 26 * s);
+            Put(_shopClose, w - 110 * s, 8 * s, 100 * s, 30 * s);
+            float tile = 76 * s, gap = 10 * s;
+            var grid = _shopGrid.GetComponent<GridLayoutGroup>();
+            if (grid != null)
+            {
+                grid.cellSize = new Vector2(tile, tile + 20 * s);
+                grid.spacing = new Vector2(gap, gap);
+            }
+            for (int i = 0; i < _shopCells.Count; i++) LayoutCell(_shopCells[i]);
+            _shopTopKey = -1;
+        }
+
+        /// <summary>Barra de entrega e botões de resgate empurram as abas e a grade para baixo.</summary>
+        private void LayoutShopBody(bool hasOrder, int claims)
+        {
+            float s = S, w = _shopRect.width, h = _shopRect.height;
+            float y = 42 * s, gridWidth = 450 * s;
+            Show(_shopOrderBack, hasOrder);
+            if (hasOrder)
+            {
+                Put(_shopOrderBack, 12 * s, y, w - 24 * s, 18 * s);
+                Put(_shopOrderFill, 0f, 0f, 0f, 18 * s);
+                y += 24 * s;
+            }
+            for (int i = 0; i < MaxClaims; i++)
+            {
+                Show(_claimButtons[i], i < claims);
+                if (i >= claims) continue;
+                Put(_claimButtons[i], 12 * s, y, gridWidth, 28 * s);
+                y += 32 * s;
+            }
+            var tabs = ShopTabs.All;
+            float gap = 6 * s, th = 48 * s, tw = (w - 24 * s - gap * (tabs.Length - 1)) / tabs.Length;
+            for (int t = 0; t < tabs.Length; t++)
+            {
+                float x = 12 * s + t * (tw + gap);
+                Put(_tabButtons[t], x, y, tw, th);
+                Put(_tabUnderlines[t], x, y + th - 3 * s, tw, 3 * s);
+            }
+            y += th + 8 * s;
+            var view = new Rect(12 * s, y, gridWidth + 18 * s, h - y - 10 * s);
+            Put(_shopScroll, view);
+            Put(_shopEmpty, 12 * s, y + 10 * s, gridWidth, 30 * s);
+            float dx = view.xMax + 12 * s, dw = w - view.xMax - 24 * s, dh = h - view.y - 10 * s;
+            Put(_shopDetailBack, dx, view.y, dw, dh);
+            _shopDetail.Layout(10 * s, 10 * s, dw - 20 * s, dh - 20 * s, s);
+        }
+
+        private void LayoutCell(ShopCell c)
+        {
+            float s = S, tile = 76 * s;
+            Put(c.Selected, -3 * s, -3 * s, tile + 6 * s, tile + 6 * s);
+            Put(c.Icon, 0f, 0f, tile, tile);
+            Put(c.Owned, 0f, 0f, tile - 4 * s, 20 * s);
+            Put(c.Price, -6 * s, tile, tile + 12 * s, 20 * s);
+            Put(c.Hit, 0f, 0f, tile, tile);
+        }
+
+        private ShopCell CreateCell()
+        {
+            var c = new ShopCell { Root = MenuKit.Node(_shopGrid, "Item") };
+            c.Selected = Box(c.Root, new Color(1f, 0.9f, 0.4f, 0.95f), "Escolhido");
+            c.Icon = Raw(c.Root, "Ícone");
+            c.Owned = Label(c.Root, 15, TextAnchor.UpperRight, FontStyle.Bold, false);
+            c.Price = Label(c.Root, 13, TextAnchor.MiddleCenter, FontStyle.Normal, false);
+            c.Owned.fontSize = Mathf.RoundToInt(15 * S);
+            c.Price.fontSize = Mathf.RoundToInt(13 * S);
+            c.Hit = Hit(c.Root, null);
+            c.Hit.onClick.AddListener(() => { if (c.Item != null) _selected = c.Item; });
+            LayoutCell(c);
+            Show(c.Selected, false);
+            _shopCells.Add(c);
+            return c;
+        }
+
+        private void SelectTab(ShopTab tab)
+        {
+            if (tab == _shopTab) return;
+            _shopTab = tab;
+            _selected = null;
+            _shopItemsDirty = true;
+            _shopScroll.verticalNormalizedPosition = 1f;
+        }
+
+        private void OnClaim(int index)
+        {
+            var shop = Controls != null ? Controls.OpenShop : null;
+            var order = _claimOrders[index];
+            if (shop != null && order != null) shop.TryClaim(Player, order);
+            _textTimer = 0f;
+        }
 
         /// <summary>Loja do baú: grade de ícones à esquerda e, ao tocar num item, os atributos dele à direita.</summary>
-        private void DrawShop(MatchManager match)
+        private void UpdateShop(MatchManager match)
         {
             var shop = Controls != null ? Controls.OpenShop : null;
             if (shop == null)
             {
-                _selected = null;
-                _shopTab = ShopTab.Geral; // ao abrir de novo, começa pela aba principal
+                if (_shownShop != null)
+                {
+                    _shownShop = null;
+                    _selected = null;
+                    _shopTab = ShopTab.Geral; // ao abrir de novo, começa pela aba principal
+                    _shopItemsDirty = true;
+                    Show(_shopPanel, false);
+                }
                 return;
             }
-            float w = 820 * S, h = 500 * S;
-            var rect = new Rect(Screen.width / 2f - w / 2f, 70 * S, w, h);
-            PlayerControls.BlockedRect = rect;
-            Box(rect, new Color(0.05f, 0.05f, 0.1f, 0.9f));
-            GUI.Label(new Rect(rect.x + 12 * S, rect.y + 8 * S, w, 26 * S),
-                (shop.Kind == ShopKind.Mitica ? "Baú mítico" : "Baú") + "  ·  gold " + Player.Wallet.Gold, _label);
-            if (GUI.Button(new Rect(rect.xMax - 110 * S, rect.y + 8 * S, 100 * S, 30 * S), "Fechar", _button))
-                Controls.CloseShop();
+            if (shop != _shownShop)
+            {
+                _shownShop = shop;
+                _shopItemsDirty = true;
+                _shownGold = -1;
+                Show(_shopPanel, true);
+                RefreshShopTexts();
+            }
+            PlayerControls.BlockedRect = _shopRect;
 
-            float y = rect.y + 42 * S;
-            float gridWidth = 450 * S;
             var order = shop.ActiveOrderOf(Player);
-            if (order != null)
+            // Resgates são contados a cada 4 Hz (RefreshShopTexts); aqui só a posição das peças.
+            int topKey = (order != null ? 1 : 0) + _claimCount * 2;
+            if (topKey != _shopTopKey)
             {
-                Bar(new Rect(rect.x + 12 * S, y, w - 24 * S, 18 * S), order.Progress, new Color(1f, 0.8f, 0.2f),
-                    "Entregando " + order.Item.Name + " (morrer agora deixa o item no baú)");
-                y += 24 * S;
+                _shopTopKey = topKey;
+                LayoutShopBody(order != null, _claimCount);
             }
-            foreach (var o in shop.Orders)
+            if (order != null) SetWidth((RectTransform)_shopOrderFill.transform, (_shopRect.width - 24 * S) * Mathf.Clamp01(order.Progress));
+
+            if (_shopItemsDirty) RebuildShopItems();
+            for (int i = 0; i < _shopCells.Count; i++)
             {
-                if (o.State != PurchaseState.Claimable) continue;
-                bool usable = Player.Inventory.ClassAllows(o.Item);
-                string blocked = usable ? WhyCannotClaim(shop, o) : null;
-                GUI.enabled = blocked == null;
-                if (GUI.Button(new Rect(rect.x + 12 * S, y, gridWidth, 28 * S),
-                        (usable ? "Resgatar " : "Destruir ") + o.Item.Name + " (" + Mathf.CeilToInt(o.ClaimTimeLeft) + " s)" +
-                        (blocked != null ? "  —  " + blocked : ""), _button))
-                    shop.TryClaim(Player, o);
-                GUI.enabled = true;
-                y += 32 * S;
+                var c = _shopCells[i];
+                if (c.Item == null) continue;
+                bool sel = c.Item == _selected;
+                if (sel != c.SelectedShown)
+                {
+                    c.SelectedShown = sel;
+                    Show(c.Selected, sel);
+                }
             }
+            Show(_shopDetailBack, _selected != null);
+            if (_selected != null) _shopDetail.Show(_selected, Player.Inventory.Find(_selected.Id), shop);
+        }
 
-            // Abas por tipo, grandes para o dedo. A Geral é a principal e mostra tudo.
-            y = DrawShopTabs(rect, y);
-
-            // Grade de ícones da aba escolhida (lista reaproveitada: o OnGUI roda várias vezes por quadro).
-            var items = _shopItems;
-            items.Clear();
+        /// <summary>Itens da aba escolhida (só quando a aba ou a loja mudam).</summary>
+        private void RebuildShopItems()
+        {
+            _shopItemsDirty = false;
+            _shopItems.Clear();
             foreach (var item in Player.Db.ItemOrder)
                 if (Player.Inventory.ClassAllows(item) && ShopTabs.Contains(_shopTab, item))
-                    items.Add(item);
-            if ((_selected == null || !items.Contains(_selected)) && items.Count > 0) _selected = items[0];
-            if (items.Count == 0)
+                    _shopItems.Add(item);
+            if ((_selected == null || !_shopItems.Contains(_selected)) && _shopItems.Count > 0) _selected = _shopItems[0];
+            if (_shopItems.Count == 0) _selected = null;
+            Show(_shopEmpty, _shopItems.Count == 0);
+            while (_shopCells.Count < _shopItems.Count) CreateCell();
+            for (int i = 0; i < _shopCells.Count; i++)
             {
-                _selected = null;
-                GUI.Label(new Rect(rect.x + 12 * S, y + 10 * S, gridWidth, 30 * S), "Nenhum item nesta aba.", _small);
+                var c = _shopCells[i];
+                var item = i < _shopItems.Count ? _shopItems[i] : null;
+                Show(c.Root, item != null);
+                if (c.Item == item) continue;
+                c.Item = item;
+                c.PriceShown = -1;
+                c.LevelShown = -1;
+                c.SelectedShown = false;
+                Show(c.Selected, false);
+                if (item != null) c.Icon.texture = ItemIcons.Get(item);
             }
-
-            float tile = 76 * S, gap = 10 * S;
-            int columns = Mathf.Max(1, Mathf.FloorToInt((gridWidth + gap) / (tile + gap)));
-            int rows = Mathf.CeilToInt(items.Count / (float)columns);
-            var view = new Rect(rect.x + 12 * S, y, gridWidth + 18 * S, rect.yMax - y - 10 * S);
-            var content = new Rect(0, 0, gridWidth, rows * (tile + 20 * S + gap));
-            _shopScroll = GUI.BeginScrollView(view, _shopScroll, content);
-            for (int i = 0; i < items.Count; i++)
-            {
-                var item = items[i];
-                var r = new Rect((i % columns) * (tile + gap), (i / columns) * (tile + 20 * S + gap), tile, tile);
-                bool selected = item == _selected;
-                bool available = shop.Sells(item);
-                if (selected) Box(new Rect(r.x - 3 * S, r.y - 3 * S, r.width + 6 * S, r.height + 6 * S), new Color(1f, 0.9f, 0.4f, 0.95f));
-                if (GUI.Button(r, GUIContent.none, GUIStyle.none)) _selected = item;
-                var old = GUI.color;
-                if (!available) GUI.color = new Color(1, 1, 1, 0.35f);
-                GUI.DrawTexture(r, ItemIcons.Get(item));
-                GUI.color = old;
-                var owned = Player.Inventory.Find(item.Id);
-                if (owned != null)
-                    GUI.Label(new Rect(r.x, r.y, r.width - 4 * S, 20 * S), "Nv " + owned.Level,
-                        new GUIStyle(_small) { alignment = TextAnchor.UpperRight, fontStyle = FontStyle.Bold });
-                GUI.Label(new Rect(r.x - 6 * S, r.yMax, r.width + 12 * S, 20 * S), Player.Inventory.PriceFor(item).ToString(),
-                    new GUIStyle(_small) { alignment = TextAnchor.MiddleCenter, fontSize = Mathf.RoundToInt(13 * S) });
-            }
-            GUI.EndScrollView();
-
-            // Painel lateral com os atributos do item tocado.
-            if (_selected != null)
-            {
-                var detail = new Rect(view.xMax + 12 * S, view.y, rect.xMax - view.xMax - 24 * S, rect.yMax - view.y - 10 * S);
-                Box(detail, new Color(1, 1, 1, 0.05f));
-                DrawItemDetails(new Rect(detail.x + 10 * S, detail.y + 10 * S, detail.width - 20 * S, detail.height - 20 * S),
-                    _selected, Player.Inventory.Find(_selected.Id), shop);
-            }
+            RefreshTabs();
+            RefreshCells();
         }
 
-        private ItemDefinition _previewItem;
-        private string _previewText;
-        private float _previewTime = -1f;
-
-        /// <summary>Texto da prévia de compra, refeito no máximo 4 vezes por segundo (o OnGUI roda várias vezes por quadro).</summary>
-        private string PreviewText(ItemDefinition item)
+        /// <summary>Contagem de cada aba e qual está escolhida.</summary>
+        private void RefreshTabs()
         {
-            if (item == _previewItem && Time.unscaledTime - _previewTime < 0.25f) return _previewText;
-            _previewItem = item;
-            _previewTime = Time.unscaledTime;
-            var changes = ItemPreview.Changes(Player.Inventory, item, LevelGrowth.HealthAt(Player.Data.healthLevel1, Player.Level));
-            if (changes.Count == 0) return _previewText = null;
-            var sb = new System.Text.StringBuilder("Ao comprar:");
-            foreach (var ch in changes)
-            {
-                sb.Append('\n').Append(ItemText.StatName(ch.Stat)).Append(": ")
-                  .Append(Plain(ch.Stat, ch.Before)).Append(" → <color=#7CFF7C>").Append(Plain(ch.Stat, ch.After)).Append("</color>");
-                if (ch.HitCap) sb.Append("  <color=#FFB347>(teto)</color>");
-            }
-            return _previewText = sb.ToString();
-        }
-
-        private static string Plain(StatType stat, float value) => ItemText.FormatValue(stat, value).TrimStart('+');
-
-        private ShopTab _shopTab = ShopTab.Geral;
-        private readonly System.Collections.Generic.List<ItemDefinition> _shopItems = new System.Collections.Generic.List<ItemDefinition>();
-        private readonly int[] _tabCounts = new int[ShopTabs.All.Length];
-        private readonly string[] _tabLabels = new string[ShopTabs.All.Length];
-        private GUIStyle _tab, _tabSelected;
-
-        /// <summary>Linha de abas da loja (com quantos itens cada uma tem). Devolve a altura seguinte livre.</summary>
-        private float DrawShopTabs(Rect rect, float y)
-        {
-            if (_tab == null)
-            {
-                _tab = new GUIStyle(GUI.skin.button) { fontSize = Mathf.RoundToInt(14 * S), wordWrap = true, fontStyle = FontStyle.Bold };
-                _tabSelected = new GUIStyle(_tab);
-                _tabSelected.normal.textColor = new Color(1f, 0.85f, 0.3f);
-                _tabSelected.normal.background = _tabSelected.active.background;
-            }
             var tabs = ShopTabs.All;
-            bool changed = false;
             for (int t = 0; t < tabs.Length; t++)
             {
                 int count = 0;
                 foreach (var item in Player.Db.ItemOrder)
                     if (Player.Inventory.ClassAllows(item) && ShopTabs.Contains(tabs[t], item))
                         count++;
-                // O texto só é montado de novo quando a contagem muda.
-                if (_tabLabels[t] == null || _tabCounts[t] != count)
-                {
-                    _tabCounts[t] = count;
-                    _tabLabels[t] = ShopTabs.Name(tabs[t]) + "\n" + count;
-                }
-            }
-            float gap = 6 * S, th = 48 * S;
-            float tw = (rect.width - 24 * S - gap * (tabs.Length - 1)) / tabs.Length;
-            for (int t = 0; t < tabs.Length; t++)
-            {
-                var r = new Rect(rect.x + 12 * S + t * (tw + gap), y, tw, th);
                 bool selected = tabs[t] == _shopTab;
-                if (selected) Box(new Rect(r.x, r.yMax - 3 * S, r.width, 3 * S), new Color(1f, 0.85f, 0.3f, 1f));
-                GUI.enabled = _tabCounts[t] > 0 || selected;
-                if (GUI.Button(r, _tabLabels[t], selected ? _tabSelected : _tab) && !selected)
-                {
-                    _shopTab = tabs[t];
-                    changed = true;
-                }
-                GUI.enabled = true;
+                var label = MenuKit.TextOf(_tabButtons[t]);
+                if (label != null && (_tabCounts[t] != count || label.text.IndexOf('\n') < 0))
+                    label.text = ShopTabs.Name(tabs[t]) + "\n" + count;
+                _tabCounts[t] = count;
+                MenuKit.SetKind(_tabButtons[t], selected ? ButtonKind.TabOn : ButtonKind.Normal);
+                if (label != null) label.color = selected ? new Color(1f, 0.85f, 0.3f) : MenuKit.Ink;
+                _tabButtons[t].interactable = count > 0 || selected;
+                Show(_tabUnderlines[t], selected);
             }
-            if (changed)
-            {
-                _shopScroll = Vector2.zero;
-                _selected = null;
-            }
-            return y + th + 8 * S;
         }
 
-        /// <summary>Ícone, nome, raridade, espaço, cada atributo, efeito e (na loja) o botão de compra.</summary>
-        private void DrawItemDetails(Rect r, ItemDefinition item, OwnedItem owned, ShopStation shop)
+        /// <summary>Preço, nível já comprado e se este baú vende o item (4 vezes por segundo, só troca o que mudou).</summary>
+        private void RefreshCells()
         {
-            float icon = 72 * S;
-            GUI.DrawTexture(new Rect(r.x, r.y, icon, icon), ItemIcons.Get(item));
-            float tx = r.x + icon + 10 * S, tw = r.xMax - tx;
-            GUI.Label(new Rect(tx, r.y, tw, 44 * S), item.Name, new GUIStyle(_label) { wordWrap = true });
-            string sub = ItemText.RarityName(item.Rarity) + "  ·  " + ItemText.SlotName(item.Slot);
-            if (item.ClassRestriction.HasValue) sub += "  ·  só " + item.ClassRestriction.Value;
-            var subStyle = new GUIStyle(_small);
-            subStyle.normal.textColor = Color.Lerp(ItemIcons.RarityColor(item.Rarity), Color.white, 0.5f);
-            GUI.Label(new Rect(tx, r.y + 46 * S, tw, 24 * S), sub, subStyle);
-
-            float y = r.y + icon + 10 * S;
-            int level = owned != null ? owned.Level : 1;
-            GUI.Label(new Rect(r.x, y, r.width, 22 * S), owned != null ? "Atributos (nível " + level + " de 3)" : "Atributos", _label);
-            y += 24 * S;
-            foreach (var line in ItemText.StatLines(item, level))
-            {
-                GUI.Label(new Rect(r.x + 8 * S, y, r.width - 8 * S, 22 * S), "• " + line, _small);
-                y += 21 * S;
-            }
-            if (item.Stats.Count == 0)
-            {
-                GUI.Label(new Rect(r.x + 8 * S, y, r.width - 8 * S, 22 * S), "• Sem atributos", _small);
-                y += 21 * S;
-            }
-            if (owned != null && level < Inventory.MaxItemLevel && item.Stats.Count > 0)
-            {
-                // O ganho de cada atributo ao subir de nível (antes mostrava o total do principal no lugar do ganho).
-                string gain = "Melhorando (nível " + (level + 1) + "): " + ItemText.UpgradeGainText(item);
-                float gh = _small.CalcHeight(new GUIContent(gain), r.width);
-                GUI.Label(new Rect(r.x, y + 4 * S, r.width, gh), gain, _small);
-                y += gh + 6 * S;
-            }
-            if (!string.IsNullOrEmpty(item.Description))
-            {
-                float dh = _small.CalcHeight(new GUIContent(item.Description), r.width);
-                GUI.Label(new Rect(r.x, y + 4 * S, r.width, dh), item.Description, _small);
-                y += dh + 6 * S;
-            }
-
-            // Ainda não existe venda no jogo, então o painel não promete um valor de venda.
+            var shop = _shownShop;
             if (shop == null) return;
-
-            // Prévia: como ficam os atributos depois da compra (verde = ganho, com aviso quando bate no teto).
-            string preview = PreviewText(item);
-            if (preview != null)
+            for (int i = 0; i < _shopCells.Count; i++)
             {
-                float ph = _gain.CalcHeight(new GUIContent(preview), r.width);
-                float py = Mathf.Min(y + 6 * S, r.yMax - 80 * S - ph);
-                GUI.Label(new Rect(r.x, py, r.width, ph), preview, _gain);
+                var c = _shopCells[i];
+                if (c.Item == null) continue;
+                bool available = shop.Sells(c.Item);
+                if (available != c.AvailableShown)
+                {
+                    c.AvailableShown = available;
+                    c.Icon.color = available ? Color.white : new Color(1, 1, 1, 0.35f);
+                }
+                int price = Player.Inventory.PriceFor(c.Item);
+                if (price != c.PriceShown)
+                {
+                    c.PriceShown = price;
+                    c.Price.text = price.ToString();
+                }
+                var owned = Player.Inventory.Find(c.Item.Id);
+                int level = owned != null ? owned.Level : 0;
+                if (level != c.LevelShown)
+                {
+                    c.LevelShown = level;
+                    c.Owned.text = owned != null ? "Nv " + owned.Level : "";
+                }
             }
+        }
 
-            string reason = shop.WhyCannotBuy(Player, item);
-            int price = Player.Inventory.PriceFor(item);
-            string action = owned != null ? "Melhorar" : "Comprar";
-            if (reason != null)
-                GUI.Label(new Rect(r.x, r.yMax - 76 * S, r.width, 24 * S), reason, new GUIStyle(_small) { alignment = TextAnchor.MiddleCenter });
-            GUI.enabled = reason == null;
-            if (GUI.Button(new Rect(r.x, r.yMax - 48 * S, r.width, 48 * S), action + "  ·  " + price + " gold", _button))
-                shop.TryBuy(Player, item);
-            GUI.enabled = true;
+        /// <summary>Título com o gold, botões de resgate e textos que mudam com o tempo (4 vezes por segundo).</summary>
+        private void RefreshShopTexts()
+        {
+            var shop = Controls != null ? Controls.OpenShop : null;
+            if (shop == null) return;
+            int gold = Player.Wallet.Gold;
+            if (gold != _shownGold)
+            {
+                _shownGold = gold;
+                _shopTitle.text = (shop.Kind == ShopKind.Mitica ? "Baú mítico" : "Baú") + "  ·  gold " + gold;
+            }
+            var order = shop.ActiveOrderOf(Player);
+            if (order != null) _shopOrderText.text = "Entregando " + order.Item.Name + " (morrer agora deixa o item no baú)";
+            int claims = 0;
+            foreach (var o in shop.Orders)
+            {
+                if (o.State != PurchaseState.Claimable || claims >= MaxClaims) continue;
+                bool usable = Player.Inventory.ClassAllows(o.Item);
+                string blocked = usable ? WhyCannotClaim(shop, o) : null;
+                var b = _claimButtons[claims];
+                _claimOrders[claims] = o;
+                b.interactable = blocked == null;
+                MenuKit.TextOf(b).text = (usable ? "Resgatar " : "Destruir ") + o.Item.Name + " (" + Mathf.CeilToInt(o.ClaimTimeLeft) + " s)" +
+                                         (blocked != null ? "  —  " + blocked : "");
+                claims++;
+            }
+            for (int i = claims; i < MaxClaims; i++) _claimOrders[i] = null;
+            _claimCount = claims;
+            RefreshTabs();
+            RefreshCells();
+            if (_selected != null) _shopDetail.RefreshLive();
         }
 
         /// <summary>Por que o jogador não consegue resgatar o item deixado no baú, ou nulo se consegue.</summary>
@@ -1122,37 +1894,401 @@ namespace Arena.Game
             }
         }
 
-        private static string SlotShort(SlotType slot)
+        // ---------- detalhes de um item (loja e janela do inventário) ----------
+
+        /// <summary>Ícone, nome, raridade, espaço, cada atributo, efeito e (na loja) a prévia e o botão de compra.</summary>
+        private sealed class ItemDetailsView
         {
-            switch (slot)
+            private readonly Hud _hud;
+            private readonly bool _withShop;
+            private readonly RectTransform _root, _column;
+            private readonly RawImage _icon;
+            private readonly Text _name, _sub, _header, _stats, _gain, _description, _preview, _reason;
+            private readonly Button _buy;
+            private ItemDefinition _item;
+            private OwnedItem _owned;
+            private ShopStation _shop;
+            private int _level = -1;
+            private float _width;
+
+            public ItemDetailsView(Hud hud, Transform parent, bool withShop)
             {
-                case SlotType.Normal: return "Normal";
-                case SlotType.Movimentacao: return "Mov.";
-                case SlotType.Equipamento: return "Equip.";
-                default: return "Raro";
+                _hud = hud;
+                _withShop = withShop;
+                _root = MenuKit.Node(parent, "Detalhes do item");
+                _icon = Raw(_root, "Ícone");
+                _name = hud.Label(_root, 20, TextAnchor.UpperLeft, FontStyle.Bold);
+                _sub = hud.Label(_root, 15, TextAnchor.UpperLeft);
+                _header = hud.Label(_root, 20, TextAnchor.UpperLeft, FontStyle.Bold);
+                _column = MenuKit.Node(_root, "Texto");
+                var layout = _column.gameObject.AddComponent<VerticalLayoutGroup>();
+                layout.childControlWidth = true;
+                layout.childControlHeight = true;
+                layout.childForceExpandWidth = true;
+                layout.childForceExpandHeight = false;
+                layout.spacing = 6f;
+                _stats = ColumnText(hud, 15);
+                _gain = ColumnText(hud, 15);
+                _description = ColumnText(hud, 15);
+                _preview = ColumnText(hud, 15);
+                if (!withShop) return;
+                _reason = hud.Label(_root, 15, TextAnchor.MiddleCenter);
+                _buy = hud.TextButton(_root, "Comprar", OnBuy, 16, ButtonKind.Primary);
+            }
+
+            private Text ColumnText(Hud hud, int size)
+            {
+                var t = hud.Label(_column, size, TextAnchor.UpperLeft);
+                t.verticalOverflow = VerticalWrapMode.Truncate;
+                return t;
+            }
+
+            public void Layout(float x, float y, float w, float h, float s)
+            {
+                _width = w;
+                Put(_root, x, y, w, h);
+                float icon = 72 * s, tx = icon + 10 * s;
+                Put(_icon, 0f, 0f, icon, icon);
+                Put(_name, tx, 0f, w - tx, 44 * s);
+                Put(_sub, tx, 46 * s, w - tx, 24 * s);
+                float top = icon + 10 * s;
+                Put(_header, 0f, top, w, 22 * s);
+                float bottom = _withShop ? 80 * s : 0f;
+                Put(_column, 8 * s, top + 24 * s, w - 8 * s, Mathf.Max(0f, h - top - 24 * s - bottom));
+                _column.GetComponent<VerticalLayoutGroup>().spacing = 6 * s;
+                if (!_withShop) return;
+                Put(_reason, 0f, h - 76 * s, w, 24 * s);
+                Put(_buy, 0f, h - 48 * s, w, 48 * s);
+            }
+
+            /// <summary>Mostra o item; os textos só são refeitos quando o item, o nível ou a loja mudam.</summary>
+            public void Show(ItemDefinition item, OwnedItem owned, ShopStation shop)
+            {
+                int level = owned != null ? owned.Level : 0;
+                if (item == _item && owned == _owned && level == _level && shop == _shop) return;
+                _item = item;
+                _owned = owned;
+                _level = level;
+                _shop = shop;
+                if (item == null) return;
+                _icon.texture = ItemIcons.Get(item);
+                _name.text = item.Name;
+                string sub = ItemText.RarityName(item.Rarity) + "  ·  " + ItemText.SlotName(item.Slot);
+                if (item.ClassRestriction.HasValue) sub += "  ·  só " + item.ClassRestriction.Value;
+                _sub.text = sub;
+                _sub.color = Color.Lerp(ItemIcons.RarityColor(item.Rarity), Color.white, 0.5f);
+                int shownLevel = owned != null ? owned.Level : 1;
+                _header.text = owned != null ? "Atributos (nível " + shownLevel + " de 3)" : "Atributos";
+                var sb = _hud._sb;
+                sb.Length = 0;
+                foreach (var line in ItemText.StatLines(item, shownLevel))
+                {
+                    if (sb.Length > 0) sb.Append('\n');
+                    sb.Append("• ").Append(line);
+                }
+                if (item.Stats.Count == 0) sb.Append("• Sem atributos");
+                _stats.text = sb.ToString();
+                bool gain = owned != null && shownLevel < Inventory.MaxItemLevel && item.Stats.Count > 0;
+                // O ganho de cada atributo ao subir de nível.
+                _gain.text = gain ? "Melhorando (nível " + (shownLevel + 1) + "): " + ItemText.UpgradeGainText(item) : "";
+                Hud.Show(_gain, gain);
+                bool desc = !string.IsNullOrEmpty(item.Description);
+                _description.text = desc ? item.Description : "";
+                Hud.Show(_description, desc);
+                // Ainda não existe venda no jogo, então o painel não promete um valor de venda.
+                Hud.Show(_preview, false);
+                RefreshLive();
+            }
+
+            /// <summary>Prévia da compra, motivo de bloqueio e preço (4 vezes por segundo, só na loja).</summary>
+            public void RefreshLive()
+            {
+                if (!_withShop || _item == null || _shop == null) return;
+                // Prévia: como ficam os atributos depois da compra (verde = ganho, com aviso quando bate no teto).
+                string preview = _hud.PreviewText(_item);
+                Hud.Show(_preview, preview != null);
+                if (preview != null && preview != _preview.text) _preview.text = preview;
+                string reason = _shop.WhyCannotBuy(_hud.Player, _item);
+                _reason.text = reason ?? "";
+                int price = _hud.Player.Inventory.PriceFor(_item);
+                string action = _owned != null ? "Melhorar" : "Comprar";
+                var label = MenuKit.TextOf(_buy);
+                string text = action + "  ·  " + price + " gold";
+                if (label != null && label.text != text) label.text = text;
+                _buy.interactable = reason == null;
+            }
+
+            private void OnBuy()
+            {
+                if (_shop == null || _item == null) return;
+                _shop.TryBuy(_hud.Player, _item);
+                _level = -2; // refaz os textos (nível novo ou "Melhorar")
+                _hud._textTimer = 0f;
             }
         }
 
-        private void DrawEnd(MatchManager match)
+        private ItemDefinition _previewItem;
+        private string _previewText;
+        private float _previewTime = -1f;
+
+        /// <summary>Texto da prévia de compra, refeito no máximo 4 vezes por segundo.</summary>
+        private string PreviewText(ItemDefinition item)
         {
+            if (item == _previewItem && Time.unscaledTime - _previewTime < 0.25f) return _previewText;
+            _previewItem = item;
+            _previewTime = Time.unscaledTime;
+            var changes = ItemPreview.Changes(Player.Inventory, item, LevelGrowth.HealthAt(Player.Data.healthLevel1, Player.Level));
+            if (changes.Count == 0) return _previewText = null;
+            var sb = new StringBuilder("Ao comprar:");
+            foreach (var ch in changes)
+            {
+                sb.Append('\n').Append(ItemText.StatName(ch.Stat)).Append(": ")
+                  .Append(Plain(ch.Stat, ch.Before)).Append(" → <color=#7CFF7C>").Append(Plain(ch.Stat, ch.After)).Append("</color>");
+                if (ch.HitCap) sb.Append("  <color=#FFB347>(teto)</color>");
+            }
+            return _previewText = sb.ToString();
+        }
+
+        private static string Plain(StatType stat, float value) => ItemText.FormatValue(stat, value).TrimStart('+');
+
+        // ---------- placar completo (tab) ----------
+
+        private bool _tabOpen;
+        private string _tabTitle = "Placar";
+        private readonly Dictionary<Champion, string> _tabLine = new Dictionary<Champion, string>();
+        private readonly Dictionary<Champion, string> _tabStats = new Dictionary<Champion, string>();
+        private readonly List<Champion> _tabOrder = new List<Champion>(10);
+        private static readonly StatType[] AllStats = (StatType[])System.Enum.GetValues(typeof(StatType));
+
+        private const int MaxRows = 10;
+        private const int RowItems = 7;
+
+        private sealed class ScoreRow
+        {
+            public RectTransform Root;
+            public Image Back, Side, FaceBorder, Dead;
+            public RawImage Face;
+            public Text Line, Stats;
+            public readonly RawImage[] Items = new RawImage[RowItems];
+            public readonly Text[] ItemLevels = new Text[RowItems];
+        }
+
+        private Image _scorePanel;
+        private Text _scoreTitle;
+        private Button _scoreClose;
+        private readonly Text[] _teamHeaders = new Text[2];
+        private readonly ScoreRow[] _rows = new ScoreRow[MaxRows];
+        private int _scoreLayoutCount = -1;
+        private Rect _scoreRect;
+
+        /// <summary>Abre ou fecha as janelas do HUD para as capturas da apresentação (não usado no jogo).</summary>
+        public void ShowcasePanels(bool scoreboard, bool chat, bool stats, bool firstItem)
+        {
+            SetScoreboard(scoreboard);
+            if (chat) OpenChat();
+            else CloseChat();
+            _statsExpanded = stats;
+            _inspected = firstItem && Player != null && Player.Inventory.Items.Count > 0 ? Player.Inventory.Items[0] : null;
+        }
+
+        private void SetScoreboard(bool open)
+        {
+            _tabOpen = open;
+            Show(_scorePanel, open);
+            if (open)
+            {
+                _tabOrder.Clear();
+                _textTimer = 0f;
+            }
+        }
+
+        private void BuildScoreboard()
+        {
+            _scorePanel = Box(_scoreLayer, new Color(0.03f, 0.03f, 0.07f, 0.92f), "Placar");
+            var p = _scorePanel.transform;
+            _scoreTitle = Label(p, 20, TextAnchor.MiddleLeft, FontStyle.Bold, false);
+            _scoreClose = TextButton(p, "X", () => SetScoreboard(false));
+            for (int t = 0; t < 2; t++) _teamHeaders[t] = Label(p, 15, TextAnchor.MiddleLeft, FontStyle.Normal, false);
+            for (int i = 0; i < MaxRows; i++)
+            {
+                var r = new ScoreRow { Root = MenuKit.Node(p, "Jogador " + (i + 1)) };
+                r.Back = Box(r.Root, new Color(1f, 1f, 1f, 0.04f), "Fundo");
+                r.Side = Box(r.Root, Color.white, "Time");
+                r.FaceBorder = Box(r.Root, Color.white, "Moldura");
+                r.Face = Raw(r.Root, "Rosto");
+                r.Dead = Box(r.Root, new Color(0f, 0f, 0f, 0.55f), "Morto");
+                r.Line = Label(r.Root, 15, TextAnchor.UpperLeft, FontStyle.Normal, false);
+                for (int k = 0; k < RowItems; k++)
+                {
+                    r.Items[k] = Raw(r.Root, "Item");
+                    r.ItemLevels[k] = Label(r.Items[k].transform, 11, TextAnchor.LowerRight, FontStyle.Bold, false);
+                    MenuKit.Stretch(r.ItemLevels[k], 0, 0, 2, 0);
+                }
+                r.Stats = Label(r.Root, 12, TextAnchor.UpperLeft);
+                r.Root.gameObject.SetActive(false);
+                _rows[i] = r;
+            }
+            Show(_scorePanel, false);
+        }
+
+        /// <summary>Textos do placar montados 4 vezes por segundo, não a cada quadro.</summary>
+        private void RefreshScoreboard(MatchManager match)
+        {
+            _tabOrder.Clear();
+            // O modo, a meta e o multiplicador de gold saíram da barra do topo (esboço) e ficam aqui.
+            _tabTitle = "Placar  ·  " + match.ModeLabel + "  ·  meta " + match.State.Rules.KillTarget + " abates  ·  gold x" +
+                        GoldRules.Multiplier(match.State.Elapsed).ToString("0.0") + "  ·  A/M/A = abates/mortes/assist.";
+            // Você primeiro, depois seus aliados e por fim os inimigos.
+            _tabOrder.Add(Player);
+            foreach (var c in match.Champions) if (c != Player && c.Team == Player.Team) _tabOrder.Add(c);
+            foreach (var c in match.Champions) if (c.Team != Player.Team) _tabOrder.Add(c);
+            if (_tabOrder.Count > MaxRows) _tabOrder.RemoveRange(MaxRows, _tabOrder.Count - MaxRows);
+
+            var sb = _sb;
+            foreach (var c in _tabOrder)
+            {
+                ChampionPortraits.Get(c.Data);
+                string nick = string.IsNullOrEmpty(c.Nickname) ? "" : c.Nickname + (c == Player ? " (você)" : "") + "  ·  ";
+                string name = nick + c.Data.name.Split(',')[0];
+                _tabLine[c] = name + "   nv " + c.Level + "   " + c.Kills + " / " + c.Deaths + " / " + c.AssistCount +
+                              "   dano " + Mathf.RoundToInt(c.DamageDealtToHeroes) + (c.IsDead ? "   (morto)" : "");
+                // Atributos vindos dos itens (já com os tetos do GDD aplicados).
+                sb.Length = 0;
+                foreach (var stat in AllStats)
+                {
+                    float v = c.Stats.Get(stat);
+                    if (v <= 0f) continue;
+                    if (sb.Length > 0) sb.Append("  ·  ");
+                    sb.Append(ItemText.StatName(stat)).Append(' ').Append(ItemText.FormatValue(stat, v));
+                }
+                _tabStats[c] = sb.Length > 0 ? sb.ToString() : "Sem atributos de itens ainda.";
+            }
+            FillScoreboard(match);
+        }
+
+        /// <summary>
+        /// Placar completo: para cada jogador, nível, A/M/A (abates, mortes, assistências), dano em heróis, itens e os
+        /// atributos que os itens dão. Seu time em azul, inimigos em vermelho.
+        /// </summary>
+        private void FillScoreboard(MatchManager match)
+        {
+            float s = S;
+            int count = _tabOrder.Count;
+            float w = Mathf.Min(Screen.width - 40 * s, 900 * s);
+            float headerH = 40 * s, teamH = 26 * s;
+            // Até 10 jogadores (5x5): as linhas encolhem para o placar caber na tela.
+            float room = Screen.height - 84 * s - headerH - 2 * teamH - 16 * s;
+            float rowH = Mathf.Min(74 * s, room / Mathf.Max(1, count));
+            bool relayout = count != _scoreLayoutCount;
+            if (relayout)
+            {
+                _scoreLayoutCount = count;
+                float h = headerH + 2 * teamH + count * rowH + 16 * s;
+                _scoreRect = new Rect(Screen.width / 2f - w / 2f, 74 * s, w, h);
+                Put(_scorePanel, _scoreRect);
+                Put(_scoreTitle, 14 * s, 6 * s, w - 72 * s, 30 * s);
+                Put(_scoreClose, w - 44 * s, 6 * s, 36 * s, 30 * s);
+            }
+            SetText(_scoreTitle, _tabTitle);
+
             var st = match.State;
+            float y = headerH;
+            float tile = Mathf.Clamp(rowH - 40 * s, 14 * s, 30 * s), gap = 4 * s;
+            int lastTeam = -1, header = 0;
+            for (int i = 0; i < MaxRows; i++)
+            {
+                var row = _rows[i];
+                var c = i < count ? _tabOrder[i] : null;
+                Show(row.Root, c != null);
+                if (c == null) continue;
+                bool ally = c.Team == Player.Team;
+                Color side = ally ? new Color(0.4f, 0.7f, 1f) : new Color(1f, 0.4f, 0.4f);
+                // Cabeçalho de cada time com o total de abates (o que conta para a vitória).
+                if (c.Team != lastTeam && header < 2)
+                {
+                    lastTeam = c.Team;
+                    var ht = _teamHeaders[header++];
+                    Show(ht, true);
+                    if (relayout) Put(ht, 14 * s, y, w - 28 * s, teamH);
+                    string head = (ally ? "Seu time" : "Inimigos") + " (" + (c.Team == 0 ? "azul" : "vermelho") + ")  ·  " +
+                                  st.Kills(c.Team) + " / " + st.Rules.KillTarget + " abates";
+                    ht.text = "<color=" + (c.Team == 0 ? "#66B3FF" : "#FF6666") + ">" + head + "</color>";
+                    y += teamH;
+                }
+                if (relayout || row.Root.anchoredPosition.y != -y)
+                {
+                    float rh = rowH - 6 * s, face = rh - 8 * s, left = 12 * s + face + 10 * s, rw = w - 16 * s;
+                    Put(row.Root, 8 * s, y, rw, rh);
+                    Put(row.Back, 0f, 0f, rw, rh);
+                    Put(row.Side, 0f, 0f, 5 * s, rh);
+                    Put(row.FaceBorder, 12 * s - 2 * s, 4 * s - 2 * s, face + 4 * s, face + 4 * s);
+                    Put(row.Face, 12 * s, 4 * s, face, face);
+                    Put(row.Dead, 12 * s, 4 * s, face, face);
+                    Put(row.Line, left, 2 * s, rw - left - 6 * s, 26 * s);
+                    for (int k = 0; k < RowItems; k++) Put(row.Items[k], left + k * (tile + gap), 28 * s, tile, tile);
+                    float statsX = left + RowItems * (tile + gap) + 8 * s;
+                    Put(row.Stats, statsX, 26 * s, rw - statsX - 6 * s, tile + 6 * s);
+                }
+                row.Back.color = c == Player ? new Color(1f, 1f, 1f, 0.10f) : new Color(1f, 1f, 1f, 0.04f);
+                row.Side.color = side;
+                row.FaceBorder.color = side;
+                var portrait = ChampionPortraits.Get(c.Data);
+                if (row.Face.texture != portrait) row.Face.texture = portrait;
+                Show(row.Dead, c.IsDead);
+                if (_tabLine.TryGetValue(c, out var line)) SetText(row.Line, line);
+                if (_tabStats.TryGetValue(c, out var stats)) SetText(row.Stats, stats);
+                // Itens: ícones na ordem do inventário.
+                var items = c.Inventory.Items;
+                for (int k = 0; k < RowItems; k++)
+                {
+                    bool has = k < items.Count;
+                    Show(row.Items[k], has);
+                    if (!has) continue;
+                    var tex = ItemIcons.Get(items[k].Definition);
+                    if (row.Items[k].texture != tex) row.Items[k].texture = tex;
+                    SetText(row.ItemLevels[k], items[k].Level > 1 ? LevelTag(items[k].Level) : "");
+                }
+                y += rowH;
+            }
+            for (; header < 2; header++) Show(_teamHeaders[header], false);
+        }
+
+        private void UpdateScoreboard(MatchManager match)
+        {
+            if (!_tabOpen) return;
+            if (_scoreLayoutCount < 0 && _tabOrder.Count > 0) FillScoreboard(match);
+            PlayerControls.BlockedRect = _scoreRect;
+        }
+
+        // ---------- fim de partida (só sem as telas fora da partida) ----------
+
+        private Rect _endRect;
+
+        private void BuildEnd(MatchManager match)
+        {
+            MenuKit.Clear(_endLayer);
+            var st = match.State;
+            float s = S;
             // Linhas por time (até 5 cada); a caixa cresce com o número de jogadores.
-            float line = (match.Champions.Count > 4 ? 24f : 30f) * S, teamH = 28 * S;
-            float h = 60 * S + 2 * teamH + match.Champions.Count * line + 110 * S;
-            var rect = new Rect(Screen.width / 2f - 280 * S, Screen.height / 2f - h / 2f, 560 * S, h);
-            PlayerControls.BlockedRect = rect;
-            Box(rect, new Color(0, 0, 0, 0.85f));
-            string title = st.Winner == MatchState.Draw ? "Empate" : st.Winner == MatchManager.LocalTeam ? "Vitória!" : "Derrota";
-            GUI.Label(new Rect(rect.x, rect.y + 10 * S, rect.width, 40 * S), title, new GUIStyle(_center) { fontSize = Mathf.RoundToInt(32 * S) });
-            float y = rect.y + 60 * S;
-            var rich = new GUIStyle(_small) { richText = true };
+            float line = (match.Champions.Count > 4 ? 24f : 30f) * s, teamH = 28 * s;
+            float h = 60 * s + 2 * teamH + match.Champions.Count * line + 110 * s;
+            _endRect = new Rect(Screen.width / 2f - 280 * s, Screen.height / 2f - h / 2f, 560 * s, h);
+            var panel = Box(_endLayer, new Color(0, 0, 0, 0.85f), "Fim de partida");
+            Put(panel, _endRect);
+            var title = Label(panel.transform, 32, TextAnchor.MiddleCenter, FontStyle.Bold, false);
+            title.fontSize = Mathf.RoundToInt(32 * s);
+            title.text = st.Winner == MatchState.Draw ? "Empate" : st.Winner == MatchManager.LocalTeam ? "Vitória!" : "Derrota";
+            Put(title, 0f, 10 * s, _endRect.width, 40 * s);
+            float y = 60 * s;
             for (int team = 0; team < MatchSetup.TeamCount; team++)
             {
                 string side = team == 0 ? "Azul" : "Vermelho";
                 string mark = team == st.Winner ? "  · venceu" : "";
-                GUI.Label(new Rect(rect.x + 20 * S, y, rect.width - 40 * S, teamH),
-                    "<color=" + (team == 0 ? "#66B3FF" : "#FF6666") + "><b>" + side + (team == MatchManager.LocalTeam ? " (seu time)" : "") +
-                    "  ·  " + st.Kills(team) + " abates" + mark + "</b></color>", rich);
+                var head = Label(panel.transform, 15, TextAnchor.MiddleLeft, FontStyle.Normal, false);
+                head.fontSize = Mathf.RoundToInt(15 * s);
+                head.text = "<color=" + (team == 0 ? "#66B3FF" : "#FF6666") + "><b>" + side + (team == MatchManager.LocalTeam ? " (seu time)" : "") +
+                            "  ·  " + st.Kills(team) + " abates" + mark + "</b></color>";
+                Put(head, 20 * s, y, _endRect.width - 40 * s, teamH);
                 y += teamH;
                 foreach (var c in match.Champions)
                 {
@@ -1160,20 +2296,25 @@ namespace Arena.Game
                     bool mvp = c == match.BestOf(c.Team);
                     string tag = mvp ? (c.Team == st.Winner ? "  [MVP]" : "  [destaque]") : "";
                     string nick = string.IsNullOrEmpty(c.Nickname) ? "" : c.Nickname + " · ";
-                    GUI.Label(new Rect(rect.x + 34 * S, y, rect.width - 54 * S, line),
-                        nick + c.DisplayName.Split(',')[0] + "  " + c.Kills + "/" + c.Deaths + "/" + c.AssistCount + "  ·  dano " +
-                        Mathf.RoundToInt(c.DamageDealtToHeroes) + "  ·  pontos " + match.ScoreOf(c).ToString("0.0") + tag, _small);
+                    var t = Label(panel.transform, 15, TextAnchor.MiddleLeft, FontStyle.Normal, false);
+                    t.fontSize = Mathf.RoundToInt(15 * s);
+                    t.text = nick + c.DisplayName.Split(',')[0] + "  " + c.Kills + "/" + c.Deaths + "/" + c.AssistCount + "  ·  dano " +
+                             Mathf.RoundToInt(c.DamageDealtToHeroes) + "  ·  pontos " + match.ScoreOf(c).ToString("0.0") + tag;
+                    Put(t, 34 * s, y, _endRect.width - 54 * s, line);
                     y += line;
                 }
             }
-            GUI.Label(new Rect(rect.x, rect.yMax - 100 * S, rect.width, 30 * S),
-                "+" + ProfileStore.LastReward + " " + ProfileRules.CurrencyName + "  (total " + ProfileStore.Current.Currency + ")",
-                _center);
-            if (GUI.Button(new Rect(rect.center.x - 100 * S, rect.yMax - 60 * S, 200 * S, 44 * S), "Voltar ao menu", _button))
+            var reward = Label(panel.transform, 20, TextAnchor.MiddleCenter, FontStyle.Bold, false);
+            reward.fontSize = Mathf.RoundToInt(20 * s);
+            reward.text = "+" + ProfileStore.LastReward + " " + ProfileRules.CurrencyName + "  (total " + ProfileStore.Current.Currency + ")";
+            Put(reward, 0f, h - 100 * s, _endRect.width, 30 * s);
+            var back = TextButton(panel.transform, "Voltar ao menu", () =>
             {
                 Time.timeScale = 1f;
                 SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
-            }
+            });
+            MenuKit.TextOf(back).fontSize = Mathf.RoundToInt(16 * s);
+            Put(back, _endRect.width * 0.5f - 100 * s, h - 60 * s, 200 * s, 44 * s);
         }
 
         // ---------- utilidades ----------
@@ -1184,47 +2325,7 @@ namespace Arena.Game
             return (s / 60) + ":" + (s % 60).ToString("00");
         }
 
+        /// <summary>Ponto dos toques (origem embaixo à esquerda) para o do layout (origem em cima à esquerda).</summary>
         private static Vector2 Gui(Vector2 bottomLeft) => new Vector2(bottomLeft.x, Screen.height - bottomLeft.y);
-
-        /// <summary>Opacidade da peça do HUD sendo desenhada (escolhida pelo jogador em Editar HUD).</summary>
-        private float _alpha = 1f;
-
-        private void Begin(HudElement e)
-        {
-            _alpha = HudLayout.Opacity(e);
-            GUI.color = new Color(1f, 1f, 1f, _alpha);
-        }
-
-        private void End()
-        {
-            _alpha = 1f;
-            GUI.color = Color.white;
-        }
-
-        private void Box(Rect r, Color c)
-        {
-            var old = GUI.color;
-            c.a *= _alpha;
-            GUI.color = c;
-            GUI.DrawTexture(r, _white);
-            GUI.color = old;
-        }
-
-        private void Bar(Rect r, float fraction, Color color, string text)
-        {
-            Box(r, new Color(0, 0, 0, 0.6f));
-            Box(new Rect(r.x, r.y, r.width * Mathf.Clamp01(fraction), r.height), color);
-            if (text != null) GUI.Label(r, text, new GUIStyle(_small) { alignment = TextAnchor.MiddleCenter, wordWrap = false });
-        }
-
-        private void Circle(Vector2 center, float radius, Color color)
-        {
-            // Sem textura de círculo no protótipo: um quadrado arredondado pela skin padrão basta.
-            var old = GUI.color;
-            color.a *= _alpha;
-            GUI.color = color;
-            GUI.Box(new Rect(center.x - radius, center.y - radius, radius * 2f, radius * 2f), GUIContent.none);
-            GUI.color = old;
-        }
     }
 }

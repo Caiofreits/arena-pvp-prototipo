@@ -41,8 +41,8 @@ namespace Arena.Game
         private bool _inMatch;
 
         /// <summary>
-        /// A tela de fim de partida está aberta. O minimapa e os números de dano são desenhados em OnGUI, que fica por
-        /// cima do Canvas; eles consultam isto para não aparecer sobre o resultado.
+        /// A tela de fim de partida está aberta. O minimapa e os números de dano (Canvas abaixo deste) consultam isto
+        /// para sumir enquanto o resultado aparece.
         /// </summary>
         public static bool EndScreenOpen;
 
@@ -324,11 +324,8 @@ namespace Arena.Game
             _hudEditing = true;
             _canvas.enabled = false;
             HudEditor.Open();
-        }
-
-        private void OnGUI()
-        {
-            if (_hudEditing && HudEditor.IsOpen && !_inMatch) HudEditor.Draw();
+            // O Editar HUD ainda é OnGUI: um objeto próprio desenha só enquanto ele está aberto (nenhum OnGUI na partida).
+            HudEditorHost.Show();
         }
     }
 

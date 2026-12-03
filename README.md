@@ -6,7 +6,7 @@ Base do protótipo da arena PvP mobile descrita no [GDD (v0.2)](https://claude.a
 
 ## O que já tem
 
-- **Modos 1x1, 2x2, 3x3 e personalizada (até 5x5)**, escolhidos no menu. As vagas sem jogador ficam com bots aliados e inimigos, cada um com um personagem diferente, nascendo em volta da base do time. Vence o time que chega primeiro à meta de abates (10 no 1x1, 15 no 2x2, 20 no 3x3, 25 no 4x4, 30 no 5x5) ou que tiver mais abates ao fim dos 10 min; empate vai para a morte súbita de até 2 min. Na personalizada dá para escolher de 1x1 a 5x5, de 5 a 20 min e a meta. Renascimento de 5 a 9 s pelo tempo de partida e 3 s de proteção ao renascer.
+- **Modos 1x1, 2x2, 3x3 e personalizada (até 5x5)**, escolhidos no menu. As vagas sem jogador ficam com bots aliados e inimigos, cada um com um personagem diferente, nascendo em volta da base do time. Vence o time que chega primeiro à meta de abates (15 no 1x1 e 25 nos modos em times: 2x2, 3x3 e personalizada) ou que tiver mais abates ao fim dos 10 min; empate vai para a morte súbita de até 2 min. Na personalizada o líder da sala escolhe de 1x1 a 5x5, de 5 a 20 min e a meta de abates (de 5 a 30). Renascimento de 5 a 9 s pelo tempo de partida e 3 s de proteção ao renascer.
 - **Bots** ocupam as vagas sem jogador: farmam (escolhem o acampamento pelo nível e farmam junto com aliados), usam as habilidades nos mobs, compram itens da lista da classe e saem de perto do baú depois de comprar, procuram o time inimigo, ajudam aliados em luta e só entram numa luta quando os números ou a vida estão a favor.
 - **Quem cai e não volta é trocado por um bot:** o personagem para e, se o jogador não voltar em 20 s, sai da partida e um bot novo entra na base do time. O bot entra no nível médio dos jogadores; no início da partida (até 2 min) com 1 item, e do meio ao fim com a média de itens dos jogadores e 200 de gold. Se o jogador voltar depois, assume o personagem do bot. Os abates já feitos continuam no placar do time. No PC, **F9** simula cair e voltar.
 - **30 personagens** (Berserker, Assassino, Mago e classes mistas) com ataque básico, 2 habilidades, especial e passivas próprias (3 para Torvak, Nyra e Art, 2 para os outros; lista em `docs/ELENCO.md`), e modelo 3D próprio feito de peças (descrito no JSON).
@@ -127,11 +127,13 @@ Na borda sul nada passa de 1,9 m de altura, para não tampar o personagem visto 
 
 As regras de visão estão em `Assets/Scripts/Core/Vision/VisionRules.cs` (alcance, distâncias de revelação), com teste. A névoa é recalculada 10 vezes por segundo, com poucos raios, e esconde os heróis inimigos e os mobs que o time não enxerga (Caio, 30/11); o minimapa só mostra o acampamento quando ele está à vista.
 
+**HUD e efeitos (30/11):** o HUD da partida, o minimapa e os números de dano são Canvas (uGUI) montados uma vez, sem OnGUI na partida. O layout só é refeito quando a resolução ou o Editar HUD mudam, os textos são remontados no máximo 4 vezes por segundo e só trocam quando o valor muda, e o que mexe a cada quadro (vida, botões, analógico, avisos, minimapa) fica em Canvas próprio. Os efeitos dos golpes (`Game/Vfx/Vfx.cs`) usam pool: cada peça (faísca, clarão, coluna, corte, anel, estocada e as cópias do rastro) é criada uma vez, com o próprio material, e reaproveitada; `Vfx.Prewarm()` cria as mais usadas antes da luta. `VfxPool.Created` mostra quantas peças existem (deve parar de subir depois das primeiras lutas).
+
 **Se você criou a cena antes desta versão**, rode **Arena > Criar cena do protótipo** de novo. A cena nova deixa a névoa ligada, o que faz a Unity incluir a névoa no build do celular.
 
 ## Limitações conhecidas
 
 - Ainda é **local contra bots** (um jogador por aparelho; os outros são bots). O online com vários jogadores entra com o Photon Fusion (próximo passo).
-- A interface é IMGUI provisória e os botões são quadrados translúcidos; a posição de cada peça segue o esboço e pode ser mudada em Editar HUD.
+- A arte da interface é provisória (caixas e círculos translúcidos); a posição de cada peça segue o esboço e pode ser mudada em Editar HUD. A tela Editar HUD ainda é OnGUI (só existe fora da partida).
 - O pipeline é o URP, com dois perfis de gráficos (**Leve**, o padrão, e **Alto**, com sombra do sol e MSAA), trocados no menu. A opção de 120 fps (`TargetFrameRate` no `PrototypeBootstrap`) será ajustada quando medirmos num aparelho real.
 - Os bots ainda morrem bastante para mobs e guardas; o equilíbrio deles segue sendo ajustado nas simulações.

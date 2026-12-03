@@ -3,7 +3,7 @@ using NUnit.Framework;
 
 namespace Arena.Core.Tests
 {
-    /// <summary>Partida 1x1 (10 min ou 10 abates, morte súbita de 2 min), renascimento de 5 a 9 s e visão.</summary>
+    /// <summary>Partida 1x1 (10 min ou 15 abates, morte súbita de 2 min), renascimento de 5 a 9 s e visão.</summary>
     public class MatchRulesTests
     {
         [Test]
@@ -11,7 +11,7 @@ namespace Arena.Core.Tests
         {
             var rules = MatchRules.Prototype1v1();
             Assert.AreEqual(600f, rules.DurationSeconds, 0.0001f);
-            Assert.AreEqual(10, rules.KillTarget);
+            Assert.AreEqual(15, rules.KillTarget);
             Assert.AreEqual(120f, rules.SuddenDeathSeconds, 0.0001f);
             Assert.AreEqual(3f, rules.SpawnProtectionSeconds, 0.0001f);
             Assert.AreEqual(5f, rules.RespawnMin, 0.0001f);
@@ -19,15 +19,15 @@ namespace Arena.Core.Tests
         }
 
         [Test]
-        public void DecimoAbateEncerraAPartida()
+        public void DecimoQuintoAbateEncerraAPartida()
         {
             var match = new MatchState(MatchRules.Prototype1v1());
-            for (int i = 0; i < 9; i++) match.RegisterKill(1);
-            Assert.AreEqual(MatchPhase.Running, match.Phase, "9 abates ainda não vencem");
+            for (int i = 0; i < 14; i++) match.RegisterKill(1);
+            Assert.AreEqual(MatchPhase.Running, match.Phase, "14 abates ainda não vencem");
             match.RegisterKill(1);
             Assert.AreEqual(MatchPhase.Ended, match.Phase);
             Assert.AreEqual(1, match.Winner);
-            Assert.AreEqual(10, match.Kills(1));
+            Assert.AreEqual(15, match.Kills(1));
         }
 
         [Test]

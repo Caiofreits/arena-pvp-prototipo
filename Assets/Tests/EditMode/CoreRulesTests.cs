@@ -355,7 +355,7 @@ namespace Arena.Core.Tests
         {
             var rules = MatchRules.Prototype1v1();
             Assert.AreEqual(600f, rules.DurationSeconds, 0.001f);
-            Assert.AreEqual(10, rules.KillTarget);
+            Assert.AreEqual(15, rules.KillTarget);
             Assert.AreEqual(120f, rules.SuddenDeathSeconds, 0.001f);
             Assert.AreEqual(3f, rules.SpawnProtectionSeconds, 0.001f);
             Assert.AreEqual(5f, rules.RespawnSeconds(0f), 0.001f);
